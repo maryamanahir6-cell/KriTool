@@ -1,0 +1,30 @@
+name: Trello Sync
+
+on:
+  pull_request:
+    types:
+      [opened, edited, closed, reopened, ready_for_review, converted_to_draft]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  trello:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: rematocorp/trello-integration-action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          trello-api-key: ${{ secrets.TRELLO_API_KEY }}
+          trello-auth-token: ${{ secrets.TRELLO_AUTH_TOKEN }}
+          trello-board-id: ${{ secrets.TRELLO_BOARD_ID }}
+          github-include-pr-branch-name: true
+          github-create-new-card-on-merge: true
+          trello-add-members-to-cards: true
+          github-users-to-trello-users: |-
+            maryamanahir6-cell:maryamanahir1
+            SAMIRAOUIMING:samiraouiming1
+            leila-boualam:leilaboualam3
+            nassima12af:nassimaafottih
+          trello-list-id-pr-open: "6b0abd69598f385295ec4312"
+          trello-list-id-pr-closed: "6b0abd69c5de8e54d1f6d916"
