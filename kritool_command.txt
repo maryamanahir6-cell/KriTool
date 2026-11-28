@@ -1,0 +1,19 @@
+#install les dependances PHP et JS ou verifier si il existe deja
+composer install
+npm install
+
+#creer et confegurer le .env
+cp .env.example .env
+
+
+#tester
+composer run dev
+
+/*
+#generer la cle app et execute les migrations 
+php artisan key:generate
+php artisan migrate
+
+#compiler et lancer
+npm run build
+*/
