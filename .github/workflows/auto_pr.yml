@@ -11,9 +11,9 @@ permissions:
 
 jobs:
   create-pr:
-    runs-on: ubunto-latest
+    runs-on: ubuntu-latest
     steps:
-      - uses: action/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Cree PR et Merge
         env:
