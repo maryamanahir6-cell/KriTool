@@ -1,0 +1,26 @@
+name: Auto Pull Request
+
+on:
+  push:
+    branches:
+      - "[0-9]*"
+
+jobs:
+  create-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Créer la PR si elle n'existe pas
+        env:
+          GH_TOKEN: ${{ secrets.PR_TOKEN }}
+        run: |
+          BRANCH="${GITHUB_REF_NAME}"
+          EXISTING=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          if [ -z "$EXISTING" ]; then
+            gh pr create --base main --head "$BRANCH" \
+              --title "$BRANCH" \
+              --body "PR ouverte automatiquement suite au push sur \`$BRANCH\`."
+          else
+            echo "La PR #$EXISTING existe déjà."
+          fi
