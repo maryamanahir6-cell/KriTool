@@ -1,0 +1,20 @@
+name: Trello Sync
+
+on:
+  pull_request:
+    types:
+      [opened, edited, closed, reopened, ready_for_review, converted_to_draft]
+
+jobs:
+  trello:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trello Card & GitHub PR Integration
+        uses: rematocorp/trello-integration-action@v10.1.1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          trello-api-key: ${{ secrets.TRELLO_API_KEY }}
+          trello-auth-token: ${{ secrets.TRELLO_AUTH_TOKEN }}
+          trello-list-id-pr-open: 6b0abd69598f385295ec4312
+          trello-list-id-pr-closed: 6b0abd69c5de8e54d1f6d916
+          github-include-pr-branch-name: true
