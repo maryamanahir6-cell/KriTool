@@ -1,19 +1,26 @@
-#install les dependances PHP et JS ou verifier si il existe deja
-composer install
-npm install
+////////le backend
+cd back
 
-#creer et confegurer le .env
+# Installer les dépendances PHP
+composer install
+
+# Créer et configurer le .env (pensez à configurer la BDD dedans)
 cp .env.example .env
 
-
-#tester
-composer run dev
-
-/*
-#generer la cle app et execute les migrations 
+# Générer la clé de l'application et lancer les migrations
 php artisan key:generate
 php artisan migrate
 
-#compiler et lancer
-npm run build
-*/
+# Lancer le serveur API (Terminal 1)
+php artisan serve
+
+
+/////////le front
+# Dans un 2ème terminal, depuis la racine du projet :
+cd front
+
+# Installer les dépendances JS
+npm install
+
+# Lancer le serveur React (Terminal 2)
+npm run dev
