@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import './Connexion.css';
 
-function Connexion() {
+function Connexion({ onInscription , onMotDePasseOublie }) {
     const [affichePassword, setAffichePassword] = useState(false);
     return (
         <div className="connexion-page">
@@ -64,7 +64,10 @@ function Connexion() {
                             <span>Se souvenir de moi</span>
                         </label>
 
-                        <a href="#" className="forgot-password">
+                        <a href="#" onClick={(e) => {
+                                e.preventDefault();
+                                onMotDePasseOublie();
+                            }}>
                             Mot de passe oublié ?
                         </a>
                     </div>
@@ -76,7 +79,12 @@ function Connexion() {
 
                     <div className="register-link">
                         Pas encore de compte ?
-                        <a href="#"> S'inscrire</a>
+                        <a href="#" onClick={(e) => {
+                                e.preventDefault();
+                                onInscription();
+                            }}>
+                                Créer un compte
+                        </a>
                     </div>
 
                 </form>
