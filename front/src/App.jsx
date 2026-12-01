@@ -8,6 +8,8 @@ import {
 } from "react-router-dom";
 
 import Layout from "./components/layout/Layout";
+import Overview from "./pages/client/Overview";
+import DashboardLayout from "./components/layout/DashboardLayout";
 import Home from "./pages/Home";
 import Connexion from "./components/auth/Connexion";
 import Inscription from "./components/auth/Inscription";
@@ -67,6 +69,11 @@ function Pages() {
           )
         }
       />
+
+      <Route path="/dashboard" element={<DashboardLayout />}>
+        <Route index element={<Overview />} />
+        {/* <Route path="reservations" element={<Reservations />} /> */}
+      </Route>
     </Routes>
   );
 }
