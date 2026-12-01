@@ -28,7 +28,7 @@ $data['double_auth_active']=true;
 $user=Utilisateur::create($data);
 //envoyer le code de verif
 $this->envoyerCode($user);
-return response()->json(['messge'=>'compte cree un code de vérification a été envoyé par email',
+return response()->json(['message'=>'compte cree un code de vérification a été envoyé par email',
 'email'=>$user->email],201);
 
 }
@@ -51,13 +51,13 @@ public function connexion(Request $request){
     }
     //envoyer le code de verification
     $this->envoyerCode($user);
-    return response()->json(['messge'=>'Un code de vérification a été envoyé par email',
+    return response()->json(['message'=>'Un code de vérification a été envoyé par email',
    'email'=>$user->email]);
 }
 //genere le code a 6 chiffre
 private function envoyerCode(Utilisateur $user):void{
     //pour invalier les anciens code $
-    Code2fa::where('utilisateur_id',$user->id)->where('utilise','false')->update(['utilise'=>true]);
+    Code2fa::where('utilisateur_id',$user->id)->where('utilise',false)->update(['utilise'=>true]);
     $minutes=(int) DB::table('parametres')->where('cle','duree_validite_code_2fa_min')->value('valeur')?:5;
     $code =str_pad((string) random_int(0,999999),6,'0',STR_PAD_LEFT);
     Code2fa::create([
@@ -78,7 +78,7 @@ private function envoyerCode(Utilisateur $user):void{
 public function verifierCode(Request $request ){
     $data=$request->validate(['email'=>'required|email',
     'code'=>'required|digits:6'],);
-    $user=Utilisateur::where('emaill',$data['email'])->first();
+    $user=Utilisateur::where('email',$data['email'])->first();
     $code =$user?Code2fa::where('utilisateur_id',$user->id)
     ->where('utilise',false)
     ->where('expire_at','>',now())
@@ -93,10 +93,19 @@ public function verifierCode(Request $request ){
     //le nombre d'essais
     $essaisMax=(int) DB::table('parametres')->where('cle','essais_max_2fa')->value('valeur')?:3;
 
-    if($code->essais>=$essaisMax){
-        return response()->json(['message'=>'Trop d\'essais essayer de demndez un nouveau code'],429);
+    if (!Hash::check($data['code'], $code->code_hash)) {
+    $code->increment('essais');
 
+    if ($code->essais >= $essaisMax) {
+        return response()->json([
+            'message' => 'Trop de tentatives. Demandez un nouveau code.'
+        ], 429);
     }
+
+    return response()->json([
+        'message' => 'Code incorrect.'
+    ], 422);
+}
     if(!Hash::check($data['code'],$code->code_hash)){
         $code->increment('essais');
         return response()->json(['message'=>'code incorrect'],422);
@@ -108,7 +117,7 @@ public function verifierCode(Request $request ){
     $code->update(['utilise'=>true]);
     return response()->json(['message'=>'Connexion réussie',
     'token'=>$user->createToken('auth')->plainTextToken,
-     'utilisateur'=>$user->only(['id','nom','prenom','surnom','email','email']),]);
+     'utilisateur'=>$user->only(['id','nom','prenom','surnom','email']),]);
 
 }
 
@@ -125,7 +134,7 @@ public function renvoyerCode(Request $request){
 
 //la fonction de deconnection POST/API/deconnexion
 public function deconnexion(Request $request){
-    $request->user()->currentAccessToken()->delele();
+    $request->user()->currentAccessToken()->delete();
      return response()->json(['message'=>'Déconnecté']);
 
 }

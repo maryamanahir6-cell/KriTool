@@ -6,6 +6,8 @@ function Inscription({ onConnexion , onVerification }) {
     const [role, setRole] = useState('client');
     const [affichePassword, setAffichePassword] = useState(false);
     const [afficheConfirmation, setAfficheConfirmation] = useState(false);
+    const [erreur, setErreur] = useState('');
+    const [chargement, setChargement] = useState(false);
 
     const [formData, setFormData] = useState({
         prenom: '',
@@ -28,25 +30,71 @@ function Inscription({ onConnexion , onVerification }) {
         });
     };
 
-    const handleSubmit = (e) => {
+    
+const handleSubmit = async (e) => {
     e.preventDefault();
 
+    setErreur('');
+
     if (formData.password !== formData.confirmation) {
-        alert('Les deux mots de passe ne correspondent pas.');
+        setErreur('Les deux mots de passe ne correspondent pas.');
         return;
     }
 
     if (formData.password.length < 8) {
-        alert('Le mot de passe doit contenir au moins 8 caractères.');
+        setErreur('Le mot de passe doit contenir au moins 8 caractères.');
         return;
     }
 
-    // Transmettre les informations à la page de vérification
-    onVerification({
-        ...formData,
-        role: role
-    });
+    setChargement(true);
+
+    const donnees = {
+        nom: formData.nom,
+        prenom: formData.prenom,
+        surnom: formData.surnom,
+        email: formData.email,
+        telephone: formData.telephone,
+        adresse: formData.adresse,
+        ville: formData.ville,
+        role: role,
+        mot_de_passe: formData.password,
+        mot_de_passe_confirmation: formData.confirmation
+    };
+
+    try {
+        const reponse = await fetch('http://127.0.0.1:8000/api/inscription', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify(donnees)
+        });
+
+        const resultat = await reponse.json();
+
+        if (!reponse.ok) {
+            if (resultat.errors) {
+                const premiereErreur = Object.values(resultat.errors)[0][0];
+                setErreur(premiereErreur);
+            } else {
+                setErreur(resultat.message || "Une erreur est survenue.");
+            }
+            return;
+        }
+
+        // Inscription réussie : afficher la page de vérification
+        onVerification({
+            email: resultat.email
+        });
+
+    } catch (error) {
+        setErreur("Impossible de contacter le serveur Laravel.");
+    } finally {
+        setChargement(false);
+    }
 };
+
 
     return (
         <div className="inscription-page">
@@ -245,12 +293,20 @@ function Inscription({ onConnexion , onVerification }) {
                             <span>J'accepte les conditions d'utilisation</span>
                         </label>
                     </div>
+                    {erreur && (
+                    <p className="form-error">
+                            {erreur}
+                        </p>
+                    )}
 
                     {/* Bouton */}
-                    <button type="submit" className="inscription-button">
-                        <span>S'inscrire</span>
+                    <button
+                        type="submit"
+                        className="inscription-button"
+                        disabled={chargement}>
+                        <span>{chargement ? 'Inscription en cours...' : "S'inscrire"}</span>
                         <span className="arrow">→</span>
-                    </button>
+                        </button>
 
                     <div className="register-link">
                         Déjà membre ?
