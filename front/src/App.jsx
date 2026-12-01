@@ -1,56 +1,82 @@
-import { useState } from 'react';
-import Connexion from './pages/Connexion';
-import Inscription from './pages/Inscription';
-import MotDePasseOublie from './pages/MotDePasseOublie';
-import VerificationEmail from './pages/VerificationEmail';
+import {
+    BrowserRouter,
+    Navigate,
+    Route,
+    Routes,
+    useLocation,
+    useNavigate,
+} from 'react-router-dom';
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Layout from "./components/layout/Layout";
-import Home from "./pages/Home";
-
-export default function App() {
-    const [page, setPage] = useState('connexion');
-    const [donneesInscription, setDonneesInscription] = useState(null);
+import Layout from './components/layout/Layout';
+import Home from './pages/Home';
+import Connexion from './components/auth/Connexion';
+import Inscription from './components/auth/Inscription';
+import VerificationEmail from './components/auth/VerificationEmail';
+import MotDePasseOublie from './components/auth/MotDePasseOublie';
+function Pages() {
+    const navigate = useNavigate();
+    const { state } = useLocation();
 
     return (
-        <>
-            {page === 'connexion' && (
-                <Connexion
-                    onInscription={() => setPage('inscription')}
-                    onMotDePasseOublie={() => setPage('mot-de-passe')}
-                />
-            )}
+        <Routes>
+            <Route element={<Layout />}>
+                <Route index element={<Home />} />
+            </Route>
 
-            {page === 'inscription' && (
-                <Inscription
-                    onConnexion={() => setPage('connexion')}
-                    onVerification={(donnees) => {
-                        setDonneesInscription(donnees);
-                        setPage('verification');
-                    }}
-                />
-            )}
+            <Route
+                path="/connexion"
+                element={
+                    <Connexion
+                        onInscription={() => navigate('/inscription')}
+                        onMotDePasseOublie={() => navigate('/mot-de-passe-oublie')}
+                    />
+                }
+            />
 
-            {page === 'mot-de-passe' && (
-                <MotDePasseOublie
-                    onConnexion={() => setPage('connexion')}
-                />
-            )}
+            <Route
+                path="/inscription"
+                element={
+                    <Inscription
+                        onConnexion={() => navigate('/connexion')}
+                        onVerification={(donnees) =>
+                            navigate('/verification-email', {
+                                state: { email: donnees.email },
+                            })
+                        }
+                    />
+                }
+            />
 
-            {page === 'verification' && (
-              <VerificationEmail
-                  email={donneesInscription?.email}
-                  onConnexion={() => setPage('connexion')}
-              />
-            )}
-            {/*<BrowserRouter>
-              <Routes>
-                {/* tout les pages qu'on veut afficher */}
-                <Route element={<Layout></Layout>}>
-                  <Route path="/" element={<Home></Home>}></Route>
-                </Route>
-              </Routes>
-            </BrowserRouter>*/}
-        </>
+            <Route
+                path="/mot-de-passe-oublie"
+                element={
+                    <MotDePasseOublie
+                        onConnexion={() => navigate('/connexion')}
+                    />
+                }
+            />
+
+            <Route
+                path="/verification-email"
+                element={
+                    state?.email ? (
+                        <VerificationEmail
+                            email={state.email}
+                            onConnexion={() => navigate('/connexion')}
+                        />
+                    ) : (
+                        <Navigate to="/connexion" replace />
+                    )
+                }
+            />
+        </Routes>
+    );
+}
+
+export default function App() {
+    return (
+        <BrowserRouter>
+            <Pages />
+        </BrowserRouter>
     );
 }

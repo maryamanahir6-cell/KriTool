@@ -1,14 +1,13 @@
-import { useState, useEffect } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
-  Hammer,
-  Search,
-  Languages,
-  ChevronDown,
-  Moon,
-  Sun,
   Bell,
+  ChevronDown,
+  Hammer,
+  Languages,
   Menu,
+  Moon,
+  Search,
   X,
 } from "lucide-react";
 import "./Navbar.css";
@@ -16,165 +15,136 @@ import "./Navbar.css";
 const LINKS = [
   { to: "/", label: "Accueil" },
   { to: "/explorer", label: "Explorer" },
-  { to: "/categories", label: "Categories" },
-  { to: "/commentCaMarche", label: "Comment Ca Marche?" },
-  { to: "/devenirPartenir", label: "Devenir Partenaire" },
+  { to: "/categories", label: "Catégories" },
+  { to: "/commentCaMarche", label: "Comment ça marche" },
+  { to: "/devenirPartenir", label: "Devenir partenaire" },
 ];
 
-const LANGS = ["Fr", "En", "Ar"];
-
-function Logo({ onClick }) {
-  return (
-    <Link to="/" className="logo" onClick={onClick}>
-      <span className="logo__icon">
-        <Hammer size={24} />
-      </span>
-      <span className="logo__text">
-        <strong>KriTool</strong>
-        <small>LOUEZ - CREEZ</small>
-      </span>
-    </Link>
-  );
-}
-
-function LanguageMenu() {
-  const [open, setOpen] = useState(false);
-  const [lang, setLang] = useState("Fr");
-  return (
-    <div className="lang">
-      <button
-        className="icon-btn"
-        onClick={() => setOpen(!lang)}
-        aria-label="Changer de langue"
-      >
-        <Languages size={18} />
-        <span className="lang__code">{lang}</span>
-        <ChevronDown size={14} />
-      </button>
-      {open && (
-        <ul className="lang__menu">
-          {LANGS.map((l) => (
-            <li key={l}>
-              <button
-                className={l === lang ? "lang__item is-selected" : "lang__item"}
-                onClick={() => {
-                  setLang(l);
-                  setOpen(false);
-                }}
-              >
-                {l}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
+function NavigationLinks({ onNavigate }) {
+  return LINKS.map(({ to, label }) => (
+    <NavLink
+      key={to}
+      to={to}
+      end={to === "/"}
+      className="jir-nav__link"
+      onClick={onNavigate}
+    >
+      {label}
+    </NavLink>
+  ));
 }
 
 export default function Navbar() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [theme, setTheme] = useState(localStorage.getItem("theme" || "light"));
-  const notifCount = 3; //a chercher
-  //changer le theme dans tout les pages et garde le en memoire
+  const [openPath, setOpenPath] = useState(null);
+  const { pathname } = useLocation();
+  const menuOpen = openPath === pathname;
+  const notificationCount = 3;
+
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("theme", theme);
-  }, [theme]);
-  const toggleTheme = () => setTheme(theme === "light" ? "dark" : "light");
-  const closeMenu = () => setMenuOpen(false);
-  const linkClass = ({ isActive }) =>
-    isActive ? "nav-link active" : "nav-link";
+    document.documentElement.dataset.theme = "light";
+  }, []);
+
+  const closeMenu = () => setOpenPath(null);
 
   return (
-    <header className="navbar">
-      <div className="navbar__inner">
-        <Logo onClick={closeMenu}></Logo>
-        <nav className="navbar__links" aria-label="Navigation principale">
-          {LINKS.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.to === "/"}
-              className={linkClass}
-            >
-              {l.label}
-            </NavLink>
-          ))}
+    <header
+      className="jir-nav"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") closeMenu();
+      }}
+    >
+      <div className="jir-nav__bar">
+        <Link to="/" className="jir-nav__brand" onClick={closeMenu}>
+          <span className="jir-nav__brand-icon" aria-hidden="true">
+            <Hammer size={26} />
+          </span>
+          <span className="jir-nav__brand-text">
+            <strong>JIR</strong>
+            <small>LOUEZ · CRÉEZ</small>
+          </span>
+        </Link>
+
+        <nav className="jir-nav__desktop" aria-label="Navigation principale">
+          <NavigationLinks />
         </nav>
-        <div className="navbar__actions">
-          {/* buton recherche */}
-          <Link to="explorer" className="icon-btn" aria-label="Rechercher">
-            <Search size={18}></Search>
-          </Link>
 
-          {/* menu des language */}
-          <LanguageMenu></LanguageMenu>
+        <div className="jir-nav__actions">
+          <div className="jir-nav__tools">
+            <Link
+              to="/explorer"
+              className="jir-nav__icon jir-nav__desktop-only"
+              aria-label="Rechercher"
+            >
+              <Search size={21} />
+            </Link>
 
-          {/* Bouton clair sombre */}
+            <label className="jir-nav__language jir-nav__desktop-only">
+              <Languages size={19} aria-hidden="true" />
+              <select defaultValue="FR" aria-label="Langue">
+                <option value="FR">FR</option>
+                <option value="EN">EN</option>
+                <option value="AR">AR</option>
+              </select>
+              <ChevronDown size={15} aria-hidden="true" />
+            </label>
+
+            <button
+              type="button"
+              className="jir-nav__icon jir-nav__desktop-only"
+              aria-label="Thème sombre à venir"
+              title="Thème sombre à venir"
+              disabled
+            >
+              <Moon size={21} />
+            </button>
+
+            <Link
+              to="/notifications"
+              className="jir-nav__icon"
+              onClick={closeMenu}
+              aria-label={`Notifications (${notificationCount})`}
+            >
+              <Bell size={21} />
+              <span className="jir-nav__badge" aria-hidden="true">
+                {notificationCount}
+              </span>
+            </Link>
+          </div>
+
+          <div className="jir-nav__auth">
+            <Link to="/connexion" className="jir-nav__login" onClick={closeMenu}>
+              Connexion
+            </Link>
+            <Link to="/inscription" className="jir-nav__signup" onClick={closeMenu}>
+              S’inscrire
+            </Link>
+          </div>
+
           <button
-            className="icon-btn"
-            onClick={toggleTheme}
-            aria-label="Changer le theme"
+            type="button"
+            className="jir-nav__icon jir-nav__toggle"
+            onClick={() => setOpenPath(menuOpen ? null : pathname)}
+            aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-expanded={menuOpen}
+            aria-controls="jir-mobile-menu"
           >
-            {theme === "light" ? (
-              <Moon size={18}></Moon>
-            ) : (
-              <Sun size={18}></Sun>
-            )}
-          </button>
-
-          {/* Notification */}
-          <Link
-            to="/notifications"
-            className="icon-btn"
-            aria-label="Notifications"
-          >
-            <Bell size={18}></Bell>
-            {notifCount > 0 && <span className="badge">{notifCount}</span>}
-          </Link>
-
-          {/*inscription et connexion button */}
-          <Link to="connexion" className="btn btn--outline hide-mobile">
-            Log In
-          </Link>
-          <Link to="inscription" className="btn btn--primary hide-mobile">
-            Sign Up
-          </Link>
-
-          <button
-            className="icon-btn burger"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Ouvrir le menu"
-          >
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            {menuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
         </div>
       </div>
 
-      {menuOpen && (
-        <nav className="mobile-menu" aria-label="Menu Mobile">
-          {LINKS.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.to === "/"}
-              className={linkClass}
-              onClick={closeMenu}
-            >
-              {l.label}
-            </NavLink>
-          ))}
-          <div className="mobile-menu__auth">
-            <Link to="connexion" className="btn btn--outline">
-              Log In
-            </Link>
-            <Link to="inscription" className="btn btn--primary">
-              Sign Up
-            </Link>
-          </div>
+      <div className="jir-nav__overlay" hidden={!menuOpen}>
+        <button
+          type="button"
+          className="jir-nav__backdrop"
+          onClick={closeMenu}
+          aria-label="Fermer le menu"
+          tabIndex={-1}
+        />
+        <nav id="jir-mobile-menu" className="jir-nav__panel" aria-label="Menu mobile">
+          <NavigationLinks onNavigate={closeMenu} />
         </nav>
-      )}
+      </div>
     </header>
   );
 }
