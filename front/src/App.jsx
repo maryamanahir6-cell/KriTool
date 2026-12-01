@@ -9,7 +9,7 @@ import {
 
 import Layout from './components/layout/Layout';
 import Home from './pages/Home';
-import AuthLayout from './components/auth/AuthLayout';
+//import AuthLayout from './components/auth/AuthLayout';
 import Connexion from './components/auth/Connexion';
 import Inscription from './components/auth/Inscription';
 import VerificationEmail from './components/auth/VerificationEmail';
@@ -35,6 +35,11 @@ function Pages() {
                     <Connexion
                         onInscription={() => navigate('/inscription')}
                         onMotDePasseOublie={() => navigate('/mot-de-passe-oublie')}
+                        onVerification={(donnees) =>
+                            navigate('/verification-email', {
+                                state: { email: donnees.email },
+                            })
+                        }
                     />
                 }
             />

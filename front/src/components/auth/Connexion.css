@@ -155,10 +155,22 @@ body {
     transform: translateY(-2px);
 }
 
+.connexion-button:disabled {
+    cursor: wait;
+    opacity: 0.7;
+    transform: none;
+}
+
 .connexion-button .arrow {
     font-size: 28px;
     font-weight: 400;
     line-height: 1;
+}
+
+.connexion-error {
+    color: #b42318;
+    font-size: 13px;
+    margin: 0 0 14px;
 }
 
 /* Inscription */

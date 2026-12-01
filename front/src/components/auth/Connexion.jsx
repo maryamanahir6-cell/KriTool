@@ -2,8 +2,46 @@
 import { useState } from 'react';
 import './Connexion.css';
 
-function Connexion({ onInscription , onMotDePasseOublie }) {
+function Connexion({ onInscription, onMotDePasseOublie, onVerification }) {
     const [affichePassword, setAffichePassword] = useState(false);
+    const [email, setEmail] = useState('');
+    const [motDePasse, setMotDePasse] = useState('');
+    const [erreur, setErreur] = useState('');
+    const [chargement, setChargement] = useState(false);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setErreur('');
+        setChargement(true);
+
+        try {
+            const reponse = await fetch('http://127.0.0.1:8000/api/connexion', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                },
+                body: JSON.stringify({
+                    email,
+                    mot_de_passe: motDePasse,
+                }),
+            });
+
+            const resultat = await reponse.json();
+
+            if (!reponse.ok) {
+                setErreur(resultat.message || 'Connexion impossible.');
+                return;
+            }
+
+            onVerification({ email: resultat.email || email });
+        } catch {
+            setErreur('Impossible de contacter le serveur Laravel.');
+        } finally {
+            setChargement(false);
+        }
+    };
+
     return (
         <div className="connexion-page">
 
@@ -20,7 +58,7 @@ function Connexion({ onInscription , onMotDePasseOublie }) {
                     <p>Accédez à vos locations et projets.</p>
                 </div>
 
-                <form className="connexion-form">
+                <form className="connexion-form" onSubmit={handleSubmit}>
 
                     <div className="form-group">
                         <label htmlFor="email">Adresse e-mail</label>
@@ -28,6 +66,8 @@ function Connexion({ onInscription , onMotDePasseOublie }) {
                             type="email"
                             id="email"
                             name="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
                             required
                             placeholder="vous@exemple.ma"
                         />
@@ -39,24 +79,31 @@ function Connexion({ onInscription , onMotDePasseOublie }) {
 
                         <div className="password-input">
                             <input
-                                type={affichePassword ? "text" : "password"}
+                                type={affichePassword ? 'text' : 'password'}
                                 id="password"
-                                name="password"
+                                name="mot_de_passe"
+                                value={motDePasse}
+                                onChange={(e) => setMotDePasse(e.target.value)}
                                 required
-                                placeholder="8 caractères minimum"
+                                placeholder="Votre mot de passe"
                             />
 
                             <button
                                 type="button"
                                 className="toggle-password"
                                 onClick={() => setAffichePassword(!affichePassword)}
-                                aria-label={affichePassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                                aria-label={affichePassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                             >
-                                {affichePassword ? "◉" : "◎"}
+                                {affichePassword ? '◉' : '◎'}
                             </button>
                         </div>
                     </div>
 
+                    {erreur && (
+                        <p className="connexion-error" role="alert">
+                            {erreur}
+                        </p>
+                    )}
 
                     <div className="connexion-options">
                         <label className="remember-me">
@@ -72,8 +119,12 @@ function Connexion({ onInscription , onMotDePasseOublie }) {
                         </a>
                     </div>
 
-                    <button type="submit" className="connexion-button">
-                        <span>Connexion</span>
+                    <button
+                        type="submit"
+                        className="connexion-button"
+                        disabled={chargement}
+                    >
+                        <span>{chargement ? 'Connexion en cours...' : 'Connexion'}</span>
                         <span className="arrow">→</span>
                     </button>
 

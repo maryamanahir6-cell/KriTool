@@ -92,7 +92,7 @@ function MotDePasseOublie({ onConnexion }) {
                 mot_de_passe_confirmation: confirmation
             });
             if (!ok) return setMessage(premiereErreur(resultat));
-            alert('Votre mot de passe a été modifié !');
+            alert(resultat.message || 'Mot de passe modifié.');
             onConnexion();
         } catch {
             setMessage('Impossible de contacter le serveur.');
