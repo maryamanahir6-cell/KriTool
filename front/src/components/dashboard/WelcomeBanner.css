@@ -1,0 +1,107 @@
+.overview-middle-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+  align-items: stretch;
+}
+
+.welcome-banner {
+  background-color: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 16px;
+  padding: 1.5rem 1.75rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  overflow: hidden;
+}
+
+.welcome-banner__content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 320px;
+}
+
+.welcome-banner__title {
+  margin: 0 0 0.55rem;
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-primary, #0f172a);
+}
+
+.welcome-banner__subtitle {
+  margin: 0 0 1.4rem;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--text-secondary, #64748b);
+}
+
+.welcome-banner__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.35rem;
+  border: none;
+  border-radius: 10px;
+  background-color: var(--color-primary, #f97316);
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25);
+  transition:
+    background-color 0.16s ease,
+    transform 0.16s ease;
+}
+
+.welcome-banner__cta:hover {
+  background-color: #ea580c;
+  transform: translateY(-1px);
+}
+
+.welcome-banner__cta:focus-visible {
+  outline: 2px solid var(--color-primary, #f97316);
+  outline-offset: 3px;
+}
+
+.welcome-banner__visual {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-radius: 14px;
+  padding: 0.75rem;
+  min-height: 185px;
+}
+
+.welcome-banner__svg {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  display: block;
+}
+
+@media (max-width: 1024px) {
+  .overview-middle-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .welcome-banner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1.25rem;
+  }
+
+  .welcome-banner__content {
+    max-width: 100%;
+  }
+}
