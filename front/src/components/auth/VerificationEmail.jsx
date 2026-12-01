@@ -5,7 +5,7 @@ import './VerificationEmail.css';
 function VerificationEmail({ email, onConnexion }) {
     const [code, setCode] = useState(['', '', '', '', '', '']);
     const [tentatives, setTentatives] = useState(0);
-    const [tempsRestant, setTempsRestant] = useState(300);
+    const [tempsRestant, setTempsRestant] = useState(120);
     const [message, setMessage] = useState('');
     const [verifie, setVerifie] = useState(false);
     const [chargement, setChargement] = useState(false);
@@ -168,7 +168,7 @@ function VerificationEmail({ email, onConnexion }) {
 
             setCode(['', '', '', '', '', '']);
             setTentatives(0);
-            setTempsRestant(300);
+            setTempsRestant(120);
             setMessage('Un nouveau code a été envoyé par e-mail.');
 
             inputsRef.current[0]?.focus();
