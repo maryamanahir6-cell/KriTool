@@ -251,13 +251,8 @@ function MotDePasseOublie({ onConnexion }) {
                 mot_de_passe: nouveauPassword,
                 mot_de_passe_confirmation: confirmation
             });
-
-            if (!ok) {
-                setMessage(premiereErreur(resultat));
-                return;
-            }
-
-            alert('Votre mot de passe a été modifié !');
+            if (!ok) return setMessage(premiereErreur(resultat));
+            alert(resultat.message || 'Mot de passe modifié.');
             onConnexion();
 
         } catch {

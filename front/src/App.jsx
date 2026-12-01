@@ -9,7 +9,7 @@ import {
 
 import Layout from './components/layout/Layout';
 import Home from './pages/Home';
-import AuthLayout from './components/auth/AuthLayout';
+//import AuthLayout from './components/auth/AuthLayout';
 import Connexion from './components/auth/Connexion';
 import Inscription from './components/auth/Inscription';
 import VerificationEmail from './components/auth/VerificationEmail';
@@ -25,13 +25,26 @@ function Pages() {
     const background = authOpen ? (location.state?.authBackground ?? '/') : location;
     const email = location.state?.email;
 
-    const openAuth = (path, data) => {
-        navigate(path, {
-            replace: true,
-            state: { ...data, authBackground: background },
-            preventScrollReset: true,
-        });
-    };
+    return (
+        <Routes>
+            <Route element={<Layout />}>
+                <Route index element={<Home />} />
+            </Route>
+
+            <Route
+                path="/connexion"
+                element={
+                    <Connexion
+                        onInscription={() => navigate('/inscription')}
+                        onMotDePasseOublie={() => navigate('/mot-de-passe-oublie')}
+                        onVerification={(donnees) =>
+                            navigate('/verification-email', {
+                                state: { email: donnees.email },
+                            })
+                        }
+                    />
+                }
+            />
 
     const closeAuth = () => {
         navigate(background, {
