@@ -21,7 +21,7 @@ export default function Overview() {
   }
 
   if (error) {
-    return <p role="alert">Erreur lors du chargement : {error}</p>;
+    return <p role="alert">Erreur lors du chargement : {error.message}</p>;
   }
 
   const stats = data?.stats ?? [];
@@ -29,7 +29,7 @@ export default function Overview() {
   const progress = data?.progress ?? {};
 
   return (
-    <div classNAme="overview-page">
+    <div className="overview-page">
       <section aria-label="Statistiques principales">
         <div className="stats-grid">
           {stats.map((stat, index) => {
