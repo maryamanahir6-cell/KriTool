@@ -9,18 +9,20 @@ import {
 
 import Layout from "./components/layout/Layout";
 import Home from "./pages/Home";
-//import AuthLayout from './components/auth/AuthLayout';
+//import AuthLayout from "./components/auth/AuthLayout";
+import Overview from "./pages/dashboard/Overview";
+import DashboardLayout from "./pages/dashboard/DashboardLayout";
 import Connexion from "./components/auth/Connexion";
 import Inscription from "./components/auth/Inscription";
 import VerificationEmail from "./components/auth/VerificationEmail";
 import MotDePasseOublie from "./components/auth/MotDePasseOublie";
 
-const AUTH_PATHS = new Set([
-  "/connexion",
-  "/inscription",
-  "/mot-de-passe-oublie",
-  "/verification-email",
-]);
+// const AUTH_PATHS = new Set([
+//   "/connexion",
+//   "/inscription",
+//   "/mot-de-passe-oublie",
+//   "/verification-email",
+// ]);
 
 function Pages() {
   const navigate = useNavigate();
@@ -95,6 +97,10 @@ function Pages() {
                 )
               }
             />
+          </Route>
+
+          <Route path="/client/overview" element={<DashboardLayout />}>
+            <Route index element={<Overview />} />
           </Route>
         </Routes>
       )}
