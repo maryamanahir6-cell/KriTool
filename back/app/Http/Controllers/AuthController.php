@@ -1,0 +1,146 @@
+<?php 
+namespace App\Http\Controllers;
+use App\Models\Code2fa;
+use App\Models\Utilisateur;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
+
+class AuthController extends Controller {
+
+//post/api/inscription
+public function inscription(Request $request){
+$data=$request->validate([
+    'nom'=>'required|string|max:80',
+    'prenom'=>'required|string|max:80',
+    'surnom'=>'required|string|max:50|unique:utilisateurs,surnom',
+    'email'=>'required|string|max:150|unique:utilisateurs,email',
+ 'mot_de_passe'=>'required|string|min:8|confirmed',
+    'telephone'=>'required|string|max:20',
+    'adresse'=>'required|string|max:255',
+    'ville'=>'required|string|max:80',
+     'role'=>'required|in:client,partenaire',
+]);
+$data['mot_de_passe']=Hash::make($data['mot_de_passe']);
+$data['double_auth_active']=true;
+//creer utilsateur
+$user=Utilisateur::create($data);
+//envoyer le code de verif
+$this->envoyerCode($user);
+return response()->json(['message'=>'compte cree un code de vérification a été envoyé par email',
+'email'=>$user->email],201);
+
+}
+
+//traitement de connexion POST/api/connexion
+ 
+public function connexion(Request $request){
+    $data=$request->validate([ 'email'=>'required|email', 
+    'mot_de_passe'=>'required|string',]);
+
+    $user=Utilisateur::where('email',$data['email'])->first();
+    if(!$user || !Hash::check($data['mot_de_passe'],$user->mot_de_passe)){
+        return response()->json(['message'=>'email ou mot de passe incorrect'],401);
+
+    }
+    //le compte est suspendu
+    if($user->statut_compte=='suspendu'){
+         return response()->json(['message'=>'Votre compte est suspendu'],403);
+
+    }
+    //envoyer le code de verification
+    $this->envoyerCode($user);
+    return response()->json(['message'=>'Un code de vérification a été envoyé par email',
+   'email'=>$user->email]);
+}
+//genere le code a 6 chiffre
+private function envoyerCode(Utilisateur $user):void{
+    //pour invalier les anciens code $
+    Code2fa::where('utilisateur_id',$user->id)->where('utilise',false)->update(['utilise'=>true]);
+    $minutes=(int) DB::table('parametres')->where('cle','duree_validite_code_2fa_min')->value('valeur')?:5;
+    $code =str_pad((string) random_int(0,999999),6,'0',STR_PAD_LEFT);
+    Code2fa::create([
+        'utilisateur_id'=>$user->id,
+        'code_hash'=>Hash::make($code),
+        'expire_at'=>now()->addMinutes($minutes),
+        
+    ]);
+    //
+    Mail::raw("bonjour {$user->prenom},\n\nvotre code de vérification JIR est:{$code}\n
+    "
+    ."il est valable {$minutes} minutes.\n\n",
+    fn ($m)=>$m->to($user->email)->subject('Votre code de vérification de'));
+    
+}
+
+//verifier le code POST/API/VERIFIER
+public function verifierCode(Request $request ){
+    $data=$request->validate(['email'=>'required|email',
+    'code'=>'required|digits:6'],);
+    $user=Utilisateur::where('email',$data['email'])->first();
+    $code =$user?Code2fa::where('utilisateur_id',$user->id)
+    ->where('utilise',false)
+    ->where('expire_at','>',now())
+    ->latest('id')
+    ->first()
+    :null;
+    if(!$code){
+        //422 LE SRVEUR A BIEN RECU LA REQUETE MS NE PEUT APS LA TRAITE CAR IL NE RESPECTE PAS LES REGLE
+        return response()->json(['message'=>'code expire ou invalide demandez un nouveau code'],422);
+
+    }
+    //le nombre d'essais
+    $essaisMax=(int) DB::table('parametres')->where('cle','essais_max_2fa')->value('valeur')?:3;
+
+    if (!Hash::check($data['code'], $code->code_hash)) {
+    $code->increment('essais');
+
+    if ($code->essais >= $essaisMax) {
+        return response()->json([
+            'message' => 'Trop de tentatives. Demandez un nouveau code.'
+        ], 429);
+    }
+
+    return response()->json([
+        'message' => 'Code incorrect.'
+    ], 422);
+}
+    if(!Hash::check($data['code'],$code->code_hash)){
+        $code->increment('essais');
+        return response()->json(['message'=>'code incorrect'],422);
+    }
+    if($user->statut_compte=='suspendu'){
+        return response()->json(['message'=>'votre compte est suspendu'],403);
+    }
+    //on update le code utilser
+    $code->update(['utilise'=>true]);
+    return response()->json(['message'=>'Connexion réussie',
+    'token'=>$user->createToken('auth')->plainTextToken,
+     'utilisateur'=>$user->only(['id','nom','prenom','surnom','email']),]);
+
+}
+
+// POST /API/2FA/RENVOYER
+public function renvoyerCode(Request $request){
+    $data=$request->validate(['email'=>'required|email']);
+    $user=Utilisateur::where('email',$data['email'])->first();
+    if($user && $user->statut_compte!=='suspendu'){
+        $this->envoyerCode($user);
+    }
+    return response()->json(['message'=>'un nouveau code a ete envoyer']);
+    
+}
+
+//la fonction de deconnection POST/API/deconnexion
+public function deconnexion(Request $request){
+    $request->user()->currentAccessToken()->delete();
+     return response()->json(['message'=>'Déconnecté']);
+
+}
+//GET/API/PROFILE
+//recupere les infos de l'utilisateur actiuelle
+public function Profile(Request $request){
+    return response()->json($request->user()->only(['id','nom','prenom','surnom','email','role']));
+}
+}
