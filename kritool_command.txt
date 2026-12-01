@@ -24,3 +24,9 @@ npm install
 
 # Lancer le serveur React (Terminal 2)
 npm run dev
+
+
+
+###  Apres la creation du base de donne
+#execute les migrations
+php artisan migrate
