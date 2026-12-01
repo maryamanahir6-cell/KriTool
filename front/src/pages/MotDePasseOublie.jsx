@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import './MotDePasseOublie.css';
 
@@ -10,35 +9,111 @@ function MotDePasseOublie({ onConnexion }) {
     const [nouveauPassword, setNouveauPassword] = useState('');
     const [confirmation, setConfirmation] = useState('');
 
-    const handleEnvoyerCode = (e) => {
-        e.preventDefault();
+    const [resetToken, setResetToken] = useState('');
+    const [message, setMessage] = useState('');
+    const [chargement, setChargement] = useState(false);
 
-        // Simulation de l'envoi du code
-        setEtape(2);
+    const API = 'http://127.0.0.1:8000/api/mot-de-passe';
+
+    // Appel POST generique vers le backend Laravel
+    const appeler = async (chemin, corps) => {
+        const reponse = await fetch(`${API}/${chemin}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify(corps)
+        });
+        const resultat = await reponse.json().catch(() => ({}));
+        return { ok: reponse.ok, resultat };
     };
 
-    const handleVerifierCode = (e) => {
-        e.preventDefault();
+    const premiereErreur = (resultat) =>
+        (resultat.errors && Object.values(resultat.errors)[0]?.[0]) ||
+        resultat.message ||
+        'Une erreur est survenue.';
 
-        // Simulation de la vérification du code
-        setEtape(3);
+    // Etape 1 : envoyer le code par email
+    const handleEnvoyerCode = async (e) => {
+        e.preventDefault();
+        setMessage('');
+        setChargement(true);
+        try {
+            const { ok, resultat } = await appeler('envoyer-code', { email });
+            if (!ok) return setMessage(premiereErreur(resultat));
+            setEtape(2);
+        } catch {
+            setMessage('Impossible de contacter le serveur.');
+        } finally {
+            setChargement(false);
+        }
     };
 
-    const handleChangerPassword = (e) => {
+    // Etape 2 : verifier le code
+    const handleVerifierCode = async (e) => {
         e.preventDefault();
+        setMessage('');
+        setChargement(true);
+        try {
+            const { ok, resultat } = await appeler('verifier-code', { email, code });
+            if (!ok) {
+                setCode('');
+                if (resultat.message?.includes('Trop de tentatives')) setEtape(1);
+                return setMessage(premiereErreur(resultat));
+            }
+            setResetToken(resultat.reset_token);
+            setEtape(3);
+        } catch {
+            setMessage('Impossible de contacter le serveur.');
+        } finally {
+            setChargement(false);
+        }
+    };
+
+    // Etape 3 : enregistrer le nouveau mot de passe
+    const handleChangerPassword = async (e) => {
+        e.preventDefault();
+        setMessage('');
 
         if (nouveauPassword.length < 8) {
-            alert('Le mot de passe doit contenir au moins 8 caractères.');
-            return;
+            return setMessage('Le mot de passe doit contenir au moins 8 caractères.');
         }
-
         if (nouveauPassword !== confirmation) {
-            alert('Les deux mots de passe ne correspondent pas.');
-            return;
+            return setMessage('Les deux mots de passe ne correspondent pas.');
         }
 
-        alert('Votre mot de passe a été modifié !');
-        onConnexion();
+        setChargement(true);
+        try {
+            const { ok, resultat } = await appeler('reinitialiser', {
+                email,
+                reset_token: resetToken,
+                mot_de_passe: nouveauPassword,
+                mot_de_passe_confirmation: confirmation
+            });
+            if (!ok) return setMessage(premiereErreur(resultat));
+            alert('Votre mot de passe a été modifié !');
+            onConnexion();
+        } catch {
+            setMessage('Impossible de contacter le serveur.');
+        } finally {
+            setChargement(false);
+        }
+    };
+        // Renvoyer un nouveau code (étape 2)
+    const handleRenvoyerCode = async () => {
+        setMessage('');
+        setChargement(true);
+        try {
+            const { ok, resultat } = await appeler('renvoyer-code', { email });
+            if (!ok) return setMessage(premiereErreur(resultat));
+            setCode('');
+            setMessage('Un nouveau code a été envoyé par email.');
+        } catch {
+            setMessage('Impossible de contacter le serveur.');
+        } finally {
+            setChargement(false);
+        }
     };
 
     return (
@@ -65,6 +140,10 @@ function MotDePasseOublie({ onConnexion }) {
                     </p>
                 </div>
 
+                {message && (
+                    <p style={{ color: '#c0392b', marginBottom: '12px' }}>{message}</p>
+                )}
+
                 {etape === 1 && (
                     <form onSubmit={handleEnvoyerCode}>
                         <div className="form-group">
@@ -78,7 +157,7 @@ function MotDePasseOublie({ onConnexion }) {
                             />
                         </div>
 
-                        <button type="submit" className="mot-de-passe-button">
+                        <button type="submit" className="mot-de-passe-button" disabled={chargement}>
                             <span>Envoyer le code</span>
                             <span className="arrow">→</span>
                         </button>
@@ -91,20 +170,33 @@ function MotDePasseOublie({ onConnexion }) {
                             <label>Code de vérification</label>
                             <input
                                 type="text"
-                                placeholder="Entrez le code reçu"
+                                placeholder="Code à 6 chiffres"
+                                maxLength={6}
+                                inputMode="numeric"
                                 value={code}
                                 onChange={(e) => setCode(e.target.value)}
                                 required
                             />
                         </div>
 
-                        <button type="submit" className="mot-de-passe-button">
+                        <button type="submit" className="mot-de-passe-button" disabled={chargement}>
                             <span>Vérifier le code</span>
                             <span className="arrow">→</span>
                         </button>
                     </form>
                 )}
-
+            <div className="register-link">
+                            Vous n'avez pas reçu le code ?
+                            <a
+                                href="#"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    if (!chargement) handleRenvoyerCode();
+                                }}
+                            >
+                                Renvoyer le code
+                            </a>
+                        </div>
                 {etape === 3 && (
                     <form onSubmit={handleChangerPassword}>
                         <div className="form-group">
@@ -129,7 +221,7 @@ function MotDePasseOublie({ onConnexion }) {
                             />
                         </div>
 
-                        <button type="submit" className="mot-de-passe-button">
+                        <button type="submit" className="mot-de-passe-button" disabled={chargement}>
                             <span>Modifier le mot de passe</span>
                             <span className="arrow">→</span>
                         </button>
