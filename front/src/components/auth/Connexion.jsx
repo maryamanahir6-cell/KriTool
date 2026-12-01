@@ -1,108 +1,153 @@
 import { useState } from "react";
 import "./Connexion.css";
 
-function Connexion({ onInscription, onMotDePasseOublie, onConnexionReussie }) {
-  const [affichePassword, setAffichePassword] = useState(false);
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    onConnexionReussie();
-  };
-  return (
-    <div className="connexion-page">
-      <div className="connexion-container">
-        <div className="connexion-intro">
-          <div className="intro-label">
-            <span></span>
-            HEUREUX DE VOUS REVOIR
-          </div>
+function Connexion({ onInscription, onMotDePasseOublie, onVerification }) {
+    const [affichePassword, setAffichePassword] = useState(false);
+    const [email, setEmail] = useState('');
+    const [motDePasse, setMotDePasse] = useState('');
+    const [erreur, setErreur] = useState('');
+    const [chargement, setChargement] = useState(false);
 
-          <h1>Connexion</h1>
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setErreur('');
+        setChargement(true);
 
-          <p>Accédez à vos locations et projets.</p>
-        </div>
+      try {
+            const reponse = await fetch('http://127.0.0.1:8000/api/connexion', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                },
+                body: JSON.stringify({
+                    email,
+                    mot_de_passe: motDePasse,
+                }),
+            });
 
-        <form className="connexion-form" onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="email">Adresse e-mail</label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              required
-              placeholder="vous@exemple.ma"
-            />
-          </div>
+            const resultat = await reponse.json();
 
-          <div className="form-group">
-            <label htmlFor="password">Mot de passe</label>
+            if (!reponse.ok) {
+                setErreur(resultat.message || 'Connexion impossible.');
+                return;
+            }
 
-            <div className="password-input">
-              <input
-                type={affichePassword ? "text" : "password"}
-                id="password"
-                name="password"
-                required
-                placeholder="8 caractères minimum"
-              />
+            onVerification({ email: resultat.email || email });
+        } catch {
+            setErreur('Impossible de contacter le serveur Laravel.');
+        } finally {
+            setChargement(false);
+        }
+    };
 
-              <button
-                type="button"
-                className="toggle-password"
-                onClick={() => setAffichePassword(!affichePassword)}
-                aria-label={
-                  affichePassword
-                    ? "Masquer le mot de passe"
-                    : "Afficher le mot de passe"
-                }
-              >
-                {affichePassword ? "◉" : "◎"}
-              </button>
+    return (
+        <div className="connexion-page">
+
+            <div className="connexion-container">
+
+                <div className="connexion-intro">
+                    <div className="intro-label">
+                        <span></span>
+                        HEUREUX DE VOUS REVOIR
+                    </div>
+
+                    <h1>Connexion</h1>
+
+                    <p>Accédez à vos locations et projets.</p>
+                </div>
+
+                <form className="connexion-form" onSubmit={handleSubmit}>
+
+                    <div className="form-group">
+                        <label htmlFor="email">Adresse e-mail</label>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                            placeholder="vous@exemple.ma"
+                        />
+                    </div>
+
+                    
+                    <div className="form-group">
+                        <label htmlFor="password">Mot de passe</label>
+
+                        <div className="password-input">
+                            <input
+                                type={affichePassword ? 'text' : 'password'}
+                                id="password"
+                                name="mot_de_passe"
+                                value={motDePasse}
+                                onChange={(e) => setMotDePasse(e.target.value)}
+                                required
+                                placeholder="Votre mot de passe"
+                            />
+
+                            <button
+                                type="button"
+                                className="toggle-password"
+                                onClick={() => setAffichePassword(!affichePassword)}
+                                aria-label={affichePassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                            >
+                                {affichePassword ? '◉' : '◎'}
+                            </button>
+                        </div>
+                    </div>
+
+                    {erreur && (
+                        <p className="connexion-error" role="alert">
+                            {erreur}
+                        </p>
+                    )}
+
+                    <div className="connexion-options">
+                        <label className="remember-me">
+                            <input type="checkbox" name="remember" />
+                            <span>Se souvenir de moi</span>
+                        </label>
+
+                        <a href="#" onClick={(e) => {
+                                e.preventDefault();
+                                onMotDePasseOublie();
+                            }}>
+                            Mot de passe oublié ?
+                        </a>
+                    </div>
+
+                    <button
+                        type="submit"
+                        className="connexion-button"
+                        disabled={chargement}
+                    >
+                        <span>{chargement ? 'Connexion en cours...' : 'Connexion'}</span>
+                        <span className="arrow">→</span>
+                    </button>
+
+                    <div className="register-link">
+                        Pas encore de compte ?
+                        <a href="#" onClick={(e) => {
+                                e.preventDefault();
+                                onInscription();
+                            }}>
+                                Créer un compte
+                        </a>
+                    </div>
+
+                </form>
+
+                <div className="connexion-footer">
+                    En continuant, vous acceptez les conditions
+                    d'utilisation et la politique de confidentialité.
+                </div>
+
             </div>
-          </div>
 
-          <div className="connexion-options">
-            <label className="remember-me">
-              <input type="checkbox" name="remember" />
-              <span>Se souvenir de moi</span>
-            </label>
-
-            <a
-              href="#"
-              onClick={(e) => {
-                e.preventDefault();
-                onMotDePasseOublie();
-              }}
-            >
-              Mot de passe oublié ?
-            </a>
-          </div>
-
-          <button type="submit" className="connexion-button">
-            <span>Connexion</span>
-            <span className="arrow">→</span>
-          </button>
-
-          <div className="register-link">
-            Pas encore de compte ?
-            <a
-              href="#"
-              onClick={(e) => {
-                e.preventDefault();
-                onInscription();
-              }}
-            >
-              Créer un compte
-            </a>
-          </div>
-        </form>
-
-        <div className="connexion-footer">
-          En continuant, vous acceptez les conditions d'utilisation et la
-          politique de confidentialité.
         </div>
-      </div>
-    </div>
-  );
+    );
 }
 
 export default Connexion;
