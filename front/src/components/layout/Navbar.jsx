@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, NavLink } from "react-router-dom";
 import {
-  Hammer,
   Search,
   Languages,
   ChevronDown,
@@ -11,14 +10,14 @@ import {
   Menu,
   X,
 } from "lucide-react";
+import logoMark from "../../assets/logoKritool.webp";
 import "./Navbar.css";
 
 const LINKS = [
   { to: "/", label: "Accueil" },
   { to: "/explorer", label: "Explorer" },
-  { to: "/categories", label: "Categories" },
-  { to: "/commentCaMarche", label: "Comment Ca Marche?" },
-  { to: "/devenirPartenir", label: "Devenir Partenaire" },
+  { to: "/categories", label: "Catégories" },
+  { to: "/devenirPartenir", label: "Devenir partenaire" },
 ];
 
 const LANGS = ["Fr", "En", "Ar"];
@@ -26,12 +25,12 @@ const LANGS = ["Fr", "En", "Ar"];
 function Logo({ onClick }) {
   return (
     <Link to="/" className="logo" onClick={onClick}>
-      <span className="logo__icon">
-        <Hammer size={24} />
+      <span className="logo__icon" aria-hidden="true">
+        <img className="logo__mark" src={logoMark} alt="" />
       </span>
       <span className="logo__text">
         <strong>KriTool</strong>
-        <small>LOUEZ - CREEZ</small>
+        <small>LOUEZ · CRÉEZ</small>
       </span>
     </Link>
   );
@@ -43,12 +42,12 @@ function LanguageMenu() {
   return (
     <div className="lang">
       <button
-        className="icon-btn"
-        onClick={() => setOpen(!lang)}
+        className="icon-btn icon-btn--language"
+        onClick={() => setOpen(!open)}
         aria-label="Changer de langue"
       >
         <Languages size={18} />
-        <span className="lang__code">{lang}</span>
+        <span className="lang__code">{lang.toUpperCase()}</span>
         <ChevronDown size={14} />
       </button>
       {open && (
@@ -74,7 +73,9 @@ function LanguageMenu() {
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [theme, setTheme] = useState(localStorage.getItem("theme" || "light"));
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("theme") || "light",
+  );
   const notifCount = 3; //a chercher
   //changer le theme dans tout les pages et garde le en memoire
   useEffect(() => {
@@ -103,13 +104,11 @@ export default function Navbar() {
           ))}
         </nav>
         <div className="navbar__actions">
-          {/* buton recherche */}
-          <Link to="explorer" className="icon-btn" aria-label="Rechercher">
-            <Search size={18}></Search>
+          <Link to="/explorer" className="icon-btn" aria-label="Rechercher">
+            <Search size={19} />
           </Link>
 
-          {/* menu des language */}
-          <LanguageMenu></LanguageMenu>
+          <LanguageMenu />
 
           {/* Bouton clair sombre */}
           <button
@@ -117,11 +116,7 @@ export default function Navbar() {
             onClick={toggleTheme}
             aria-label="Changer le theme"
           >
-            {theme === "light" ? (
-              <Moon size={18}></Moon>
-            ) : (
-              <Sun size={18}></Sun>
-            )}
+            {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
           </button>
 
           {/* Notification */}
@@ -130,16 +125,15 @@ export default function Navbar() {
             className="icon-btn"
             aria-label="Notifications"
           >
-            <Bell size={18}></Bell>
+            <Bell size={18} />
             {notifCount > 0 && <span className="badge">{notifCount}</span>}
           </Link>
 
-          {/*inscription et connexion button */}
-          <Link to="connexion" className="btn btn--outline hide-mobile">
-            Log In
+          <Link to="/connexion" className="btn btn--outline hide-mobile">
+            Connexion
           </Link>
-          <Link to="inscription" className="btn btn--primary hide-mobile">
-            Sign Up
+          <Link to="/inscription" className="btn btn--primary hide-mobile">
+            S'inscrire
           </Link>
 
           <button
@@ -166,11 +160,11 @@ export default function Navbar() {
             </NavLink>
           ))}
           <div className="mobile-menu__auth">
-            <Link to="connexion" className="btn btn--outline">
-              Log In
+            <Link to="/connexion" className="btn btn--outline">
+              Connexion
             </Link>
-            <Link to="inscription" className="btn btn--primary">
-              Sign Up
+            <Link to="/inscription" className="btn btn--primary">
+              S'inscrire
             </Link>
           </div>
         </nav>
