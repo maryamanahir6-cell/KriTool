@@ -1,6 +1,5 @@
-
-import { useState } from 'react';
-import './Connexion.css';
+import { useState } from "react";
+import "./Connexion.css";
 
 function Connexion({ onInscription, onMotDePasseOublie, onVerification }) {
     const [affichePassword, setAffichePassword] = useState(false);
@@ -14,7 +13,7 @@ function Connexion({ onInscription, onMotDePasseOublie, onVerification }) {
         setErreur('');
         setChargement(true);
 
-        try {
+      try {
             const reponse = await fetch('http://127.0.0.1:8000/api/connexion', {
                 method: 'POST',
                 headers: {
