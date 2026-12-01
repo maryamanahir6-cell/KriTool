@@ -3,7 +3,6 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   Bell,
   ChevronDown,
-  Hammer,
   Languages,
   Menu,
   Moon,
@@ -57,8 +56,8 @@ export default function Navbar() {
       <div className="jir-nav__bar">
         <Link to="/" className="jir-nav__brand" onClick={closeMenu}>
           <span className="jir-nav__brand-icon" aria-hidden="true">
-            <Hammer size={26} />
-          </span>
+  <img src={logoMark} className="logo__mark" alt="" />
+</span>
           <span className="jir-nav__brand-text">
             <strong>JIR</strong>
             <small>LOUEZ · CRÉEZ</small>
