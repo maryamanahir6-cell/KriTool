@@ -9,10 +9,16 @@ import {
 
 import Layout from './components/layout/Layout';
 import Home from './pages/Home';
+import AuthLayout from './components/auth/AuthLayout';
 import Connexion from './components/auth/Connexion';
 import Inscription from './components/auth/Inscription';
 import VerificationEmail from './components/auth/VerificationEmail';
 import MotDePasseOublie from './components/auth/MotDePasseOublie';
+
+const AUTH_PATHS = new Set([
+    '/connexion', '/inscription', '/mot-de-passe-oublie', '/verification-email',
+]);
+
 function Pages() {
     const navigate = useNavigate();
     const { state } = useLocation();

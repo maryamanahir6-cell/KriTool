@@ -10,6 +10,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import logoMark from "../../assets/logoKritool.webp";
 import "./Navbar.css";
 
 const LINKS = [

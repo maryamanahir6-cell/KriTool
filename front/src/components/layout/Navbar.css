@@ -44,7 +44,10 @@
 .jir-nav__auth {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex: 0 0 auto;
+  gap: 12px;
+  color: #102b40;
+  text-decoration: none;
 }
 
 .jir-nav__brand {
@@ -64,6 +67,13 @@
   transform: rotate(-4deg);
 }
 
+.logo__mark {
+  display: block;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
 .jir-nav__brand-text strong {
   display: block;
   font-size: 30px;
@@ -133,6 +143,10 @@
   width: 48px;
   padding: 0;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .jir-nav__icon:not(:disabled):hover,
@@ -303,6 +317,33 @@
 
   .jir-nav__panel .jir-nav__link:hover {
     background: var(--jir-hover);
+  }
+
+  .mobile-menu {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 24px 20px;
+    border-top: 1px solid #e8edf1;
+    background: #fff;
+  }
+
+  .mobile-menu .nav-link {
+    min-height: 46px;
+    border-bottom: 1px solid #edf1f4;
+  }
+
+  .mobile-menu .nav-link.active::after {
+    display: none;
+  }
+
+  .mobile-menu__auth {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .mobile-menu__auth .btn {
+    flex: 1;
   }
 }
 
