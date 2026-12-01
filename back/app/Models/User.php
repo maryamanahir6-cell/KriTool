@@ -2,48 +2,64 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, Notifiable;
 
     /**
-     * The attributes that are mass assignable.
+     * La vraie table des utilisateurs du projet.
+     */
+    protected $table = 'utilisateurs';
+
+    /**
+     * La table n'a que created_at, pas updated_at.
+     */
+    const UPDATED_AT = null;
+
+    /**
+     * Colonnes modifiables en masse.
      *
      * @var list<string>
      */
     protected $fillable = [
-        'name',
+        'nom',
+        'prenom',
+        'surnom',
         'email',
-        'password',
+        'mot_de_passe',
+        'telephone',
+        'adresse',
+        'ville',
+        'role',
     ];
 
     /**
-     * The attributes that should be hidden for serialization.
+     * Colonnes cachées quand on renvoie l'utilisateur en JSON.
      *
      * @var list<string>
      */
     protected $hidden = [
-        'password',
-        'remember_token',
+        'mot_de_passe',
+        'double_auth_secret',
     ];
 
     /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
+     * Laravel cherche "password" par défaut : on lui indique la bonne colonne.
      */
-    protected function casts(): array
+    public function getAuthPassword()
     {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
+        return $this->mot_de_passe;
+    }
+
+    /**
+     * Pas de colonne remember_token dans la table utilisateurs.
+     */
+    public function getRememberTokenName()
+    {
+        return '';
     }
 }

@@ -2,14 +2,14 @@
 import { useEffect, useRef, useState } from 'react';
 import './VerificationEmail.css';
 
-const CODE_TEST = '123456';
-
 function VerificationEmail({ email, onConnexion }) {
     const [code, setCode] = useState(['', '', '', '', '', '']);
     const [tentatives, setTentatives] = useState(0);
-    const [tempsRestant, setTempsRestant] = useState(60);
+    const [tempsRestant, setTempsRestant] = useState(300);
     const [message, setMessage] = useState('');
     const [verifie, setVerifie] = useState(false);
+    const [chargement, setChargement] = useState(false);
+    const [renvoiEnCours, setRenvoiEnCours] = useState(false);
 
     const inputsRef = useRef([]);
 
@@ -17,7 +17,7 @@ function VerificationEmail({ email, onConnexion }) {
     const limiteAtteinte = tentatives >= 3;
     const peutRenvoyer = codeExpire || limiteAtteinte;
 
-    // Compte à rebours de 60 secondes
+    // Compte à rebours de 5 minutes
     useEffect(() => {
         if (tempsRestant <= 0 || verifie) return;
 
@@ -28,7 +28,7 @@ function VerificationEmail({ email, onConnexion }) {
         return () => clearInterval(timer);
     }, [tempsRestant, verifie]);
 
-    // Saisie automatique dans les 6 cases
+    // Saisie des 6 chiffres
     const handleCodeChange = (index, value) => {
         if (peutRenvoyer || verifie) return;
 
@@ -44,7 +44,7 @@ function VerificationEmail({ email, onConnexion }) {
         }
     };
 
-    // Retour à la case précédente avec la touche Retour
+    // Navigation entre les cases
     const handleKeyDown = (index, e) => {
         if (e.key === 'Backspace' && !code[index] && index > 0) {
             inputsRef.current[index - 1]?.focus();
@@ -59,9 +59,10 @@ function VerificationEmail({ email, onConnexion }) {
         }
     };
 
-    // Vérification du code
-    const handleVerification = (e) => {
+    // Vérification réelle auprès de Laravel
+    const handleVerification = async (e) => {
         e.preventDefault();
+        setMessage('');
 
         if (codeExpire) {
             setMessage('Le code a expiré. Demandez un nouveau code.');
@@ -80,32 +81,108 @@ function VerificationEmail({ email, onConnexion }) {
             return;
         }
 
-        if (codeSaisi === CODE_TEST) {
+        setChargement(true);
+
+        try {
+            const reponse = await fetch(
+                'http://127.0.0.1:8000/api/2fa/verifier',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        code: codeSaisi
+                    })
+                }
+            );
+
+            const resultat = await reponse.json();
+
+            if (!reponse.ok) {
+                if (
+                    reponse.status === 422 &&
+                    resultat.message?.toLowerCase().includes('incorrect')
+                ) {
+                    const nouvellesTentatives = tentatives + 1;
+                    setTentatives(nouvellesTentatives);
+
+                    setMessage(
+                        nouvellesTentatives >= 3
+                            ? 'Trois tentatives utilisées. Demandez un nouveau code.'
+                            : `Code incorrect. Il vous reste ${3 - nouvellesTentatives} tentative(s).`
+                    );
+                } else if (reponse.status === 429) {
+                    setTentatives(3);
+                    setMessage('Trop de tentatives. Demandez un nouveau code.');
+                } else {
+                    setMessage(resultat.message || 'Code invalide ou expiré.');
+                }
+
+                setCode(['', '', '', '', '', '']);
+                inputsRef.current[0]?.focus();
+                return;
+            }
+
+            // Conserver le token pour les prochaines requêtes privées
+            localStorage.setItem('token', resultat.token);
+
             setVerifie(true);
             setMessage('');
-        } else {
-            const nouvellesTentatives = tentatives + 1;
-            setTentatives(nouvellesTentatives);
-            setMessage(
-                nouvellesTentatives >= 3
-                    ? 'Trois tentatives utilisées. Demandez un nouveau code.'
-                    : `Code incorrect. Il vous reste ${3 - nouvellesTentatives} tentative(s).`
-            );
-            setCode(['', '', '', '', '', '']);
-            inputsRef.current[0]?.focus();
+
+        } catch (error) {
+            setMessage('Impossible de contacter le serveur Laravel.');
+        } finally {
+            setChargement(false);
         }
     };
 
-    // Simulation du renvoi du code
-    const handleRenvoyerCode = () => {
-        if (!peutRenvoyer) return;
+    // Demander un nouveau code à Laravel
+    const handleRenvoyerCode = async () => {
+        if (!peutRenvoyer || renvoiEnCours) return;
 
-        setCode(['', '', '', '', '', '']);
-        setTentatives(0);
-        setTempsRestant(60);
-        setMessage('Un nouveau code a été envoyé (simulation).');
-        inputsRef.current[0]?.focus();
+        setRenvoiEnCours(true);
+        setMessage('');
+
+        try {
+            const reponse = await fetch(
+                'http://127.0.0.1:8000/api/2fa/renvoyer',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ email: email })
+                }
+            );
+
+            const resultat = await reponse.json();
+
+            if (!reponse.ok) {
+                setMessage(resultat.message || 'Impossible de renvoyer le code.');
+                return;
+            }
+
+            setCode(['', '', '', '', '', '']);
+            setTentatives(0);
+            setTempsRestant(300);
+            setMessage('Un nouveau code a été envoyé par e-mail.');
+
+            inputsRef.current[0]?.focus();
+
+        } catch (error) {
+            setMessage('Impossible de contacter le serveur Laravel.');
+        } finally {
+            setRenvoiEnCours(false);
+        }
     };
+
+    // Formatage du compte à rebours en minutes et secondes
+    const minutes = String(Math.floor(tempsRestant / 60)).padStart(2, '0');
+    const secondes = String(tempsRestant % 60).padStart(2, '0');
 
     return (
         <div className="verification-page">
@@ -163,7 +240,7 @@ function VerificationEmail({ email, onConnexion }) {
                                         inputMode="numeric"
                                         maxLength="1"
                                         value={chiffre}
-                                        disabled={peutRenvoyer}
+                                        disabled={peutRenvoyer || chargement}
                                         onChange={(e) =>
                                             handleCodeChange(index, e.target.value)
                                         }
@@ -181,10 +258,7 @@ function VerificationEmail({ email, onConnexion }) {
                                 ) : (
                                     <span>
                                         Le code expire dans :
-                                        <strong>
-                                            {' '}
-                                            {`00:${String(tempsRestant).padStart(2, '0')}`}
-                                        </strong>
+                                        <strong> {minutes}:{secondes}</strong>
                                     </span>
                                 )}
                             </div>
@@ -202,9 +276,13 @@ function VerificationEmail({ email, onConnexion }) {
                             <button
                                 type="submit"
                                 className="verification-button"
-                                disabled={peutRenvoyer}
+                                disabled={peutRenvoyer || chargement}
                             >
-                                <span>Vérifier mon adresse e-mail</span>
+                                <span>
+                                    {chargement
+                                        ? 'Vérification en cours...'
+                                        : 'Vérifier mon adresse e-mail'}
+                                </span>
                                 <span className="arrow">→</span>
                             </button>
                         </form>
@@ -216,9 +294,11 @@ function VerificationEmail({ email, onConnexion }) {
                                 type="button"
                                 className="resend-button"
                                 onClick={handleRenvoyerCode}
-                                disabled={!peutRenvoyer}
+                                disabled={!peutRenvoyer || renvoiEnCours}
                             >
-                                Renvoyer le code
+                                {renvoiEnCours
+                                    ? 'Envoi en cours...'
+                                    : 'Renvoyer le code'}
                             </button>
 
                             {!peutRenvoyer && (
