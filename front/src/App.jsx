@@ -21,7 +21,9 @@ const AUTH_PATHS = new Set([
 
 function Pages() {
     const navigate = useNavigate();
-    const { state } = useLocation();
+    const authOpen = AUTH_PATHS.has(location.pathname.replace(/\/+$/, '').toLowerCase());
+    const background = authOpen ? (location.state?.authBackground ?? '/') : location;
+    const email = location.state?.email;
 
     return (
         <Routes>
@@ -44,43 +46,70 @@ function Pages() {
                 }
             />
 
-            <Route
-                path="/inscription"
-                element={
-                    <Inscription
-                        onConnexion={() => navigate('/connexion')}
-                        onVerification={(donnees) =>
-                            navigate('/verification-email', {
-                                state: { email: donnees.email },
-                            })
-                        }
-                    />
-                }
-            />
+    const closeAuth = () => {
+        navigate(background, {
+            replace: true,
+            state: background.state,
+            preventScrollReset: true,
+        });
+    };
 
-            <Route
-                path="/mot-de-passe-oublie"
-                element={
-                    <MotDePasseOublie
-                        onConnexion={() => navigate('/connexion')}
-                    />
-                }
-            />
+    return (
+        <>
+            <Routes location={background}>
+                <Route element={<Layout />}>
+                    <Route index element={<Home />} />
+                    <Route path="*" element={null} />
+                </Route>
+            </Routes>
 
-            <Route
-                path="/verification-email"
-                element={
-                    state?.email ? (
-                        <VerificationEmail
-                            email={state.email}
-                            onConnexion={() => navigate('/connexion')}
+            {authOpen && (
+                <Routes>
+                    <Route element={<AuthLayout onClose={closeAuth} />}>
+                        <Route
+                            path="/connexion"
+                            element={
+                                <Connexion
+                                    onInscription={() => openAuth('/inscription')}
+                                    onMotDePasseOublie={() => openAuth('/mot-de-passe-oublie')}
+                                />
+                            }
                         />
-                    ) : (
-                        <Navigate to="/connexion" replace />
-                    )
-                }
-            />
-        </Routes>
+                        <Route
+                            path="/inscription"
+                            element={
+                                <Inscription
+                                    onConnexion={() => openAuth('/connexion')}
+                                    onVerification={({ email: registeredEmail }) =>
+                                        openAuth('/verification-email', { email: registeredEmail })}
+                                />
+                            }
+                        />
+                        <Route
+                            path="/mot-de-passe-oublie"
+                            element={
+                                <MotDePasseOublie onConnexion={() => openAuth('/connexion')} />
+                            }
+                        />
+                        <Route
+                            path="/verification-email"
+                            element={email ? (
+                                <VerificationEmail
+                                    email={email}
+                                    onConnexion={() => openAuth('/connexion')}
+                                />
+                            ) : (
+                                <Navigate
+                                    to="/connexion"
+                                    replace
+                                    state={{ authBackground: background }}
+                                />
+                            )}
+                        />
+                    </Route>
+                </Routes>
+            )}
+        </>
     );
 }
 
