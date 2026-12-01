@@ -8,13 +8,14 @@ import {
 } from "react-router-dom";
 
 import Layout from "./components/layout/Layout";
-import Overview from "./pages/client/Overview";
-import DashboardLayout from "./components/layout/DashboardLayout";
 import Home from "./pages/Home";
+import DashboardLayout from "./components/layout/DashboardLayout";
+import Overview from "./pages/client/Overview";
 import Connexion from "./components/auth/Connexion";
 import Inscription from "./components/auth/Inscription";
 import VerificationEmail from "./components/auth/VerificationEmail";
 import MotDePasseOublie from "./components/auth/MotDePasseOublie";
+
 function Pages() {
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -31,6 +32,7 @@ function Pages() {
           <Connexion
             onInscription={() => navigate("/inscription")}
             onMotDePasseOublie={() => navigate("/mot-de-passe-oublie")}
+            onConnexionReussie={() => navigate("/dashboard")}
           />
         }
       />
@@ -72,7 +74,6 @@ function Pages() {
 
       <Route path="/dashboard" element={<DashboardLayout />}>
         <Route index element={<Overview />} />
-        {/* <Route path="reservations" element={<Reservations />} /> */}
       </Route>
     </Routes>
   );

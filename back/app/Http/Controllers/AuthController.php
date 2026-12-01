@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller {
 
@@ -119,7 +121,7 @@ public function verifierCode(Request $request ){
     'token'=>$user->createToken('auth')->plainTextToken,
      'utilisateur'=>$user->only(['id','nom','prenom','surnom','email']),]);
 
-}
+}   
 
 // POST /API/2FA/RENVOYER
 public function renvoyerCode(Request $request){
@@ -142,5 +144,84 @@ public function deconnexion(Request $request){
 //recupere les infos de l'utilisateur actiuelle
 public function Profile(Request $request){
     return response()->json($request->user()->only(['id','nom','prenom','surnom','email','role']));
+}
+// pour le mot de pase oublier
+public function envoyerCodeReset(Request $request){
+      $data=$request->validate(['email'=>'required|email']); 
+       $user=Utilisateur::where('email',$data['email'])->first();
+        if($user && $user->statut_compte!=='suspendu'){
+              
+        $code=str_pad((string) random_int(0,999999),6,'0',STR_PAD_LEFT);
+        Cache::store('file')->put('reset_code:'.strtolower($user->email),
+                             ['hash'=>Hash::make($code),'essais'=>0], now()->addMinutes(2));
+
+        Cache::store('file')->forget('reset_token:'.strtolower($user->email));
+        Mail::raw("Bonjour {$user->prenom},\n\nVotre code de réinitialisation du mot de passe JIR est : {$code}\n"
+            ."Il est valable 2 minutes.\n\n",
+            fn ($m) => $m->to($user->email)->subject('Votre code de réinitialisation du mot de passe'));
+        }
+        return response()->json(['message'=>'un code de réinitialisation a été envoyé. Vérifiez votre boîte de réception.','email'=>$data['email']]);
+    }
+
+     //POST /API/MOT-DE-PASSE/verifier-code
+     public function verifierCodeReset(Request $request){
+          $data=$request->validate(['email'=>'required|email',
+          'code'=>'required|digits:6']);
+          $cle='reset_code:'.strtolower($data['email']);
+           $etat=Cache::store('file')->get($cle);
+            if(!$etat){
+           return response()->json(['message'=>'Code expiré ou invalide. 
+           Demandez un nouveau code.'],422);
+    }
+    //le nombe des esaais max 
+    $essaisMax=(int) DB::table('parametres')->where('cle','essais_max_2fa')->value('valeur')?:3;
+    if(!Hash::check($data['code'],$etat['hash'])){
+        $etat['essais']++;
+        if($etat['essais']>=$essaisMax){
+            Cache::store('file')->forget($cle);
+            return response()->json(['message'=>'Trop de tentatives. 
+            Demandez un nouveau code.'],429);
+        }
+        Cache::store('file')->put($cle,$etat,now()->addMinutes(2));
+        return response()->json(['message'=>'Code incorrect.'],422);
+    }
+    //si le code est bon 
+    Cache::store('file')->forget($cle);
+    $jeton=Str::random(60);
+    Cache::store('file')->put('reset_token:'.strtolower($data['email']),Hash::make($jeton),now()->addMinutes(2));
+    return response()->json(['message'=>'Code vérifié','reset_token'=>$jeton]);
+}
+//POST/API/MOT-DE6PASSE/
+public function reinitialiserMotDePasse(Request $request){
+    //recuperation des donnees
+    $data=$request->validate([
+    'email'=>'required|email',
+    'reset_token'=>'required|string',
+    'mot_de_passe'=>'required|string|min:8|confirmed',
+]);
+//constriure une cle unique 
+$cle='reset_token:'.strtolower($data['email']);
+//recupere le toke enregister
+$hash=Cache::store('file')->get($cle);
+//cherche utilisateur 
+$user=Utilisateur::where('email',$data['email'])->first();
+//verif de securite
+if(!$hash || !$user || !Hash::check($data['reset_token'],$hash)){
+    return response()->json([
+        'message'=>'Session de réinitialisation expirée essayez de recommencez.'
+    ],422);
+}
+//modifier le mot de passe 
+
+$user->mot_de_passe=Hash::make($data['mot_de_passe']);//hasher le mot de passe
+$user->save();//enregister dans la bse de donnees
+//supprime le token de cache
+Cache::store('file')->forget($cle);
+//deconnecte toutes les sessions
+$user->tokens()->delete();
+//messsage de succes
+return response()->json([
+    'message'=>'Mot de passe modifié.Vous pouvez vous connecter.'
+]);
 }
 }

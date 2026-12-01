@@ -31,7 +31,7 @@ export default function Overview() {
           const subtitle = stat.subtitle ?? stat.trend;
 
           return (
-            <StatCard
+            <StateCard
               key={stat.id ?? title}
               title={title}
               value={stat.value}
