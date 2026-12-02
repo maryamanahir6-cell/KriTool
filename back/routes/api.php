@@ -1,6 +1,7 @@
 <?php 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RechercheController;
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion',[AuthController::class,'connexion'])->middleware('throttle:10,1');
@@ -18,5 +19,7 @@ Route::get('/recherche/categories', [RechercheController::class, 'categories']);
 Route::middleware('auth:sanctum')->group(function(){
     Route::post('/deconnexion',[AuthController::class,'deconnexion']);
     Route::get('/profile',[AuthController::class ,'profile']);
+     // Dashboard client
+    Route::get('/client/dashboard', [DashboardController::class, 'index']);
     });
 ?>

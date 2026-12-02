@@ -17,7 +17,7 @@ public function rechercher(Request $request){
     'par_page'      => 'nullable|integer|min:1|max:50',
 ]);
 //construire la requete sql
-$query = DB::table('annoces as a')
+$query = DB::table('annonces as a')
 ->join('objets as o', 'o.id', '=', 'a.objet_id') //liaison avec table objet 
 ->join('categories as c', 'c.id', '=', 'o.categorie_id')
 ->join('utilisateurs as u', 'u.id', '=', 'o.partenaire_id')//pour obtenir le nom de partenaire
