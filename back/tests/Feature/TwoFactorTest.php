@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 use App\Models\Utilisateur;
-use App\Models\Code2fa;
+use App\Models\code2fa;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -33,9 +33,9 @@ class TwoFactorTest extends TestCase
     }
 
   
-    private function creerCode(Utilisateur $user, array $donnees = []): Code2fa
+    private function creerCode(Utilisateur $user, array $donnees = []): code2fa
     {
-        return Code2fa::create(array_merge([
+        return code2fa::create(array_merge([
             'utilisateur_id' => $user->id,
             'code_hash' => Hash::make('123456'),
             'expire_at' => now()->addMinutes(5),
