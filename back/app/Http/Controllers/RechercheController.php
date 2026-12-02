@@ -17,7 +17,7 @@ public function rechercher(Request $request){
     'par_page'      => 'nullable|integer|min:1|max:50',
 ]);
 //construire la requete sql
-$query = DB::table('annoces as a')
+$query = DB::table('annonces as a')
 ->join('objets as o', 'o.id', '=', 'a.objet_id') //liaison avec table objet 
 ->join('categories as c', 'c.id', '=', 'o.categorie_id')
 ->join('utilisateurs as u', 'u.id', '=', 'o.partenaire_id')//pour obtenir le nom de partenaire
@@ -81,7 +81,7 @@ match ($f['tri'] ?? 'recent') {//plus recent en premier
     'prix_desc' => $query->orderByDesc('a.prix_par_jour'),//les prix les plus chers en premier
     default     => $query->orderByDesc('a.created_at'),
 };
-
+$query->orderByDesc('a.id'); 
 //les reultat return vers frontend
 
 return response()->json(

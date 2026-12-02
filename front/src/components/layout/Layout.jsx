@@ -6,7 +6,7 @@ export default function Layout() {
   return (
     <>
       <Navbar />
-      <main>
+      <main id="kt-main" tabIndex={-1}>
         <Outlet />
       </main>
       <Footer />
