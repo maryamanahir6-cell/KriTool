@@ -1,6 +1,8 @@
 import { useState } from "react";
 import "./Connexion.css";
 
+const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
+
 function Connexion({ onInscription, onMotDePasseOublie, onVerification }) {
     const [affichePassword, setAffichePassword] = useState(false);
     const [email, setEmail] = useState('');
@@ -14,7 +16,7 @@ function Connexion({ onInscription, onMotDePasseOublie, onVerification }) {
         setChargement(true);
 
       try {
-            const reponse = await fetch('http://127.0.0.1:8000/api/connexion', {
+            const reponse = await fetch(`${apiBase}/connexion`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

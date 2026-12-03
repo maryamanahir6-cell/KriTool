@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import './VerificationEmail.css';
 
+const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
+
+/** @param {{ email: string, onConnexion: () => void, onVerified?: (token: string) => Promise<void> }} props */
 function VerificationEmail({ email, onConnexion, onVerified }) {
     const [code, setCode] = useState(['', '', '', '', '', '']);
     const [tentatives, setTentatives] = useState(0);
@@ -84,7 +87,7 @@ function VerificationEmail({ email, onConnexion, onVerified }) {
 
         try {
             const reponse = await fetch(
-                'http://127.0.0.1:8000/api/2fa/verifier',
+                `${apiBase}/2fa/verifier`,
                 {
                     method: 'POST',
                     headers: {
@@ -161,7 +164,7 @@ function VerificationEmail({ email, onConnexion, onVerified }) {
 
         try {
             const reponse = await fetch(
-                'http://127.0.0.1:8000/api/2fa/renvoyer',
+                `${apiBase}/2fa/renvoyer`,
                 {
                     method: 'POST',
                     headers: {

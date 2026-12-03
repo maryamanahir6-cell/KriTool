@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ArrowUpRight,
 } from "lucide-react";
-import { useDashboardData } from "../../hooks/useDashboardData";
 import StateCard from "../../components/dashboard/StateCard";
 import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
 import DashboardAnimation from "../../components/dashboard/DashboardAnimation";
@@ -23,66 +22,21 @@ const STAT_VISUALS = [
   { icon: CheckCircle2, variant: "green" },
 ];
 
-const FALLBACK_CONTACTS = [
-  {
-    id: "chat-1",
-    name: "Karim Atelier",
-    subject: "Perceuse Bosch GSB",
-    unread: 1,
-  },
-  {
-    id: "chat-2",
-    name: "Youssef Jardinage",
-    subject: "Tondeuse électrique 1800W",
-    unread: 0,
-  },
-];
-
-function getReturnDate(daysFromNow) {
-  const date = new Date();
-  date.setDate(date.getDate() + daysFromNow);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-const FALLBACK_ACTIVE_RENTALS = [
-  {
-    id: "rent-1",
-    toolName: "Perceuse à percussion Bosch GSB",
-    ownerName: "Karim Atelier",
-    returnDate: getReturnDate(1),
-    returnLabel: "Retour demain à 18h00",
-    dailyPrice: "90 MAD/j",
-    image: "drill",
-    urgent: true,
-  },
-  {
-    id: "rent-2",
-    toolName: "Tondeuse électrique 1800W",
-    ownerName: "Youssef Jardinage",
-    returnDate: getReturnDate(4),
-    returnLabel: "Retour prévu",
-    dailyPrice: "130 MAD/j",
-    image: "garden",
-    urgent: false,
-  },
-];
+const EMPTY_LIST = [];
 
 export default function Overview() {
-  const { data, loading, error } = useDashboardData();
   const navigate = useNavigate();
-  const outletContext = useOutletContext() || {};
+  const outletContext = useOutletContext();
+  const { data, loading, error } = outletContext.dashboard;
   const searchQuery = outletContext.searchQuery ?? "";
   const setSearchQuery = outletContext.setSearchQuery;
   const [contactFeedback, setContactFeedback] = useState("");
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const rawRentals =
-    Array.isArray(data?.activeRentals) && data.activeRentals.length
+    Array.isArray(data?.activeRentals)
       ? data.activeRentals
-      : FALLBACK_ACTIVE_RENTALS;
+      : EMPTY_LIST;
 
   const filteredRentals = useMemo(() => {
     if (!normalizedQuery) return rawRentals;
@@ -93,9 +47,9 @@ export default function Overview() {
   }, [rawRentals, normalizedQuery]);
 
   const rawContacts =
-    Array.isArray(data?.chatContacts) && data.chatContacts.length
+    Array.isArray(data?.chatContacts)
       ? data.chatContacts
-      : FALLBACK_CONTACTS;
+      : EMPTY_LIST;
 
   const filteredContacts = useMemo(() => {
     if (!normalizedQuery) return rawContacts;
@@ -142,7 +96,7 @@ export default function Overview() {
           subtitle: "Locations finalisées",
         },
       ];
-  const userName = data?.user?.name ?? data?.user?.firstName ?? "Yasmine";
+  const { userName } = outletContext;
 
   const handleOpenChat = (contact) => {
     setContactFeedback(`Conversation avec ${contact.name}.`);
