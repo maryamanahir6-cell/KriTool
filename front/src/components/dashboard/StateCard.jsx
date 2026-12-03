@@ -5,34 +5,18 @@ export default function StateCard({
   value,
   subtitle,
   icon: Icon,
-  variant = "blue",
-  highlightSubtitle = false,
+  variant = "slate",
 }) {
   return (
-    <article className="stat-card">
-      <div className="stat-card__content">
-        <h3 className="stat-card__title">{title}</h3>
-        <p className="stat-card__value">{value}</p>
-
-        {subtitle && (
-          <p
-            className={`stat-card__subtitle ${
-              highlightSubtitle ? "stat-card__subtitle--highlight" : ""
-            }`}
-          >
-            {subtitle}
-          </p>
-        )}
-      </div>
-
+    <article className={`stat-tile stat-tile--${variant}`}>
       {Icon && (
-        <span
-          className={`stat-card__icon stat-card__icon--${variant}`}
-          aria-hidden="true"
-        >
-          <Icon size={19} strokeWidth={2} />
+        <span className="stat-tile__icon" aria-hidden="true">
+          <Icon size={18} strokeWidth={2} />
         </span>
       )}
+      <p className="stat-tile__value">{value}</p>
+      <h3 className="stat-tile__title">{title}</h3>
+      {subtitle && <p className="stat-tile__subtitle">{subtitle}</p>}
     </article>
   );
 }

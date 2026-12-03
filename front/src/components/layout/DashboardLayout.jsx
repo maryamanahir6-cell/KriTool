@@ -1,35 +1,39 @@
-import { useEffect, useState } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
-import Sidebar from './Sidebar';
-import Topbar from './Topbar';
-import './DashboardLayout.css';
+import { useEffect, useState } from "react";
+import { Outlet, useNavigate } from "react-router-dom";
+import Sidebar from "./Sidebar";
+import Topbar from "./Topbar";
+import "./DashboardLayout.css";
 
 export default function DashboardLayout() {
   const navigate = useNavigate();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [language, setLanguage] = useState('FR');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [language, setLanguage] = useState("FR");
 
   useEffect(() => {
     if (!isMobileOpen) return;
 
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         setIsMobileOpen(false);
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isMobileOpen]);
 
   const handleLogout = () => {
-    navigate('/');
+    navigate("/");
   };
 
   return (
-    <div className="dashboard-shell">
+    <div
+      className={`dashboard-shell ${
+        isCollapsed ? "" : "dashboard-shell--expanded"
+      }`}
+    >
       <Sidebar
         isCollapsed={isCollapsed}
         onToggleCollapse={() => setIsCollapsed((prev) => !prev)}

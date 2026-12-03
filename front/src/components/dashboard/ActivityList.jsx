@@ -1,5 +1,7 @@
 import { Check, MessageSquare, Wrench } from "lucide-react";
+import { Link } from "react-router-dom";
 import "./ActivityList.css";
+import "./Card.css";
 
 const VISUAL_CONFIG = {
   green: { icon: Check, variant: "green" },
@@ -30,11 +32,17 @@ export default function ActivityList({
   emptyMessage = "Aucune activité récente à afficher.",
 }) {
   return (
-    <article className="activity-card" aria-labelledby="activity-card-heading">
-      <div className="activity-card__header">
-        <h2 id="activity-card-heading" className="activity-card__title">
+    <article
+      className="card activity-card"
+      aria-labelledby="activity-card-heading"
+    >
+      <div className="card__header activity-card__header">
+        <h2 id="activity-card-heading" className="card__title">
           {title}
         </h2>
+        <Link className="card__action" to="/dashboard/history">
+          Voir tout
+        </Link>
       </div>
 
       {activities.length === 0 ? (
@@ -47,6 +55,8 @@ export default function ActivityList({
             const itemSubtitle =
               item.subtitle ?? item.target ?? item.description ?? "";
             const badgeText = item.badge ?? item.status;
+            const activityTime =
+              item.time ?? item.timeLabel ?? item.timestamp ?? item.createdAt;
 
             return (
               <li
@@ -72,8 +82,19 @@ export default function ActivityList({
                     )}
                   </div>
 
-                  {itemSubtitle && (
-                    <p className="activity-item__subtitle">{itemSubtitle}</p>
+                  {(itemSubtitle || activityTime) && (
+                    <div className="activity-item__meta">
+                      {itemSubtitle && (
+                        <p className="activity-item__subtitle">
+                          {itemSubtitle}
+                        </p>
+                      )}
+                      {activityTime && (
+                        <time className="activity-item__time">
+                          {activityTime}
+                        </time>
+                      )}
+                    </div>
                   )}
                 </div>
               </li>

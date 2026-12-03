@@ -1,141 +1,114 @@
 .activity-card {
-  background-color: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 16px;
-  padding: 1.35rem 1.5rem;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-  display: flex;
-  flex-direction: column;
-  gap: 1.15rem;
+  align-items: stretch;
 }
-
-.activity-card__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.activity-card__title {
-  margin: 0;
-  font-size: 1.12rem;
-  font-weight: 700;
-  color: var(--text-primary, #0f172a);
-}
-
 .activity-timeline {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 2px 0 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
+  gap: 15px;
 }
-
 .activity-item {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 0.9rem;
-  padding-bottom: 1.35rem;
+  gap: 10px;
+  min-width: 0;
 }
-
-.activity-item:last-child {
-  padding-bottom: 0;
-}
-
-/* Ligne verticale reliant les pastilles */
 .activity-item:not(:last-child)::before {
   content: "";
   position: absolute;
-  left: 18px;
-  top: 38px;
-  bottom: 0;
-  width: 2px;
-  background-color: var(--border-color, #e2e8f0);
+  left: 16px;
+  top: 31px;
+  bottom: -15px;
+  width: 1px;
+  background: var(--overview-border);
 }
-
 .activity-item__icon {
   position: relative;
   z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  color: #ffffff;
+  color: #fff;
   flex-shrink: 0;
 }
-
 .activity-item__icon--green {
-  background-color: #16a34a;
+  background: #27865f;
 }
-
 .activity-item__icon--blue {
-  background-color: #2563eb;
+  background: #3976a8;
 }
-
 .activity-item__icon--gray {
-  background-color: #64748b;
+  background: #718096;
 }
-
 .activity-item__body {
   display: flex;
   flex-direction: column;
-  gap: 0.22rem;
+  gap: 4px;
+  flex: 1;
   min-width: 0;
-  padding-top: 0.1rem;
+  padding-top: 2px;
 }
-
 .activity-item__top {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 7px;
 }
-
 .activity-item__title {
   margin: 0;
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: var(--text-primary, #0f172a);
+  color: var(--overview-text);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
 }
-
 .activity-item__badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.14rem 0.55rem;
+  padding: 3px 7px;
   border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
   line-height: 1.3;
 }
-
 .activity-item__badge--green {
-  background-color: #16a34a;
+  background: var(--overview-green-badge);
+  color: var(--overview-green-ink);
 }
-
 .activity-item__badge--blue {
-  background-color: #2563eb;
+  background: var(--overview-blue-badge);
+  color: var(--overview-blue-ink);
 }
-
 .activity-item__badge--gray {
-  background-color: #64748b;
+  background: var(--overview-gray-badge);
+  color: var(--overview-gray-ink);
 }
-
-.activity-item__subtitle {
+.activity-item__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+.activity-item__subtitle,
+.activity-item__time {
   margin: 0;
-  font-size: 0.84rem;
-  color: var(--text-secondary, #64748b);
+  color: var(--overview-muted);
+  font-size: 11px;
+  line-height: 1.4;
 }
-
+.activity-item__time {
+  font-weight: 700;
+}
 .activity-card__empty {
   margin: 0;
-  padding: 1.25rem;
-  text-align: center;
-  border-radius: 12px;
-  border: 1px dashed var(--border-color, #cbd5e1);
-  color: var(--text-secondary, #64748b);
-  font-size: 0.88rem;
+  padding: 14px 0;
+  color: var(--overview-muted);
+  font-size: 12px;
 }

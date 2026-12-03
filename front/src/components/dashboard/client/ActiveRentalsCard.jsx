@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Wrench, Clock, MessageSquare, ArrowRight } from "lucide-react";
 import "./ActiveRentalsCard.css";
+import "../Card.css";
 
 const DEFAULT_ACTIVE_RENTALS = [
   {
@@ -30,27 +31,27 @@ const DEFAULT_ACTIVE_RENTALS = [
 ];
 
 export default function ActiveRentalsCard({ rentals, onContactOwner }) {
-  const items =
-    Array.isArray(rentals) && rentals.length > 0
-      ? rentals
-      : DEFAULT_ACTIVE_RENTALS;
+  const items = Array.isArray(rentals) ? rentals : DEFAULT_ACTIVE_RENTALS;
 
   return (
     <article
-      className="active-rentals-card"
+      className="card active-rentals-card"
       aria-labelledby="active-rentals-heading"
     >
-      <div className="active-rentals__header">
+      <div className="card__header active-rentals__header">
         <div className="active-rentals__title-group">
-          <h2 id="active-rentals-heading" className="active-rentals__title">
-            Locations en cours & prochains retours
+          <h2
+            id="active-rentals-heading"
+            className="card__title active-rentals__title"
+          >
+            Suivi de mes locations
           </h2>
           <span className="active-rentals__count">{items.length}</span>
         </div>
 
         <Link
           to="/dashboard/active-rentals"
-          className="active-rentals__view-all"
+          className="card__action active-rentals__view-all"
         >
           <span>Voir tout</span>
           <ArrowRight size={15} aria-hidden="true" />
@@ -66,9 +67,22 @@ export default function ActiveRentalsCard({ rentals, onContactOwner }) {
           {items.map((rental) => (
             <li key={rental.id} className="active-rental-item">
               <div className="active-rental-item__main">
-                <span className="active-rental-item__icon" aria-hidden="true">
-                  <Wrench size={19} strokeWidth={2} />
-                </span>
+                <div className="active-rental-item__photo">
+                  {rental.imageUrl || rental.photoUrl ? (
+                    <img
+                      src={rental.imageUrl || rental.photoUrl}
+                      alt={rental.toolName}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span
+                      className="active-rental-item__icon"
+                      aria-hidden="true"
+                    >
+                      <Wrench size={19} strokeWidth={2} />
+                    </span>
+                  )}
+                </div>
 
                 <div className="active-rental-item__info">
                   <h3 className="active-rental-item__tool">
@@ -90,7 +104,7 @@ export default function ActiveRentalsCard({ rentals, onContactOwner }) {
                   }`}
                 >
                   <Clock size={13} aria-hidden="true" />
-                  {rental.returnLabel}
+                  {rental.status ?? rental.returnLabel}
                 </span>
 
                 <button

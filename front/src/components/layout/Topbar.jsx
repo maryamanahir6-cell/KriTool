@@ -1,22 +1,18 @@
 import { useRef } from "react";
-import { Menu, Search, Moon, Sun, Bell } from "lucide-react";
+import { Menu, Search, Bell, ChevronDown } from "lucide-react";
 
 export default function Topbar({
   searchQuery,
   onSearchChange,
   onOpenMobileMenu,
-  isDark = false,
-  onToggleTheme,
   language = "FR",
   onLanguageChange,
   unreadCount = 1,
+  userName = "Yasmine Mansouri",
+  userRole = "Client",
   userInitials = "YM",
 }) {
   const searchInputRef = useRef(null);
-
-  const handleFocusSearch = () => {
-    searchInputRef.current?.focus();
-  };
 
   return (
     <header className="dashboard-topbar">
@@ -48,31 +44,7 @@ export default function Topbar({
         </div>
       </div>
 
-      <span className="topbar__demo-badge">Données de démonstration</span>
-
       <div className="topbar__actions">
-        <button
-          type="button"
-          className="topbar__icon-btn"
-          onClick={handleFocusSearch}
-          aria-label="Activer la barre de recherche"
-          title="Rechercher"
-        >
-          <Search size={17} />
-        </button>
-
-        <button
-          type="button"
-          className="topbar__icon-btn"
-          onClick={onToggleTheme}
-          aria-label={
-            isDark ? "Passer au thème clair" : "Passer au thème sombre"
-          }
-          title={isDark ? "Thème clair" : "Thème sombre"}
-        >
-          {isDark ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
-
         <select
           className="topbar__lang-select"
           aria-label="Choisir la langue"
@@ -86,20 +58,31 @@ export default function Topbar({
         <button
           type="button"
           className="topbar__icon-btn"
-          aria-label={`Notifications (${unreadCount} non lue)`}
+          aria-label={`Notifications (${unreadCount} non lue${unreadCount > 1 ? "s" : ""})`}
           title="Notifications"
         >
           <Bell size={17} />
-          {unreadCount > 0 && <span className="topbar__notif-dot" />}
+          {unreadCount > 0 && (
+            <span className="topbar__notif-badge">{unreadCount}</span>
+          )}
         </button>
 
-        <span
-          className="topbar__avatar"
-          title="Yasmine Mansouri"
-          aria-label="Profil de Yasmine"
+        <button
+          type="button"
+          className="topbar__user"
+          aria-label={`Profil de ${userName}`}
         >
-          {userInitials}
-        </span>
+          <span className="topbar__avatar" aria-hidden="true">
+            {userInitials}
+          </span>
+          <span className="topbar__user-text">
+            <span className="topbar__user-name">
+              {userName}
+              <ChevronDown size={14} aria-hidden="true" />
+            </span>
+            <span className="topbar__user-role">{userRole}</span>
+          </span>
+        </button>
       </div>
     </header>
   );

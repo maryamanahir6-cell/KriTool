@@ -14,7 +14,7 @@
   border-bottom: 1px solid var(--jir-border);
   background: var(--jir-white);
   color: var(--jir-ink);
-  font-family: system-ui, sans-serif;
+  font-family: var(--sans);
   text-align: left;
 }
 
