@@ -328,3 +328,58 @@
         font-size: 9px;
     }
 }
+.hero-filter-error {
+    color: #fff;
+    margin: 12px 0 0;
+}
+
+.hero-results {
+    width: min(1240px, calc(100% - 36px));
+    margin: 36px auto;
+    color: #233842;
+}
+
+.hero-results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 16px;
+}
+
+.hero-result-card {
+    padding: 20px;
+    background: #fff;
+    border: 1px solid #e0e5e7;
+    border-radius: 14px;
+}
+
+.hero-result-card h3 {
+    margin: 0;
+}
+
+.hero-result-card strong {
+    color: #a83f15;
+}
+
+.hero-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.hero-pagination button {
+    padding: 8px 14px;
+    border: 1px solid #d8dfe2;
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.hero-pagination button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
