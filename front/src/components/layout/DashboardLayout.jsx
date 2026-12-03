@@ -34,6 +34,21 @@ export default function DashboardLayout() {
     navigate("/");
   };
 
+  const markAllNotificationsRead = () => {
+    setNotifications((current) =>
+      current.map((notification) => ({ ...notification, read: true })),
+    );
+  };
+
+  const handleNotificationSelect = (notification) => {
+    setNotifications((current) =>
+      current.map((item) =>
+        item.id === notification.id ? { ...item, read: true } : item,
+      ),
+    );
+    navigate(notification.href ?? "/dashboard/notifications");
+  };
+
   return (
     <div
       className={`dashboard-shell ${
@@ -63,7 +78,15 @@ export default function DashboardLayout() {
         />
 
         <main className="dashboard-content">
-          <Outlet context={{ searchQuery, setSearchQuery }} />
+          <Outlet
+            context={{
+              searchQuery,
+              setSearchQuery,
+              notifications,
+              markAllNotificationsRead,
+              onNotificationSelect: handleNotificationSelect,
+            }}
+          />
         </main>
       </div>
     </div>
