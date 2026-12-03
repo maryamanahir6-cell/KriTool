@@ -60,7 +60,7 @@ public function connexion(Request $request){
 private function envoyerCode(Utilisateur $user):void{
     //pour invalier les anciens code $
     code2fa::where('utilisateur_id',$user->id)->where('utilise',false)->update(['utilise'=>true]);
-    $minutes=(int) DB::table('parametres')->where('cle','duree_validite_code_2fa_min')->value('valeur')?:5;
+    $minutes=(int) DB::table('parametres')->where('cle','duree_validite_code_2fa_min')->value('valeur')?:2;
     $code =str_pad((string) random_int(0,999999),6,'0',STR_PAD_LEFT);
     code2fa::create([
         'utilisateur_id'=>$user->id,
