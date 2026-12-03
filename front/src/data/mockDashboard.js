@@ -1,10 +1,77 @@
+function dateInDays(daysFromNow) {
+  const date = new Date();
+  date.setDate(date.getDate() + daysFromNow);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formattedDateInDays(daysFromNow) {
+  const date = new Date();
+  date.setDate(date.getDate() + daysFromNow);
+  return date.toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
 export const mockDashboard = {
   user: {
     firstName: "Yasmine",
     initials: "YM",
   },
   notifications: {
-    unreadCount: 1,
+    unreadCount: 3,
+    items: [
+      {
+        id: "notification-reservation-confirmed",
+        category: "reservation",
+        title: "Réservation confirmée",
+        message:
+          "Karim Atelier a confirmé votre réservation de la perceuse Bosch.",
+        detail: "Perceuse à percussion Bosch GSB",
+        time: "Il y a 12 min",
+        period: "Aujourd’hui",
+        read: false,
+        href: "/dashboard/reservations",
+      },
+      {
+        id: "notification-new-listing",
+        category: "announcement",
+        title: "Nouvelle annonce près de chez vous",
+        message:
+          "Youssef Jardinage vient de publier un nouvel outil disponible à la location.",
+        detail: "Tondeuse électrique 1800W",
+        time: "Il y a 1 h",
+        period: "Aujourd’hui",
+        read: false,
+        href: "/explorer",
+      },
+      {
+        id: "notification-comment-reply",
+        category: "comment",
+        title: "Karim Atelier a répondu à votre commentaire",
+        message:
+          "« Merci pour votre retour, nous sommes ravis que le matériel vous ait plu. »",
+        detail: "Votre avis sur la perceuse Bosch",
+        time: "Hier",
+        period: "Hier",
+        read: false,
+        href: "/dashboard/reviews",
+      },
+      {
+        id: "notification-reservation-reminder",
+        category: "reservation",
+        title: "Retour prévu demain",
+        message: "Pensez à rendre votre matériel avant 18 h.",
+        detail: "Perceuse à percussion Bosch GSB",
+        time: "Hier",
+        period: "Hier",
+        read: true,
+        href: "/dashboard/active-rentals",
+      },
+    ],
   },
   stats: [
     {
@@ -33,11 +100,64 @@ export const mockDashboard = {
     },
   ],
   progress: {
-    percent: 78,
+    percent: 69,
     completed: 24,
     active: 7,
     pending: 4,
   },
+  activeRentals: [
+    {
+      id: "rent-1",
+      toolName: "Perceuse à percussion Bosch GSB",
+      ownerName: "Karim Atelier",
+      returnDate: dateInDays(1),
+      returnTime: "18:00",
+      returnLabel: "Retour demain à 18h00",
+      dailyPrice: "90 MAD/j",
+      urgent: true,
+    },
+    {
+      id: "rent-2",
+      toolName: "Tondeuse électrique 1800W",
+      ownerName: "Youssef Jardinage",
+      returnDate: dateInDays(4),
+      returnLabel: `Retour le ${formattedDateInDays(4)}`,
+      dailyPrice: "130 MAD/j",
+      urgent: false,
+    },
+  ],
+  chatContacts: [
+    {
+      id: "chat-1",
+      name: "Karim Atelier",
+      subject: "Perceuse Bosch GSB",
+      unread: 2,
+    },
+    {
+      id: "chat-2",
+      name: "Youssef Jardinage",
+      subject: "Tondeuse électrique 1800W",
+      unread: 0,
+    },
+    {
+      id: "chat-3",
+      name: "Nadia Brico",
+      subject: "Échelle télescopique 3,8m",
+      unread: 1,
+    },
+    {
+      id: "chat-4",
+      name: "Atelier Bennani",
+      subject: "Compresseur 50L",
+      unread: 0,
+    },
+    {
+      id: "chat-5",
+      name: "Salma Berrada",
+      subject: "Nettoyeur haute pression",
+      unread: 0,
+    },
+  ],
   monthlyRentals: [
     { month: "Jan", reservations: 180, rentals: 490 },
     { month: "Fév", reservations: 210, rentals: 170 },

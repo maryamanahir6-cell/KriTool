@@ -1,0 +1,94 @@
+.notification-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(390px, calc(100vw - 28px));
+  max-height: min(560px, calc(100vh - 90px));
+  overflow: hidden;
+  border: 1px solid #e6eaf0;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 16px 42px rgba(24, 36, 56, 0.18);
+  color: #172338;
+}
+.notification-popover__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid #edf0f3;
+}
+.notification-popover__header h2 {
+  margin: 0;
+  color: #172338;
+  font-size: 15px;
+  font-weight: 800;
+}
+.notification-popover__header p {
+  margin: 3px 0 0;
+  color: #718096;
+  font-size: 10px;
+}
+.notification-popover__mark-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #245d89;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.notification-popover__mark-read:hover:not(:disabled) {
+  background: #eef4f8;
+}
+.notification-popover__mark-read:disabled {
+  color: #9aa5b1;
+  cursor: default;
+}
+.notification-popover__list {
+  overflow-y: auto;
+}
+.notification-popover__list .notification-item:last-child {
+  border-bottom: 0;
+}
+.notification-popover__empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 16px;
+  color: #8793a1;
+  text-align: center;
+}
+.notification-popover__empty p {
+  margin: 0;
+  font-size: 11px;
+}
+.notification-popover__view-all {
+  min-height: 42px;
+  border: 0;
+  border-top: 1px solid #edf0f3;
+  background: #fbfcfd;
+  color: #c65b17;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.notification-popover__view-all:hover {
+  background: #fff4ea;
+}
+@media (max-width: 760px) {
+  .notification-popover {
+    right: -48px;
+    width: min(360px, calc(100vw - 20px));
+  }
+}

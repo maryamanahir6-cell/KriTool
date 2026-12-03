@@ -1,0 +1,104 @@
+.monthly-rentals-card {
+  align-items: stretch;
+  min-height: 245px;
+}
+.monthly-rentals-card__hint {
+  margin: 4px 0 0;
+  color: var(--overview-muted);
+  font-size: 10px;
+}
+.monthly-rentals-card__legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.monthly-rentals-card__legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--overview-muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+.monthly-rentals-card__legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.monthly-rentals-card__legend-dot--reservations {
+  background: var(--overview-orange);
+}
+.monthly-rentals-card__legend-dot--rentals {
+  background: var(--overview-blue);
+}
+.monthly-rentals-chart {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  min-height: 155px;
+  padding: 8px 4px 0;
+  border-bottom: 1px solid var(--overview-border);
+}
+.monthly-rentals-chart__month {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+  height: 100%;
+}
+.monthly-rentals-chart__bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 128px;
+}
+.monthly-rentals-chart__bar {
+  display: block;
+  width: min(13px, 42%);
+  min-height: 3px;
+  border-radius: 5px 5px 2px 2px;
+  transition: height 0.25s ease;
+}
+.monthly-rentals-chart__bar--reservations {
+  background: var(--overview-orange);
+}
+.monthly-rentals-chart__bar--rentals {
+  background: var(--overview-blue);
+}
+.monthly-rentals-chart__label {
+  color: var(--overview-muted);
+  font-size: 9px;
+  font-weight: 650;
+}
+.monthly-rentals-card__empty {
+  margin: auto 0;
+  color: var(--overview-muted);
+  font-size: 12px;
+}
+@media (max-width: 580px) {
+  .monthly-rentals-chart {
+    gap: 3px;
+    padding-inline: 0;
+  }
+  .monthly-rentals-chart__bars {
+    gap: 2px;
+  }
+  .monthly-rentals-chart__label {
+    font-size: 8px;
+  }
+  .monthly-rentals-card .card__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .monthly-rentals-chart__bar {
+    transition: none;
+  }
+}

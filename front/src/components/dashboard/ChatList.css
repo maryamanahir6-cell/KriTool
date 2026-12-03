@@ -1,0 +1,99 @@
+.chat-card {
+  align-items: stretch;
+  gap: 8px;
+}
+.chat-list {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chat-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 5px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+.chat-item:hover {
+  background: var(--overview-gray-badge);
+}
+.chat-item__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 29px;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 850;
+}
+.chat-item__avatar--orange {
+  background: var(--overview-orange-soft);
+  color: var(--overview-orange-ink);
+}
+.chat-item__avatar--blue {
+  background: var(--overview-blue-soft);
+  color: var(--overview-blue-ink);
+}
+.chat-item__avatar--green {
+  background: var(--overview-green-soft);
+  color: var(--overview-green-ink);
+}
+.chat-item__avatar--slate {
+  background: var(--overview-slate-soft);
+  color: var(--overview-slate-ink);
+}
+.chat-item__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.chat-item__name {
+  overflow: hidden;
+  color: var(--overview-text);
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-item__subject {
+  overflow: hidden;
+  color: var(--overview-muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-item__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--overview-orange);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.chat-item:focus-visible {
+  outline: 2px solid var(--overview-orange);
+  outline-offset: 2px;
+}
+.chat-card__empty {
+  margin: 0;
+  color: var(--overview-muted);
+  font-size: 12px;
+}
