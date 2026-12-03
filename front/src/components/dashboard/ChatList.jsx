@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import "./ChatList.css";
 import "./Card.css";
 
@@ -26,6 +27,9 @@ export default function ChatList({
         <h2 id="chat-card-heading" className="card__title">
           {title}
         </h2>
+        <Link className="chat-card__all-link" to="/dashboard/messages">
+          Voir tous les messages
+        </Link>
       </div>
 
       {contacts.length === 0 ? (

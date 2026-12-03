@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { asset } from "../../catalogue";
 import "./ReturnCalendar.css";
 import "./Card.css";
 
@@ -41,14 +42,31 @@ function formatLongDate(date) {
 }
 
 function getRentalImage(rental) {
-  return rental.imageUrl ?? rental.photoUrl ?? rental.image ?? "";
+  const imageUrl = rental.imageUrl ?? rental.photoUrl;
+  if (imageUrl) return imageUrl;
+  if (!rental.image) return "";
+  return String(rental.image).includes("/")
+    ? rental.image
+    : asset(rental.image);
 }
 
 export default function ReturnCalendar({ rentals = [] }) {
+  const [selectedDateKey, setSelectedDateKey] = useState(null);
+  const [activeRentalIndex, setActiveRentalIndex] = useState(0);
+  const swipeStartX = useRef(null);
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
+
+  useEffect(() => {
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setSelectedDateKey(null);
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, []);
 
   const year = visibleMonth.getFullYear();
   const month = visibleMonth.getMonth();
@@ -78,6 +96,24 @@ export default function ReturnCalendar({ rentals = [] }) {
 
   const changeMonth = (amount) => {
     setVisibleMonth(new Date(year, month + amount, 1));
+    setSelectedDateKey(null);
+    setActiveRentalIndex(0);
+  };
+
+  const changeRental = (amount, count) => {
+    setActiveRentalIndex(
+      (current) => (current + amount + count) % count,
+    );
+  };
+
+  const handleSwipeEnd = (event, count) => {
+    if (swipeStartX.current === null) return;
+
+    const distance = event.clientX - swipeStartX.current;
+    swipeStartX.current = null;
+    if (Math.abs(distance) < 40) return;
+
+    changeRental(distance < 0 ? 1 : -1, count);
   };
 
   return (
@@ -91,7 +127,8 @@ export default function ReturnCalendar({ rentals = [] }) {
             Calendrier des retours
           </h2>
           <p className="return-calendar__hint">
-            Survolez une date pour voir les objets concernés.
+            Sélectionnez une date, puis faites glisser la photo pour parcourir
+            les retours.
           </p>
         </div>
         <CalendarDays
@@ -164,14 +201,26 @@ export default function ReturnCalendar({ rentals = [] }) {
             .map((rental) => rental.toolName)
             .filter(Boolean)
             .join(", ");
+          const currentRental =
+            dayRentals[
+              Math.min(activeRentalIndex, Math.max(dayRentals.length - 1, 0))
+            ];
+          const imageUrl = currentRental
+            ? getRentalImage(currentRental)
+            : "";
+          const isSelected = selectedDateKey === dateKey;
 
           return (
             <div
               key={dateKey}
               className={`return-calendar__day-cell ${
                 dayRentals.length ? "return-calendar__day-cell--has-return" : ""
-              }`}
+              } ${isSelected ? "return-calendar__day-cell--selected" : ""}`}
               role="gridcell"
+              onMouseEnter={() => {
+                setActiveRentalIndex(0);
+                if (selectedDateKey !== dateKey) setSelectedDateKey(null);
+              }}
             >
               <button
                 type="button"
@@ -180,61 +229,107 @@ export default function ReturnCalendar({ rentals = [] }) {
                 }`}
                 aria-label={
                   dayRentals.length
-                    ? `${label}, retour prévu : ${rentalNames}`
+                    ? `${label}, ${dayRentals.length} retour${dayRentals.length > 1 ? "s" : ""} prévu${dayRentals.length > 1 ? "s" : ""} : ${rentalNames}`
                     : label
                 }
-                aria-describedby={dayRentals.length ? tooltipId : undefined}
+                aria-expanded={dayRentals.length ? isSelected : undefined}
+                aria-controls={dayRentals.length ? tooltipId : undefined}
+                onFocus={() => {
+                  if (!dayRentals.length) return;
+                  setSelectedDateKey(dateKey);
+                  setActiveRentalIndex(0);
+                }}
+                onClick={() => {
+                  if (!dayRentals.length) return;
+                  setSelectedDateKey(dateKey);
+                  setActiveRentalIndex(0);
+                }}
               >
                 <span>{day}</span>
                 {dayRentals.length > 0 && (
-                  <>
-                    <span className="return-calendar-day__marker">
-                      {dayRentals.length > 1 ? dayRentals.length : ""}
-                    </span>
-                    <span
-                      className={`return-calendar-day__tooltip ${tooltipPosition} ${tooltipVertical}`}
-                      id={tooltipId}
-                      role="tooltip"
-                    >
-                      {dayRentals.map((rental, rentalIndex) => {
-                        const imageUrl = getRentalImage(rental);
-                        return (
-                          <span
-                            key={rental.id ?? `${dateKey}-${rentalIndex}`}
-                            className={`return-calendar-tooltip-item ${
-                              imageUrl
-                                ? ""
-                                : "return-calendar-tooltip-item--no-image"
-                            }`}
-                          >
-                            {imageUrl && (
-                              <img
-                                className="return-calendar-tooltip-item__background"
-                                src={imageUrl}
-                                alt=""
-                              />
-                            )}
-                            <span className="return-calendar-tooltip-item__details">
-                              <span className="return-calendar-tooltip-item__name">
-                                {rental.toolName ?? "Matériel réservé"}
-                              </span>
-                              <span className="return-calendar-tooltip-item__owner">
-                                {rental.ownerName ?? "Loueur"}
-                              </span>
-                              <span className="return-calendar-tooltip-item__date">
-                                {label}
-                                {rental.returnTime
-                                  ? ` · ${rental.returnTime}`
-                                  : ""}
-                              </span>
-                            </span>
-                          </span>
-                        );
-                      })}
-                    </span>
-                  </>
+                  <span className="return-calendar-day__marker">
+                    {dayRentals.length}
+                  </span>
                 )}
               </button>
+
+              {currentRental && (
+                <div
+                  className={`return-calendar-day__tooltip ${tooltipPosition} ${tooltipVertical}`}
+                  id={tooltipId}
+                  role="group"
+                  aria-label={`${dayRentals.length} retour${dayRentals.length > 1 ? "s" : ""} prévu${dayRentals.length > 1 ? "s" : ""} le ${label}`}
+                >
+                  <div
+                    className={`return-calendar-tooltip-item ${
+                      imageUrl
+                        ? ""
+                        : "return-calendar-tooltip-item--no-image"
+                    }`}
+                    onPointerDown={(event) => {
+                      if (event.target.closest("button")) return;
+                      swipeStartX.current = event.clientX;
+                    }}
+                    onPointerUp={(event) =>
+                      handleSwipeEnd(event, dayRentals.length)
+                    }
+                    onPointerCancel={() => {
+                      swipeStartX.current = null;
+                    }}
+                  >
+                    {imageUrl && (
+                      <img
+                        className="return-calendar-tooltip-item__background"
+                        src={imageUrl}
+                        alt=""
+                      />
+                    )}
+
+                    {dayRentals.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          className="return-calendar-tooltip-item__nav return-calendar-tooltip-item__nav--previous"
+                          aria-label="Retour précédent"
+                          onClick={() => changeRental(-1, dayRentals.length)}
+                        >
+                          <ChevronLeft size={15} aria-hidden="true" />
+                        </button>
+                        <span
+                          className="return-calendar-tooltip-item__count"
+                          aria-live="polite"
+                        >
+                          {Math.min(activeRentalIndex, dayRentals.length - 1) + 1}{" "}
+                          / {dayRentals.length}
+                        </span>
+                        <button
+                          type="button"
+                          className="return-calendar-tooltip-item__nav return-calendar-tooltip-item__nav--next"
+                          aria-label="Retour suivant"
+                          onClick={() => changeRental(1, dayRentals.length)}
+                        >
+                          <ChevronRight size={15} aria-hidden="true" />
+                        </button>
+                      </>
+                    )}
+
+                    <span className="return-calendar-tooltip-item__details">
+                      <span className="return-calendar-tooltip-item__name">
+                        {currentRental.toolName ?? "Matériel réservé"}
+                      </span>
+                      <span className="return-calendar-tooltip-item__owner">
+                        {currentRental.ownerName ?? "Loueur"}
+                      </span>
+                      <span className="return-calendar-tooltip-item__date">
+                        {label}
+                        {currentRental.returnTime
+                          ? ` · ${currentRental.returnTime}`
+                          : ""}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

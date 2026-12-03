@@ -114,6 +114,7 @@ export const mockDashboard = {
       returnTime: "18:00",
       returnLabel: "Retour demain à 18h00",
       dailyPrice: "90 MAD/j",
+      image: "drill",
       urgent: true,
     },
     {
@@ -123,6 +124,7 @@ export const mockDashboard = {
       returnDate: dateInDays(4),
       returnLabel: `Retour le ${formattedDateInDays(4)}`,
       dailyPrice: "130 MAD/j",
+      image: "garden",
       urgent: false,
     },
   ],
@@ -158,6 +160,7 @@ export const mockDashboard = {
       unread: 0,
     },
   ],
+  availableFavoriteIds: ["perceuse", "ponceuse"],
   monthlyRentals: [
     { month: "Jan", reservations: 180, rentals: 490 },
     { month: "Fév", reservations: 210, rentals: 170 },

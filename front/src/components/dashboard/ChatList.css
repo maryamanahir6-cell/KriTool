@@ -2,6 +2,22 @@
   align-items: stretch;
   gap: 8px;
 }
+.chat-card__all-link {
+  flex: 0 0 auto;
+  color: var(--overview-blue-ink, #245d89);
+  font-size: 10px;
+  font-weight: 750;
+  text-decoration: none;
+}
+.chat-card__all-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.chat-card__all-link:focus-visible {
+  outline: 2px solid var(--overview-orange, #f47721);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
 .chat-list {
   display: grid;
   gap: 1px;

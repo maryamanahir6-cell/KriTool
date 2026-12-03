@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import {
   LayoutGrid,
   CalendarDays,
+  MessageSquare,
   PackageCheck,
   History,
   Heart,
@@ -21,6 +22,11 @@ const NAV_ITEMS = [
     to: "/dashboard/reservations",
     label: "Mes réservations",
     icon: CalendarDays,
+  },
+  {
+    to: "/dashboard/messages",
+    label: "Messages",
+    icon: MessageSquare,
   },
   {
     to: "/dashboard/active-rentals",

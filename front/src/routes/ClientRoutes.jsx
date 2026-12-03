@@ -22,6 +22,10 @@ export default function ClientRoutes({ location }) {
           element={<ClientSectionPlaceholder title="Mes réservations" />}
         />
         <Route
+          path="messages"
+          element={<ClientSectionPlaceholder title="Messages" />}
+        />
+        <Route
           path="active-rentals"
           element={<ClientSectionPlaceholder title="Locations en cours" />}
         />
