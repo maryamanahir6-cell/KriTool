@@ -81,7 +81,7 @@ match ($f['tri'] ?? 'recent') {//plus recent en premier
     'prix_desc' => $query->orderByDesc('a.prix_par_jour'),//les prix les plus chers en premier
     default     => $query->orderByDesc('a.created_at'),
 };
-
+$query->orderByDesc('a.id'); 
 //les reultat return vers frontend
 
 return response()->json(
