@@ -10,9 +10,9 @@ import {
 import { useDashboardData } from "../../hooks/useDashboardData";
 import StateCard from "../../components/dashboard/StateCard";
 import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
-import MonthlyRentalsCard from "../../components/dashboard/MonthlyRentalsCard";
+import DashboardAnimation from "../../components/dashboard/DashboardAnimation";
 import ReturnCalendar from "../../components/dashboard/ReturnCalendar";
-import QuickActionsCard from "../../components/dashboard/QuickActionsCard";
+import AvailableFavoritesCard from "../../components/dashboard/AvailableFavoritesCard";
 import ChatList from "../../components/dashboard/ChatList";
 import "./Overview.css";
 
@@ -55,6 +55,7 @@ const FALLBACK_ACTIVE_RENTALS = [
     returnDate: getReturnDate(1),
     returnLabel: "Retour demain à 18h00",
     dailyPrice: "90 MAD/j",
+    image: "drill",
     urgent: true,
   },
   {
@@ -64,6 +65,7 @@ const FALLBACK_ACTIVE_RENTALS = [
     returnDate: getReturnDate(4),
     returnLabel: "Retour prévu",
     dailyPrice: "130 MAD/j",
+    image: "garden",
     urgent: false,
   },
 ];
@@ -202,14 +204,14 @@ export default function Overview() {
             <ReturnCalendar rentals={filteredRentals} />
           </section>
 
-          <MonthlyRentalsCard
-            monthlyRentals={data?.monthlyRentals ?? []}
-          />
+          <DashboardAnimation onNewReservation={() => navigate("/")} />
         </div>
 
-        <aside className="overview-side" aria-label="Messages et accès rapides">
+        <aside className="overview-side" aria-label="Messages et favoris">
           <ChatList contacts={filteredContacts} onOpenChat={handleOpenChat} />
-          <QuickActionsCard />
+          <AvailableFavoritesCard
+            favoriteIds={data?.availableFavoriteIds ?? []}
+          />
         </aside>
       </div>
 
