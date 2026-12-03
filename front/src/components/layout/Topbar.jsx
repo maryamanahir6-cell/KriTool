@@ -1,5 +1,6 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu, Search, Bell, ChevronDown } from "lucide-react";
+import NotificationPopover from "../notifications/NotificationPopover";
 
 export default function Topbar({
   searchQuery,
@@ -7,12 +8,43 @@ export default function Topbar({
   onOpenMobileMenu,
   language = "FR",
   onLanguageChange,
-  unreadCount = 1,
+  notifications = [],
+  unreadCount = 0,
+  onMarkAllNotificationsRead,
+  onNotificationSelect,
+  onViewAllNotifications,
   userName = "Yasmine Mansouri",
   userRole = "Client",
   userInitials = "YM",
 }) {
   const searchInputRef = useRef(null);
+  const notificationMenuRef = useRef(null);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isNotificationsOpen) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (!notificationMenuRef.current?.contains(event.target)) {
+        setIsNotificationsOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsNotificationsOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isNotificationsOpen]);
+
+  const handleNotificationSelect = (notification) => {
+    setIsNotificationsOpen(false);
+    onNotificationSelect?.(notification);
+  };
 
   return (
     <header className="dashboard-topbar">
@@ -55,17 +87,37 @@ export default function Topbar({
           <option value="AR">AR</option>
         </select>
 
-        <button
-          type="button"
-          className="topbar__icon-btn"
-          aria-label={`Notifications (${unreadCount} non lue${unreadCount > 1 ? "s" : ""})`}
-          title="Notifications"
+        <div
+          className="topbar__notification-menu"
+          ref={notificationMenuRef}
         >
-          <Bell size={17} />
-          {unreadCount > 0 && (
-            <span className="topbar__notif-badge">{unreadCount}</span>
+          <button
+            type="button"
+            className="topbar__icon-btn"
+            onClick={() => setIsNotificationsOpen((open) => !open)}
+            aria-label={`Notifications (${unreadCount} non lue${unreadCount > 1 ? "s" : ""})`}
+            aria-expanded={isNotificationsOpen}
+            aria-controls="topbar-notifications-popover"
+            title="Notifications"
+          >
+            <Bell size={17} />
+            {unreadCount > 0 && (
+              <span className="topbar__notif-badge">{unreadCount}</span>
+            )}
+          </button>
+          {isNotificationsOpen && (
+            <NotificationPopover
+              id="topbar-notifications-popover"
+              notifications={notifications}
+              onMarkAllRead={onMarkAllNotificationsRead}
+              onSelect={handleNotificationSelect}
+              onViewAll={() => {
+                setIsNotificationsOpen(false);
+                onViewAllNotifications?.();
+              }}
+            />
           )}
-        </button>
+        </div>
 
         <button
           type="button"

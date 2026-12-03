@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
+import { mockDashboard } from "../../data/mockDashboard";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import "./DashboardLayout.css";
@@ -10,6 +11,12 @@ export default function DashboardLayout() {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [language, setLanguage] = useState("FR");
+  const [notifications, setNotifications] = useState(
+    () => mockDashboard.notifications.items ?? [],
+  );
+  const unreadCount = notifications.filter(
+    (notification) => !notification.read,
+  ).length;
 
   useEffect(() => {
     if (!isMobileOpen) return;
@@ -26,6 +33,21 @@ export default function DashboardLayout() {
 
   const handleLogout = () => {
     navigate("/");
+  };
+
+  const markAllNotificationsRead = () => {
+    setNotifications((current) =>
+      current.map((notification) => ({ ...notification, read: true })),
+    );
+  };
+
+  const handleNotificationSelect = (notification) => {
+    setNotifications((current) =>
+      current.map((item) =>
+        item.id === notification.id ? { ...item, read: true } : item,
+      ),
+    );
+    navigate(notification.href ?? "/dashboard/notifications");
   };
 
   return (
@@ -49,10 +71,23 @@ export default function DashboardLayout() {
           onOpenMobileMenu={() => setIsMobileOpen(true)}
           language={language}
           onLanguageChange={setLanguage}
+          notifications={notifications}
+          unreadCount={unreadCount}
+          onMarkAllNotificationsRead={markAllNotificationsRead}
+          onNotificationSelect={handleNotificationSelect}
+          onViewAllNotifications={() => navigate("/dashboard/notifications")}
         />
 
         <main className="dashboard-content">
-          <Outlet context={{ searchQuery, setSearchQuery }} />
+          <Outlet
+            context={{
+              searchQuery,
+              setSearchQuery,
+              notifications,
+              markAllNotificationsRead,
+              onNotificationSelect: handleNotificationSelect,
+            }}
+          />
         </main>
       </div>
     </div>

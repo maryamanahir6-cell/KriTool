@@ -323,6 +323,11 @@
   align-items: center;
   gap: 9px;
 }
+.topbar__notification-menu {
+  position: relative;
+  z-index: 35;
+  display: inline-flex;
+}
 .topbar__icon-btn {
   position: relative;
   display: inline-flex;

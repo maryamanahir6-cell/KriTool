@@ -99,7 +99,7 @@ export default function Navbar() {
             </button>
 
             <Link
-              to="/notifications"
+              to="/dashboard/notifications"
               className="jir-nav__icon"
               onClick={closeMenu}
               aria-label={`Notifications (${notificationCount})`}

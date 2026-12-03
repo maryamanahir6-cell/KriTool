@@ -22,7 +22,56 @@ export const mockDashboard = {
     initials: "YM",
   },
   notifications: {
-    unreadCount: 1,
+    unreadCount: 3,
+    items: [
+      {
+        id: "notification-reservation-confirmed",
+        category: "reservation",
+        title: "Réservation confirmée",
+        message:
+          "Karim Atelier a confirmé votre réservation de la perceuse Bosch.",
+        detail: "Perceuse à percussion Bosch GSB",
+        time: "Il y a 12 min",
+        period: "Aujourd’hui",
+        read: false,
+        href: "/dashboard/reservations",
+      },
+      {
+        id: "notification-new-listing",
+        category: "announcement",
+        title: "Nouvelle annonce près de chez vous",
+        message:
+          "Youssef Jardinage vient de publier un nouvel outil disponible à la location.",
+        detail: "Tondeuse électrique 1800W",
+        time: "Il y a 1 h",
+        period: "Aujourd’hui",
+        read: false,
+        href: "/explorer",
+      },
+      {
+        id: "notification-comment-reply",
+        category: "comment",
+        title: "Karim Atelier a répondu à votre commentaire",
+        message:
+          "« Merci pour votre retour, nous sommes ravis que le matériel vous ait plu. »",
+        detail: "Votre avis sur la perceuse Bosch",
+        time: "Hier",
+        period: "Hier",
+        read: false,
+        href: "/dashboard/reviews",
+      },
+      {
+        id: "notification-reservation-reminder",
+        category: "reservation",
+        title: "Retour prévu demain",
+        message: "Pensez à rendre votre matériel avant 18 h.",
+        detail: "Perceuse à percussion Bosch GSB",
+        time: "Hier",
+        period: "Hier",
+        read: true,
+        href: "/dashboard/active-rentals",
+      },
+    ],
   },
   stats: [
     {
