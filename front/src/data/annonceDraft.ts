@@ -2,6 +2,11 @@ export type AnnonceFields = {
   nom: string;
   categorie: string;
   description: string;
+  marque: string;
+  modele: string;
+  quantite: string;
+  valeur: string;
+  fraisLivraison: string;
   etat: string;
   ville: string;
   prix: string;
@@ -48,13 +53,15 @@ export async function readAnnonceDraft(): Promise<AnnonceDraft | undefined> {
   }
 }
 
-export async function saveAnnonceDraft(draft: AnnonceDraft): Promise<void> {
+async function writeAnnonceDraft(draft: AnnonceDraft | null): Promise<void> {
   const database = await openDraftDatabase();
 
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE, 'readwrite');
-      transaction.objectStore(STORE).put(draft, DRAFT_KEY);
+      const store = transaction.objectStore(STORE);
+      if (draft) store.put(draft, DRAFT_KEY);
+      else store.delete(DRAFT_KEY);
 
       transaction.oncomplete = () => resolve();
       transaction.onabort = () => reject(transaction.error);
@@ -63,4 +70,12 @@ export async function saveAnnonceDraft(draft: AnnonceDraft): Promise<void> {
   } finally {
     database.close();
   }
+}
+
+export function saveAnnonceDraft(draft: AnnonceDraft): Promise<void> {
+  return writeAnnonceDraft(draft);
+}
+
+export function clearAnnonceDraft(): Promise<void> {
+  return writeAnnonceDraft(null);
 }

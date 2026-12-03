@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import './DashboardLayout.css';
+import { useLogout } from "../../hooks/useLogout";
 
 export default function DashboardLayout() {
   const navigate = useNavigate();
@@ -24,9 +25,7 @@ export default function DashboardLayout() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isMobileOpen]);
 
-  const handleLogout = () => {
-    navigate('/');
-  };
+  const { logout: handleLogout, error } = useLogout();
 
   return (
     <div className="dashboard-shell">
@@ -48,6 +47,7 @@ export default function DashboardLayout() {
         />
 
         <main className="dashboard-content">
+          {error && <p role="alert">{error}</p>}
           <Outlet context={{ searchQuery, setSearchQuery }} />
         </main>
       </div>
