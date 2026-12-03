@@ -8,7 +8,7 @@ const DEFAULT_ACTIVE_RENTALS = [
     id: "rent-1",
     toolName: "Perceuse à percussion Bosch GSB",
     ownerName: "Karim Atelier",
-    returnLabel: "Retour demain à 18h00",
+    returnLabel: "Retour demain",
     dailyPrice: "90 MAD/j",
     urgent: true,
   },

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import { mockDashboard } from "../../data/mockDashboard";
+import { fetchDashboardData, markAllNotificationsRead as markAllNotificationsReadApi, markNotificationRead } from "../../api/clientApi";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import "./DashboardLayout.css";
@@ -12,11 +12,24 @@ export default function DashboardLayout() {
   const [searchQuery, setSearchQuery] = useState("");
   const [language, setLanguage] = useState("FR");
   const [notifications, setNotifications] = useState(
-    () => mockDashboard.notifications.items ?? [],
+    [],
   );
-  const unreadCount = notifications.filter(
-    (notification) => !notification.read,
-  ).length;
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [account, setAccount] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchDashboardData({ signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setNotifications(data?.notifications?.items ?? []);
+          setUnreadCount(data?.notifications?.unreadCount ?? 0);
+          setAccount(data?.user ?? null);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (!isMobileOpen) return;
@@ -36,12 +49,16 @@ export default function DashboardLayout() {
   };
 
   const markAllNotificationsRead = () => {
+    markAllNotificationsReadApi();
+    setUnreadCount(0);
     setNotifications((current) =>
       current.map((notification) => ({ ...notification, read: true })),
     );
   };
 
   const handleNotificationSelect = (notification) => {
+    markNotificationRead(notification.id);
+    if (!notification.read) setUnreadCount((count) => Math.max(0, count - 1));
     setNotifications((current) =>
       current.map((item) =>
         item.id === notification.id ? { ...item, read: true } : item,
@@ -73,6 +90,9 @@ export default function DashboardLayout() {
           onLanguageChange={setLanguage}
           notifications={notifications}
           unreadCount={unreadCount}
+          userName={account?.fullName ?? ""}
+          userRole={account?.roleLabel ?? ""}
+          userInitials={account?.initials ?? ""}
           onMarkAllNotificationsRead={markAllNotificationsRead}
           onNotificationSelect={handleNotificationSelect}
           onViewAllNotifications={() => navigate("/dashboard/notifications")}

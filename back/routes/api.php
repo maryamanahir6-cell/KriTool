@@ -2,6 +2,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RechercheController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\CalendrierRetourController;
 use Illuminate\Support\Facades\Route;
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion',[AuthController::class,'connexion'])->middleware('throttle:10,1');
@@ -21,5 +22,8 @@ Route::middleware('auth:sanctum')->group(function(){
     Route::get('/profile',[AuthController::class ,'profile']);
      // Dashboard client
     Route::get('/client/dashboard', [DashboardController::class, 'index']);
+    Route::get('/client/calendrier-retours', [CalendrierRetourController::class, 'index']);
+    Route::post('/client/notifications/read-all', [DashboardController::class, 'markAllNotificationsRead']);
+    Route::patch('/client/notifications/{notification}/read', [DashboardController::class, 'markNotificationRead']);
     });
 ?>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { useReturnCalendar } from "../../hooks/useReturnCalendar";
 import "./ReturnCalendar.css";
 import "./Card.css";
 
@@ -44,7 +45,7 @@ function getRentalImage(rental) {
   return rental.imageUrl ?? rental.photoUrl ?? rental.image ?? "";
 }
 
-export default function ReturnCalendar({ rentals = [] }) {
+export default function ReturnCalendar() {
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -52,6 +53,8 @@ export default function ReturnCalendar({ rentals = [] }) {
 
   const year = visibleMonth.getFullYear();
   const month = visibleMonth.getMonth();
+  const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
+  const { rentals, error } = useReturnCalendar(monthKey);
   const monthLabel = new Intl.DateTimeFormat("fr-FR", {
     month: "long",
     year: "numeric",
@@ -100,6 +103,12 @@ export default function ReturnCalendar({ rentals = [] }) {
           aria-hidden="true"
         />
       </div>
+
+      {error && (
+        <p className="return-calendar__hint" role="alert">
+          {error.message}
+        </p>
+      )}
 
       <div className="return-calendar__month-nav">
         <button
@@ -223,9 +232,6 @@ export default function ReturnCalendar({ rentals = [] }) {
                               </span>
                               <span className="return-calendar-tooltip-item__date">
                                 {label}
-                                {rental.returnTime
-                                  ? ` · ${rental.returnTime}`
-                                  : ""}
                               </span>
                             </span>
                           </span>

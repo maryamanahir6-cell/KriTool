@@ -38,36 +38,6 @@ const FALLBACK_CONTACTS = [
   },
 ];
 
-function getReturnDate(daysFromNow) {
-  const date = new Date();
-  date.setDate(date.getDate() + daysFromNow);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-const FALLBACK_ACTIVE_RENTALS = [
-  {
-    id: "rent-1",
-    toolName: "Perceuse à percussion Bosch GSB",
-    ownerName: "Karim Atelier",
-    returnDate: getReturnDate(1),
-    returnLabel: "Retour demain à 18h00",
-    dailyPrice: "90 MAD/j",
-    urgent: true,
-  },
-  {
-    id: "rent-2",
-    toolName: "Tondeuse électrique 1800W",
-    ownerName: "Youssef Jardinage",
-    returnDate: getReturnDate(4),
-    returnLabel: "Retour prévu",
-    dailyPrice: "130 MAD/j",
-    urgent: false,
-  },
-];
-
 export default function Overview() {
   const { data, loading, error } = useDashboardData();
   const navigate = useNavigate();
@@ -76,19 +46,6 @@ export default function Overview() {
   const setSearchQuery = outletContext.setSearchQuery;
   const [contactFeedback, setContactFeedback] = useState("");
   const normalizedQuery = searchQuery.trim().toLowerCase();
-
-  const rawRentals =
-    Array.isArray(data?.activeRentals) && data.activeRentals.length
-      ? data.activeRentals
-      : FALLBACK_ACTIVE_RENTALS;
-
-  const filteredRentals = useMemo(() => {
-    if (!normalizedQuery) return rawRentals;
-    return rawRentals.filter((rental) =>
-      `${rental.toolName ?? ""} ${rental.ownerName ?? ""} ${rental.returnLabel ?? ""} ${rental.returnDate ?? ""}`
-        .toLowerCase().includes(normalizedQuery),
-    );
-  }, [rawRentals, normalizedQuery]);
 
   const rawContacts =
     Array.isArray(data?.chatContacts) && data.chatContacts.length
@@ -130,7 +87,7 @@ export default function Overview() {
         {
           id: "active",
           title: "Locations en cours",
-          value: rawRentals.length,
+          value: 0,
           subtitle: "Matériel chez vous",
         },
         {
@@ -199,7 +156,7 @@ export default function Overview() {
               </div>
             </article>
 
-            <ReturnCalendar rentals={filteredRentals} />
+            <ReturnCalendar />
           </section>
 
           <MonthlyRentalsCard

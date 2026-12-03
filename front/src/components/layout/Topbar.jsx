@@ -13,9 +13,9 @@ export default function Topbar({
   onMarkAllNotificationsRead,
   onNotificationSelect,
   onViewAllNotifications,
-  userName = "Yasmine Mansouri",
-  userRole = "Client",
-  userInitials = "YM",
+  userName = "",
+  userRole = "",
+  userInitials = "",
 }) {
   const searchInputRef = useRef(null);
   const notificationMenuRef = useRef(null);
