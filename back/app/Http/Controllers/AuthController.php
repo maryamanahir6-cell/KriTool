@@ -1,6 +1,6 @@
 <?php 
 namespace App\Http\Controllers;
-use App\Models\Code2fa;
+use App\Models\code2fa;
 use App\Models\Utilisateur;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -59,10 +59,10 @@ public function connexion(Request $request){
 //genere le code a 6 chiffre
 private function envoyerCode(Utilisateur $user):void{
     //pour invalier les anciens code $
-    Code2fa::where('utilisateur_id',$user->id)->where('utilise',false)->update(['utilise'=>true]);
+    code2fa::where('utilisateur_id',$user->id)->where('utilise',false)->update(['utilise'=>true]);
     $minutes=(int) DB::table('parametres')->where('cle','duree_validite_code_2fa_min')->value('valeur')?:5;
     $code =str_pad((string) random_int(0,999999),6,'0',STR_PAD_LEFT);
-    Code2fa::create([
+    code2fa::create([
         'utilisateur_id'=>$user->id,
         'code_hash'=>Hash::make($code),
         'expire_at'=>now()->addMinutes($minutes),
