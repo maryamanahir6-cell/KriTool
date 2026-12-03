@@ -1,107 +1,67 @@
-.overview-middle-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
-  gap: 1.25rem;
-  margin-bottom: 1.5rem;
-  align-items: stretch;
-}
-
 .welcome-banner {
-  background-color: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 16px;
-  padding: 1.5rem 1.75rem;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
-  overflow: hidden;
+  gap: 20px;
+  min-width: 0;
+  padding: 2px 0;
 }
-
 .welcome-banner__content {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  max-width: 320px;
+  min-width: 0;
 }
-
 .welcome-banner__title {
-  margin: 0 0 0.55rem;
-  font-size: 1.65rem;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 4px;
+  color: var(--overview-text, #172338);
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 800;
   line-height: 1.2;
-  color: var(--text-primary, #0f172a);
+  letter-spacing: -0.035em;
 }
-
+.welcome-banner__title > span {
+  font-size: 24px;
+}
 .welcome-banner__subtitle {
-  margin: 0 0 1.4rem;
-  font-size: 0.94rem;
+  margin: 0;
+  color: var(--overview-muted, #718096);
+  font-size: 12px;
   line-height: 1.5;
-  color: var(--text-secondary, #64748b);
 }
-
 .welcome-banner__cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.7rem 1.35rem;
-  border: none;
-  border-radius: 10px;
-  background-color: var(--color-primary, #f97316);
-  color: #ffffff;
-  font-size: 0.92rem;
-  font-weight: 600;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: #f47721;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25);
+  box-shadow: 0 5px 12px rgba(244, 119, 33, 0.18);
   transition:
-    background-color 0.16s ease,
+    background 0.16s ease,
     transform 0.16s ease;
 }
-
 .welcome-banner__cta:hover {
-  background-color: #ea580c;
+  background: #df6417;
   transform: translateY(-1px);
 }
-
 .welcome-banner__cta:focus-visible {
-  outline: 2px solid var(--color-primary, #f97316);
+  outline: 2px solid #f47721;
   outline-offset: 3px;
 }
-
-.welcome-banner__visual {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-  border-radius: 14px;
-  padding: 0.75rem;
-  min-height: 185px;
-}
-
-.welcome-banner__svg {
-  width: 100%;
-  max-width: 280px;
-  height: auto;
-  display: block;
-}
-
-@media (max-width: 1024px) {
-  .overview-middle-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 640px) {
+@media (max-width: 520px) {
   .welcome-banner {
+    align-items: flex-start;
     flex-direction: column;
-    align-items: stretch;
-    padding: 1.25rem;
-  }
-
-  .welcome-banner__content {
-    max-width: 100%;
   }
 }

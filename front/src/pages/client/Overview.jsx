@@ -1,81 +1,178 @@
-import { Calendar, Clock, PlayCircle, CheckCircle2 } from "lucide-react";
-import { useDashboardData } from "../../hooks/useDashboardData";
+import { useMemo, useState } from "react";
+import { useNavigate, useOutletContext, Link } from "react-router-dom";
+import {
+  CalendarDays,
+  Clock3,
+  PackageCheck,
+  CheckCircle2,
+  ArrowUpRight,
+} from "lucide-react";
 import StateCard from "../../components/dashboard/StateCard";
-import { useState } from "react";
 import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
-import ProgressDonut from "../../components/dashboard/ProgressDonut";
+import DashboardAnimation from "../../components/dashboard/DashboardAnimation";
+import ReturnCalendar from "../../components/dashboard/ReturnCalendar";
+import AvailableFavoritesCard from "../../components/dashboard/AvailableFavoritesCard";
+import ChatList from "../../components/dashboard/ChatList";
+import "./Overview.css";
 
 const STAT_VISUALS = [
-  { icon: Calendar, variant: "blue", highlightSubtitle: true },
-  { icon: Clock, variant: "orange", highlightSubtitle: false },
-  { icon: PlayCircle, variant: "blue", highlightSubtitle: false },
-  { icon: CheckCircle2, variant: "green", highlightSubtitle: false },
+  { icon: CalendarDays, variant: "slate" },
+  { icon: Clock3, variant: "orange" },
+  { icon: PackageCheck, variant: "blue" },
+  { icon: CheckCircle2, variant: "green" },
 ];
 
+const EMPTY_LIST = [];
+
 export default function Overview() {
-  const { data, loading, error } = useDashboardData();
-  const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+  const navigate = useNavigate();
+  const outletContext = useOutletContext();
+  const { data, loading, error } = outletContext.dashboard;
+  const searchQuery = outletContext.searchQuery ?? "";
+  const setSearchQuery = outletContext.setSearchQuery;
+  const [contactFeedback, setContactFeedback] = useState("");
+  const normalizedQuery = searchQuery.trim().toLowerCase();
 
-  if (loading) {
-    return <p role="status">Chargement de la vue d’ensemble...</p>;
-  }
+  const rawRentals =
+    Array.isArray(data?.activeRentals)
+      ? data.activeRentals
+      : EMPTY_LIST;
 
-  if (error) {
-    return <p role="alert">Erreur lors du chargement : {error.message}</p>;
-  }
+  const filteredRentals = useMemo(() => {
+    if (!normalizedQuery) return rawRentals;
+    return rawRentals.filter((rental) =>
+      `${rental.toolName ?? ""} ${rental.ownerName ?? ""} ${rental.returnLabel ?? ""} ${rental.returnDate ?? ""}`
+        .toLowerCase().includes(normalizedQuery),
+    );
+  }, [rawRentals, normalizedQuery]);
 
-  const stats = data?.stats ?? [];
-  const userName = data?.user?.name ?? "Yasmine";
-  const progress = data?.progress ?? {};
+  const rawContacts =
+    Array.isArray(data?.chatContacts)
+      ? data.chatContacts
+      : EMPTY_LIST;
+
+  const filteredContacts = useMemo(() => {
+    if (!normalizedQuery) return rawContacts;
+    return rawContacts.filter((contact) =>
+      `${contact.name ?? ""} ${contact.subject ?? ""}`
+        .toLowerCase()
+        .includes(normalizedQuery),
+    );
+  }, [rawContacts, normalizedQuery]);
+
+  if (loading)
+    return (
+      <p role="status" className="overview-state">
+        Chargement de votre espace...
+      </p>
+    );
+  if (error)
+    return (
+      <p role="alert" className="overview-state">
+        Erreur lors du chargement : {error.message}
+      </p>
+    );
+
+  const stats = data?.stats?.length
+    ? data.stats
+    : [
+        {
+          id: "reservations",
+          title: "Réservations",
+          value: 0,
+          subtitle: "Toutes vos demandes",
+        },
+        { id: "pending", title: "En attente", value: 0, subtitle: "À suivre" },
+        {
+          id: "active",
+          title: "Locations en cours",
+          value: rawRentals.length,
+          subtitle: "Matériel chez vous",
+        },
+        {
+          id: "completed",
+          title: "Terminées",
+          value: 0,
+          subtitle: "Locations finalisées",
+        },
+      ];
+  const { userName } = outletContext;
+
+  const handleOpenChat = (contact) => {
+    setContactFeedback(`Conversation avec ${contact.name}.`);
+  };
 
   return (
     <div className="overview-page">
-      <section aria-label="Statistiques principales">
-        <div className="stats-grid">
-          {stats.map((stat, index) => {
-            const visual = STAT_VISUALS[index % STAT_VISUALS.length];
-            const title = stat.title ?? stat.label;
-            const subtitle = stat.subtitle ?? stat.trend;
-
-            return (
-              <StateCard
-                key={stat.id ?? title}
-                title={title}
-                value={stat.value}
-                subtitle={subtitle}
-                icon={visual.icon}
-                variant={stat.variant ?? visual.variant}
-                highlightSubtitle={
-                  stat.highlightSubtitle ?? visual.highlightSubtitle
-                }
-              />
-            );
-          })}
+      {normalizedQuery && (
+        <div className="overview-filter" role="status">
+          <span>
+            Résultats du tableau de bord pour <strong>« {searchQuery} »</strong>
+          </span>
+          {setSearchQuery && (
+            <button type="button" onClick={() => setSearchQuery("")}>
+              Effacer
+            </button>
+          )}
         </div>
-      </section>
-      <section
-        className="overview_middle-grid"
-        aria-label="Progression Mensuelle"
-      >
-        <WelcomeBanner
-          userName={userName}
-          onNewReservation={() => setIsBookingModalOpen(true)}
-        />
+      )}
 
-        <ProgressDonut
-          percentage={progress.percentage ?? 78}
-          breakdown={progress.breakdown}
-        />
-      </section>
+      <div className="overview-layout">
+        <div className="overview-main">
+          <WelcomeBanner
+            userName={userName}
+            onNewReservation={() => navigate("/")}
+          />
 
-      {/* Retour visuel temporaire en attendant la modale de réservation */}
-      {isBookingModalOpen && (
-        <div role="status" style={{ marginBottom: "1rem", color: "#ea580c" }}>
-          Ouverture du formulaire de nouvelle réservation (modale à venir).{" "}
-          <button type="button" onClick={() => setIsBookingModalOpen(false)}>
-            Fermer
-          </button>
+          <section className="overview-top-grid" aria-label="Aperçu du compte">
+            <article
+              className="overview-panel"
+              aria-labelledby="account-overview-title"
+            >
+              <div className="overview-panel__header">
+                <h2 id="account-overview-title">Aperçu de mon compte</h2>
+                <Link
+                  to="/dashboard/reservations"
+                  className="overview-text-link"
+                >
+                  Tout consulter <ArrowUpRight size={15} />
+                </Link>
+              </div>
+              <div className="stats-grid">
+                {stats.slice(0, 4).map((stat, index) => {
+                  const visual = STAT_VISUALS[index];
+                  return (
+                    <StateCard
+                      key={stat.id ?? stat.title ?? stat.label}
+                      title={stat.title ?? stat.label}
+                      value={stat.value ?? 0}
+                      subtitle={stat.subtitle ?? stat.trend}
+                      icon={visual.icon}
+                      variant={stat.variant ?? visual.variant}
+                    />
+                  );
+                })}
+              </div>
+            </article>
+
+            <ReturnCalendar rentals={filteredRentals} />
+          </section>
+
+          <DashboardAnimation onNewReservation={() => navigate("/")} />
         </div>
+
+        <aside className="overview-side" aria-label="Messages et favoris">
+          <ChatList contacts={filteredContacts} onOpenChat={handleOpenChat} />
+          <AvailableFavoritesCard
+            favoriteIds={data?.availableFavoriteIds ?? []}
+          />
+        </aside>
+      </div>
+
+      {contactFeedback && (
+        <p className="overview-feedback" role="status">
+          {contactFeedback}
+        </p>
       )}
     </div>
   );

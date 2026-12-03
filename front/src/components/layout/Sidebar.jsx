@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import {
   LayoutGrid,
   CalendarDays,
+  MessageSquare,
   PackageCheck,
   History,
   Heart,
@@ -13,7 +14,6 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-// Adapte ce chemin si ton logo est dans public/logoKritool.webp -> utilise src="/logoKritool.webp"
 import logoKritool from "../../assets/logoKritool.webp";
 
 const NAV_ITEMS = [
@@ -22,6 +22,11 @@ const NAV_ITEMS = [
     to: "/dashboard/reservations",
     label: "Mes réservations",
     icon: CalendarDays,
+  },
+  {
+    to: "/dashboard/messages",
+    label: "Messages",
+    icon: MessageSquare,
   },
   {
     to: "/dashboard/active-rentals",
@@ -47,6 +52,7 @@ export default function Sidebar({
   isMobileOpen,
   onCloseMobile,
   onLogout,
+  logoutBusy = false,
 }) {
   return (
     <>
@@ -70,11 +76,10 @@ export default function Sidebar({
             className="sidebar__brand"
             aria-label="Retour à l’accueil KriTool"
           >
-            <img
-              src={logoKritool}
-              alt="KriTool - Louez, Créez"
-              className="sidebar__logo"
-            />
+            <span className="sidebar__logo-wrap">
+              <img src={logoKritool} alt="" className="sidebar__logo" />
+            </span>
+            <span className="sidebar__brand-name">KriTool</span>
           </NavLink>
 
           <button
@@ -106,12 +111,8 @@ export default function Sidebar({
               }
             >
               <Icon size={19} strokeWidth={2} aria-hidden="true" />
-              {!isCollapsed && (
-                <>
-                  <span className="sidebar__link-label">{label}</span>
-                  {badge > 0 && <span className="sidebar__badge">{badge}</span>}
-                </>
-              )}
+              <span className="sidebar__link-label">{label}</span>
+              {badge > 0 && <span className="sidebar__badge">{badge}</span>}
             </NavLink>
           ))}
         </nav>
@@ -121,10 +122,11 @@ export default function Sidebar({
             type="button"
             className="sidebar__logout-btn"
             onClick={onLogout}
+            disabled={logoutBusy}
             title={isCollapsed ? "Déconnexion" : undefined}
           >
             <LogOut size={19} strokeWidth={2} aria-hidden="true" />
-            {!isCollapsed && <span>Déconnexion</span>}
+            <span className="sidebar__logout-label">Déconnexion</span>
           </button>
         </div>
       </aside>

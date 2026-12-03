@@ -1,0 +1,65 @@
+.card.dashboard-animation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 20px;
+}
+
+.dashboard-animation__video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 10px;
+}
+
+.dashboard-animation__content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.dashboard-animation__text {
+  margin: 0;
+  color: var(--overview-muted, #718096);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.dashboard-animation__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: #f47721;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 5px 12px rgba(244, 119, 33, 0.18);
+  transition:
+    background 0.16s ease,
+    transform 0.16s ease;
+}
+
+.dashboard-animation__cta:hover {
+  background: #df6417;
+  transform: translateY(-1px);
+}
+
+.dashboard-animation__cta:focus-visible {
+  outline: 2px solid #f47721;
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .card.dashboard-animation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

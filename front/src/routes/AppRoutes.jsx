@@ -5,6 +5,7 @@ import ClientRoutes from "./ClientRoutes";
 import NotFoundRoutes from "./NotFoundRoutes";
 import PartnerRoutes from "./PartnerRoutes";
 import PublicRoutes from "./PublicRoutes";
+import RequireRole from "../features/auth/RequireRole";
 
 export default function AppRoutes() {
   const location = useLocation();
@@ -37,8 +38,17 @@ export default function AppRoutes() {
   return (
     <>
       {isPublicRoute && <PublicRoutes location={background} />}
-      {isClientRoute && <ClientRoutes location={background} />}
-      {isPartnerRoute && <PartnerRoutes location={background} />}
+      {isClientRoute && (
+  <RequireRole key="client" role="client">
+    <ClientRoutes location={background} />
+  </RequireRole>
+)}
+
+{isPartnerRoute && (
+  <RequireRole key="partenaire" role="partenaire">
+    <PartnerRoutes location={background} />
+  </RequireRole>
+)}
       {!isKnownRoute && <NotFoundRoutes location={background} />}
       {authOpen && (
         <AuthRoutes

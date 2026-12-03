@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import Overview from "../pages/client/Overview";
+import Notifications from "../pages/client/Notifications";
 
 function ClientSectionPlaceholder({ title }) {
   return (
@@ -21,6 +22,10 @@ export default function ClientRoutes({ location }) {
           element={<ClientSectionPlaceholder title="Mes réservations" />}
         />
         <Route
+          path="messages"
+          element={<ClientSectionPlaceholder title="Messages" />}
+        />
+        <Route
           path="active-rentals"
           element={<ClientSectionPlaceholder title="Locations en cours" />}
         />
@@ -34,7 +39,7 @@ export default function ClientRoutes({ location }) {
         />
         <Route
           path="notifications"
-          element={<ClientSectionPlaceholder title="Notifications" />}
+          element={<Notifications />}
         />
         <Route
           path="reviews"

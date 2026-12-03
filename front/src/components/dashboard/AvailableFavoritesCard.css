@@ -1,0 +1,116 @@
+.available-favorites-card {
+  align-items: stretch;
+  gap: 9px;
+}
+
+.available-favorites-card__title {
+  font-size: 13px;
+}
+
+.available-favorites-card__all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  color: var(--overview-blue-ink, #245d89);
+  font-size: 10px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.available-favorites-card__all-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.available-favorites-card__all-link:focus-visible,
+.available-favorite:focus-visible {
+  outline: 2px solid var(--overview-orange, #f47721);
+  outline-offset: 2px;
+}
+
+.available-favorites-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.available-favorite {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px;
+  border-radius: 9px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.16s ease;
+}
+
+.available-favorite:hover {
+  background: var(--overview-gray-badge);
+}
+
+.available-favorite__image {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--overview-orange-soft);
+}
+
+.available-favorite__image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.available-favorite__details {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.available-favorite__name {
+  overflow: hidden;
+  color: var(--overview-text);
+  font-size: 10px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.available-favorite__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--overview-muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.available-favorite__status {
+  color: var(--overview-green-ink, #20734f);
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.available-favorites-card__empty {
+  margin: 0;
+  color: var(--overview-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .available-favorite {
+    transition: none;
+  }
+}
