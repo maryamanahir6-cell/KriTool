@@ -13,7 +13,7 @@ Route::post('/mot-de-passe/verifier-code',[AuthController::class,'verifierCodeRe
 Route::post('/mot-de-passe/reinitialiser',[AuthController::class,'reinitialiserMotDePasse'])->middleware('throttle:5,1');
 Route::post('/mot-de-passe/renvoyer-code',[AuthController::class,'envoyerCodeReset'])->middleware('throttle:3,1');
 //espce partenaire creation d'une annonce
-Route::post('/partenaire/annonces',[AnnonceController::class,'creer'])->middleware('throttle:20,1');
+Route::post('/partenaire/annonces',[AnnonceController::class,'creer'])->middleware(['auth:sanctum', 'throttle:20,1']);
 //pour la recherche
 Route::get('/recherche',            [RechercheController::class, 'rechercher']);
 Route::get('/recherche/villes',     [RechercheController::class, 'villes']);

@@ -14,6 +14,37 @@ export default function AuthRoutes({ location, background, onClose }) {
   const navigate = useNavigate();
   const email = location.state?.email;
 
+  async function handleLoginVerified(token) {
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api")
+      .replace(/\/+$/, "");
+
+    const response = await fetch(`${apiBase}/profile`, {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Profil indisponible. Recommence la connexion.");
+    }
+
+    const body = await response.json();
+    const profile = body.user ?? body.utilisateur ?? body.data ?? body;
+
+    const destination =
+      profile.role === "client" ? "/dashboard" :
+      profile.role === "partenaire" ? "/partner" :
+      null;
+
+    if (!destination) {
+      throw new Error("Aucun espace configuré pour le rôle de ce compte.");
+    }
+
+    localStorage.setItem("token", token);
+    navigate(destination, { replace: true });
+  }
+
   const openAuth = (path, additionalState = {}) => {
     navigate(path, {
       state: {
@@ -36,7 +67,10 @@ export default function AuthRoutes({ location, background, onClose }) {
                 openAuth("/mot-de-passe-oublie")
               }
               onVerification={({ email: loginEmail }) =>
-                openAuth("/verification-email", { email: loginEmail })
+                openAuth("/verification-email", {
+                  email: loginEmail,
+                  authFlow: "login",
+                })
               }
             />
           }
@@ -49,6 +83,7 @@ export default function AuthRoutes({ location, background, onClose }) {
               onVerification={({ email: registeredEmail }) =>
                 openAuth("/verification-email", {
                   email: registeredEmail,
+                  authFlow: "registration",
                 })
               }
             />
@@ -67,6 +102,11 @@ export default function AuthRoutes({ location, background, onClose }) {
               <VerificationEmail
                 email={email}
                 onConnexion={() => openAuth("/connexion")}
+                onVerified={
+                  location.state?.authFlow === "login"
+                    ? handleLoginVerified
+                    : undefined
+                }
               />
             ) : (
               <Navigate

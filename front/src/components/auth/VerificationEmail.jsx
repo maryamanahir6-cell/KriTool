@@ -1,8 +1,7 @@
-
 import { useEffect, useRef, useState } from 'react';
 import './VerificationEmail.css';
 
-function VerificationEmail({ email, onConnexion }) {
+function VerificationEmail({ email, onConnexion, onVerified }) {
     const [code, setCode] = useState(['', '', '', '', '', '']);
     const [tentatives, setTentatives] = useState(0);
     const [tempsRestant, setTempsRestant] = useState(120);
@@ -127,13 +126,27 @@ function VerificationEmail({ email, onConnexion }) {
             }
 
             // Conserver le token pour les prochaines requêtes privées
-            localStorage.setItem('token', resultat.token);
+            const token = resultat.token;
 
+            if (typeof token !== "string" || !token.trim()) {
+                throw new Error("Laravel n’a pas renvoyé de jeton de connexion.");
+            }
+
+            if (onVerified) {
+                await onVerified(token);
+                return;
+            }
+
+            localStorage.setItem("token", token);
             setVerifie(true);
-            setMessage('');
+            setMessage("");
 
         } catch (error) {
-            setMessage('Impossible de contacter le serveur Laravel.');
+            setMessage(
+                error instanceof Error
+                    ? error.message
+                    : "Impossible de terminer la connexion."
+            );
         } finally {
             setChargement(false);
         }

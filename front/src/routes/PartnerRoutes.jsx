@@ -1,14 +1,14 @@
 
 import { Navigate, Route, Routes } from "react-router-dom";
 import AjouterAnnonce from "../components/partner/AjouterAnnonce";
+import TableauBordPartenairePage from "../pages/partenaire/TableauBordPartenairePage";
 
 export default function PartnerRoutes({ location }) {
   return (
     <Routes location={location}>
       <Route
         path="/partner"
-        element={<Navigate to="/partner/ajouter-annonce" replace />}
-      />
+        element={<TableauBordPartenairePage />} />
 
       <Route
         path="/partner/ajouter-annonce"
