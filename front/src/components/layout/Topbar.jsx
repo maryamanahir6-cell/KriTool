@@ -1,21 +1,49 @@
-import { useRef } from "react";
-import { Menu, Search, Moon, Sun, Bell } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Menu, Search, Bell, ChevronDown } from "lucide-react";
+import NotificationPopover from "../notifications/NotificationPopover";
 
 export default function Topbar({
   searchQuery,
   onSearchChange,
   onOpenMobileMenu,
-  isDark = false,
-  onToggleTheme,
   language = "FR",
   onLanguageChange,
-  unreadCount = 1,
+  notifications = [],
+  unreadCount = 0,
+  onMarkAllNotificationsRead,
+  onNotificationSelect,
+  onViewAllNotifications,
+  userName = "Yasmine Mansouri",
+  userRole = "Client",
   userInitials = "YM",
 }) {
   const searchInputRef = useRef(null);
+  const notificationMenuRef = useRef(null);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
-  const handleFocusSearch = () => {
-    searchInputRef.current?.focus();
+  useEffect(() => {
+    if (!isNotificationsOpen) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (!notificationMenuRef.current?.contains(event.target)) {
+        setIsNotificationsOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsNotificationsOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isNotificationsOpen]);
+
+  const handleNotificationSelect = (notification) => {
+    setIsNotificationsOpen(false);
+    onNotificationSelect?.(notification);
   };
 
   return (
@@ -48,31 +76,7 @@ export default function Topbar({
         </div>
       </div>
 
-      <span className="topbar__demo-badge">Données de démonstration</span>
-
       <div className="topbar__actions">
-        <button
-          type="button"
-          className="topbar__icon-btn"
-          onClick={handleFocusSearch}
-          aria-label="Activer la barre de recherche"
-          title="Rechercher"
-        >
-          <Search size={17} />
-        </button>
-
-        <button
-          type="button"
-          className="topbar__icon-btn"
-          onClick={onToggleTheme}
-          aria-label={
-            isDark ? "Passer au thème clair" : "Passer au thème sombre"
-          }
-          title={isDark ? "Thème clair" : "Thème sombre"}
-        >
-          {isDark ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
-
         <select
           className="topbar__lang-select"
           aria-label="Choisir la langue"
@@ -83,23 +87,54 @@ export default function Topbar({
           <option value="AR">AR</option>
         </select>
 
+        <div
+          className="topbar__notification-menu"
+          ref={notificationMenuRef}
+        >
+          <button
+            type="button"
+            className="topbar__icon-btn"
+            onClick={() => setIsNotificationsOpen((open) => !open)}
+            aria-label={`Notifications (${unreadCount} non lue${unreadCount > 1 ? "s" : ""})`}
+            aria-expanded={isNotificationsOpen}
+            aria-controls="topbar-notifications-popover"
+            title="Notifications"
+          >
+            <Bell size={17} />
+            {unreadCount > 0 && (
+              <span className="topbar__notif-badge">{unreadCount}</span>
+            )}
+          </button>
+          {isNotificationsOpen && (
+            <NotificationPopover
+              id="topbar-notifications-popover"
+              notifications={notifications}
+              onMarkAllRead={onMarkAllNotificationsRead}
+              onSelect={handleNotificationSelect}
+              onViewAll={() => {
+                setIsNotificationsOpen(false);
+                onViewAllNotifications?.();
+              }}
+            />
+          )}
+        </div>
+
         <button
           type="button"
-          className="topbar__icon-btn"
-          aria-label={`Notifications (${unreadCount} non lue)`}
-          title="Notifications"
+          className="topbar__user"
+          aria-label={`Profil de ${userName}`}
         >
-          <Bell size={17} />
-          {unreadCount > 0 && <span className="topbar__notif-dot" />}
+          <span className="topbar__avatar" aria-hidden="true">
+            {userInitials}
+          </span>
+          <span className="topbar__user-text">
+            <span className="topbar__user-name">
+              {userName}
+              <ChevronDown size={14} aria-hidden="true" />
+            </span>
+            <span className="topbar__user-role">{userRole}</span>
+          </span>
         </button>
-
-        <span
-          className="topbar__avatar"
-          title="Yasmine Mansouri"
-          aria-label="Profil de Yasmine"
-        >
-          {userInitials}
-        </span>
       </div>
     </header>
   );

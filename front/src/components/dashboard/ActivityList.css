@@ -1,0 +1,114 @@
+.activity-card {
+  align-items: stretch;
+}
+.activity-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 15px;
+}
+.activity-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.activity-item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 31px;
+  bottom: -15px;
+  width: 1px;
+  background: var(--overview-border);
+}
+.activity-item__icon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #fff;
+  flex-shrink: 0;
+}
+.activity-item__icon--green {
+  background: #27865f;
+}
+.activity-item__icon--blue {
+  background: #3976a8;
+}
+.activity-item__icon--gray {
+  background: #718096;
+}
+.activity-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+.activity-item__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.activity-item__title {
+  margin: 0;
+  color: var(--overview-text);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.activity-item__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.activity-item__badge--green {
+  background: var(--overview-green-badge);
+  color: var(--overview-green-ink);
+}
+.activity-item__badge--blue {
+  background: var(--overview-blue-badge);
+  color: var(--overview-blue-ink);
+}
+.activity-item__badge--gray {
+  background: var(--overview-gray-badge);
+  color: var(--overview-gray-ink);
+}
+.activity-item__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+.activity-item__subtitle,
+.activity-item__time {
+  margin: 0;
+  color: var(--overview-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.activity-item__time {
+  font-weight: 700;
+}
+.activity-card__empty {
+  margin: 0;
+  padding: 14px 0;
+  color: var(--overview-muted);
+  font-size: 12px;
+}

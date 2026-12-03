@@ -1,0 +1,189 @@
+.notifications-page {
+  --notification-border: #e7ebf0;
+  --notification-text: #172338;
+  --notification-muted: #718096;
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 1050px;
+  margin: 0 auto;
+  color: var(--notification-text);
+  text-align: left;
+}
+.notifications-page__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+.notifications-page__eyebrow {
+  display: block;
+  margin-bottom: 5px;
+  color: #c65b17;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.notifications-page__header h1 {
+  margin: 0;
+  color: var(--notification-text);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.notifications-page__header p {
+  margin: 7px 0 0;
+  color: var(--notification-muted);
+  font-size: 12px;
+}
+.notifications-page__mark-read {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border: 1px solid var(--notification-border);
+  border-radius: 9px;
+  background: #fff;
+  color: #245d89;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.notifications-page__mark-read:hover:not(:disabled) {
+  border-color: #b7cde0;
+  background: #f5f9fc;
+}
+.notifications-page__mark-read:disabled {
+  color: #9aa5b1;
+  cursor: default;
+}
+.notifications-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--notification-border);
+  border-radius: 11px;
+  background: #fff;
+}
+.notifications-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #68778a;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.notifications-filter > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #edf1f5;
+  color: #596779;
+  font-size: 9px;
+}
+.notifications-filter--active {
+  background: #fff0e5;
+  color: #c65b17;
+}
+.notifications-filter--active > span {
+  background: #f47721;
+  color: #fff;
+}
+.notifications-feed {
+  display: grid;
+  gap: 16px;
+}
+.notifications-feed__group {
+  overflow: hidden;
+  border: 1px solid var(--notification-border);
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 3px 14px rgba(28, 42, 62, 0.035);
+}
+.notifications-feed__group-title {
+  margin: 0;
+  padding: 11px 16px 8px;
+  color: var(--notification-muted);
+  font-size: 10px;
+  font-weight: 800;
+}
+.notifications-feed__items {
+  display: grid;
+}
+.notifications-feed__items .notification-item:last-child {
+  border-bottom: 0;
+}
+.notifications-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 52px 20px;
+  border: 1px solid var(--notification-border);
+  border-radius: 13px;
+  background: #fff;
+  text-align: center;
+}
+.notifications-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fff0e5;
+  color: #c65b17;
+}
+.notifications-empty h2 {
+  margin: 0;
+  color: var(--notification-text);
+  font-size: 14px;
+}
+.notifications-empty p {
+  margin: 0;
+  color: var(--notification-muted);
+  font-size: 11px;
+}
+.notifications-page button:focus-visible {
+  outline: 2px solid #f47721;
+  outline-offset: 2px;
+}
+@media (max-width: 620px) {
+  .notifications-page {
+    gap: 14px;
+  }
+  .notifications-page__header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .notifications-filters {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .notifications-filter {
+    padding-inline: 8px;
+  }
+}
