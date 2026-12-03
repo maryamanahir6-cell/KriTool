@@ -56,10 +56,10 @@ export default function Navbar() {
       <div className="jir-nav__bar">
         <Link to="/" className="jir-nav__brand" onClick={closeMenu}>
           <span className="jir-nav__brand-icon" aria-hidden="true">
-  <img src={logoMark} className="logo__mark" alt="" />
-</span>
+            <img src={logoMark} className="logo__mark" alt="" />
+          </span>
           <span className="jir-nav__brand-text">
-            <strong>JIR</strong>
+            <strong>KriTool</strong>
             <small>LOUEZ · CRÉEZ</small>
           </span>
         </Link>
@@ -112,10 +112,18 @@ export default function Navbar() {
           </div>
 
           <div className="jir-nav__auth">
-            <Link to="/connexion" className="jir-nav__login" onClick={closeMenu}>
+            <Link
+              to="/connexion"
+              className="jir-nav__login"
+              onClick={closeMenu}
+            >
               Connexion
             </Link>
-            <Link to="/inscription" className="jir-nav__signup" onClick={closeMenu}>
+            <Link
+              to="/inscription"
+              className="jir-nav__signup"
+              onClick={closeMenu}
+            >
               S’inscrire
             </Link>
           </div>
@@ -141,7 +149,11 @@ export default function Navbar() {
           aria-label="Fermer le menu"
           tabIndex={-1}
         />
-        <nav id="jir-mobile-menu" className="jir-nav__panel" aria-label="Menu mobile">
+        <nav
+          id="jir-mobile-menu"
+          className="jir-nav__panel"
+          aria-label="Menu mobile"
+        >
           <NavigationLinks onNavigate={closeMenu} />
         </nav>
       </div>
