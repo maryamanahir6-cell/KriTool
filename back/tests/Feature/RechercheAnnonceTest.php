@@ -1,0 +1,232 @@
+<?php
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+use App\Models\Utilisateur;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+
+class RechercheAnnonceTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private $partenaire;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $id = Str::uuid();
+
+        $this->partenaire = Utilisateur::create([
+            'nom' => 'Test',
+            'prenom' => 'Partenaire',
+            'surnom' => 'partenaire_' . $id,
+            'email' => $id . '@example.com',
+            'mot_de_passe' => Hash::make('Password123'),
+            'telephone' => '0600000000',
+            'adresse' => 'Adresse test',
+            'ville' => 'Tanger',
+            'role' => 'partenaire',
+            'double_auth_active' => false,
+        ]);
+    }
+
+ 
+private function creerAnnonce(
+    string $nom,
+    string $ville,
+    int $categorieId,
+    string $statut = 'active',
+    int $archive = 0,
+    ?string $dateFin = null
+): int {
+    $objetId = DB::table('objets')->insertGetId([
+        'partenaire_id' => $this->partenaire->id,
+        'categorie_id' => $categorieId,
+        'nom' => $nom,
+        'description' => 'Description de recherche',
+        'etat' => 'bon',
+        'quantite' => 1,
+        'caution' => 100,
+        'archive' => $archive,
+        'created_at' => now(),
+    ]);
+
+    // Si une date de fin est fournie, le début sera antérieur
+    // à cette date pour créer une période valide.
+    $dateDebut = $dateFin
+        ? now()->subDays(2)->toDateString()
+        : now()->toDateString();
+
+    return DB::table('annonces')->insertGetId([
+        'objet_id' => $objetId,
+        'prix_par_jour' => 50,
+        'ville' => $ville,
+        'date_dispo_debut' => $dateDebut,
+        'date_dispo_fin' => $dateFin
+            ?? now()->addDays(30)->toDateString(),
+        'statut' => $statut,
+        'created_at' => now(),
+    ]);
+}
+
+
+    // 1. Recherche par nom
+    public function test_recherche_par_nom(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+
+        $this->assertNotNull($categorieId);
+
+        $nom = 'ObjetRechercheUnique';
+
+        $this->creerAnnonce(
+            $nom,
+            'Tanger',
+            $categorieId
+        );
+
+        $response = $this->getJson('/api/recherche?q=' . $nom);
+
+        $response->assertStatus(200);
+
+        $noms = array_column($response->json('data'), 'nom');
+
+        $this->assertContains($nom, $noms);
+    }
+
+    // 2. Recherche par ville
+    public function test_recherche_par_ville(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+
+        $this->assertNotNull($categorieId);
+
+        $this->creerAnnonce(
+            'ObjetVilleUnique',
+            'VilleRechercheUnique',
+            $categorieId
+        );
+
+        $response = $this->getJson(
+            '/api/recherche?ville=VilleRechercheUnique'
+        );
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.0.ville', 'VilleRechercheUnique');
+    }
+
+    // 3. Recherche par catégorie
+    public function test_recherche_par_categorie(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+
+        $this->assertNotNull($categorieId);
+
+        $nom = 'ObjetCategorieUnique';
+
+        $this->creerAnnonce(
+            $nom,
+            'Tanger',
+            $categorieId
+        );
+
+        $response = $this->getJson(
+            '/api/recherche?categorie_id=' . $categorieId
+        );
+
+        $response->assertStatus(200);
+
+        $noms = array_column($response->json('data'), 'nom');
+
+        $this->assertContains($nom, $noms);
+    }
+
+    // 4. Les annonces archivées ou expirées ne sont pas affichées
+    public function test_recherche_exclut_annonces_non_disponibles(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+
+        $this->assertNotNull($categorieId);
+
+        $this->creerAnnonce(
+            'ObjetFiltreUnique',
+            'Tanger',
+            $categorieId
+        );
+
+        $this->creerAnnonce(
+            'ObjetFiltreUniqueArchive',
+            'Tanger',
+            $categorieId,
+            'active',
+            1
+        );
+
+        $this->creerAnnonce(
+            'ObjetFiltreUniqueExpire',
+            'Tanger',
+            $categorieId,
+            'active',
+            0,
+            now()->subDay()->toDateString()
+        );
+
+        $this->creerAnnonce(
+            'ObjetFiltreUniqueInactive',
+            'Tanger',
+            $categorieId,
+            'inactive'
+        );
+
+        $response = $this->getJson(
+            '/api/recherche?q=ObjetFiltreUnique'
+        );
+
+        $response->assertStatus(200);
+
+        $noms = array_column($response->json('data'), 'nom');
+
+        $this->assertContains('ObjetFiltreUnique', $noms);
+        $this->assertNotContains('ObjetFiltreUniqueArchive', $noms);
+        $this->assertNotContains('ObjetFiltreUniqueExpire', $noms);
+        $this->assertNotContains('ObjetFiltreUniqueInactive', $noms);
+    }
+
+    // 5. Récupération des villes
+    public function test_liste_des_villes(): void
+    {
+        $response = $this->getJson('/api/recherche/villes');
+
+        $response->assertStatus(200);
+    }
+
+    // 6. Récupération des catégories
+    public function test_liste_des_categories(): void
+    {
+        $response = $this->getJson('/api/recherche/categories');
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                '*' => [
+                    'id',
+                    'nom',
+                    'icone',
+                ],
+            ]);
+    }
+
+    // 7. Vérifier les paramètres invalides
+    public function test_recherche_refuse_parametres_invalides(): void
+    {
+        $response = $this->getJson(
+            '/api/recherche?tri=incorrect&par_page=100'
+        );
+
+        $response->assertStatus(422);
+    }
+}
