@@ -1,28 +1,35 @@
-
 import { Navigate, Route, Routes } from "react-router-dom";
+import DashboardLayout from "../components/layout/DashboardLayout";
 import AjouterAnnonce from "../components/partner/AjouterAnnonce";
-import TableauBordPartenairePage from "../pages/partenaire/TableauBordPartenairePage";
+import {
+  ClaimsPage, ClientProfilePage, EditListingPage, ListingsPage, MessagesPage,
+  PartnerOverview, PremiumPage, RentalPage, RentalsPage, ReviewsPage, SettingsPage,
+  WorkspaceNotFound,
+} from "../features/workspace/WorkspacePages";
+import Notifications from "../pages/client/Notifications";
 
 export default function PartnerRoutes({ location }) {
   return (
     <Routes location={location}>
-      <Route
-        path="/partner"
-        element={<TableauBordPartenairePage />} />
-
-      <Route
-        path="/partner/ajouter-annonce"
-        element={<AjouterAnnonce />}
-      />
-
-      <Route
-        path="/partner/*"
-        element={
-          <main>
-            <h1>Page partenaire introuvable</h1>
-          </main>
-        }
-      />
+      <Route path="/partner" element={<DashboardLayout role="partner" />}>
+        <Route index element={<Navigate to="overview" replace />} />
+        <Route path="overview" element={<PartnerOverview />} />
+        <Route path="ajouter-annonce" element={<AjouterAnnonce />} />
+        <Route path="annonces" element={<ListingsPage />} />
+        <Route path="annonces/:listingId/modifier" element={<EditListingPage />} />
+        <Route path="demandes" element={<RentalsPage section="requests" />} />
+        <Route path="demandes/:rentalId" element={<RentalPage />} />
+        <Route path="demandes/:rentalId/client" element={<ClientProfilePage />} />
+        <Route path="active-rentals" element={<RentalsPage section="active" />} />
+        <Route path="history" element={<RentalsPage section="history" />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="notifications" element={<Notifications />} />
+        <Route path="reviews" element={<ReviewsPage />} />
+        <Route path="claims" element={<ClaimsPage />} />
+        <Route path="premium" element={<PremiumPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="*" element={<WorkspaceNotFound />} />
+      </Route>
     </Routes>
   );
 }

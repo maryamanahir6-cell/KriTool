@@ -1,139 +1,166 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { CreditCard } from 'lucide-react';
+import HeroTools from './HeroTools';
 import './Hero.css';
+
+const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 
 const prixMAD = new Intl.NumberFormat('fr-MA', {
     style: 'currency',
     currency: 'MAD',
 });
 
-async function lireApi(url, signal) {
-    const reponse = await fetch(url, {
-        headers: { Accept: 'application/json' },
-        signal,
-    });
+async function lireApi(path, signal) {
+    let reponse;
+    try {
+        reponse = await fetch(`${apiBase}${path}`, {
+            headers: { Accept: 'application/json' },
+            signal,
+        });
+    } catch (error) {
+        if (signal.aborted) throw error;
+        throw new Error('Impossible de joindre Laravel.');
+    }
 
     if (!reponse.ok) {
-        throw new Error(`Erreur HTTP ${reponse.status}`);
+        throw new Error(`Laravel a renvoyé une erreur HTTP ${reponse.status}.`);
+    }
+    if (!(reponse.headers.get('content-type') || '').includes('json')) {
+        throw new Error('L’adresse API ne renvoie pas de JSON. Vérifie le proxy Vite et VITE_API_BASE_URL.');
     }
 
     return reponse.json();
 }
 
-export default function Hero() {
-    const [outil, setOutil] = useState('');
-    const [ville, setVille] = useState('');
-    const [categorie, setCategorie] = useState('');
-
-    const [options, setOptions] = useState({
-        villes: [],
-        categories: [],
-        erreur: '',
-    });
-
-    const [recherche, setRecherche] = useState(null);
+export default function Hero({ explorer = false, categoriesPage = false }) {
+    const { search } = useLocation();
+    const navigate = useNavigate();
+    const params = new URLSearchParams(explorer ? search : '');
+    const q = params.get('q') || '';
+    const villeUrl = params.get('ville') || '';
+    const categorieUrl = params.get('categorie_id') || '';
+    const page = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1);
+    const [form, setForm] = useState({ q, ville: villeUrl, categorieId: categorieUrl });
+    const [options, setOptions] = useState({ villes: [], categories: [], erreur: '' });
     const [resultats, setResultats] = useState({
-        statut: 'initial',
-        pagination: null,
-        erreur: '',
+        statut: explorer ? 'chargement' : 'initial', pagination: null, erreur: '',
     });
+    const resultsRef = useRef(null);
+    const showResults = useRef(false);
+    const [retry, setRetry] = useState(0);
+
+    useEffect(() => {
+        setForm({ q, ville: villeUrl, categorieId: categorieUrl });
+    }, [q, villeUrl, categorieUrl]);
 
     useEffect(() => {
         const controller = new AbortController();
-
-        Promise.all([
-            lireApi('/api/recherche/villes', controller.signal),
-            lireApi('/api/recherche/categories', controller.signal),
-        ])
-            .then(([villes, categories]) => {
-                setOptions({
-                    villes: villes.filter(Boolean),
-                    categories,
-                    erreur: '',
-                });
-            })
-            .catch((erreur) => {
-                if (erreur.name !== 'AbortError') {
-                    setOptions({
-                        villes: [],
-                        categories: [],
-                        erreur: `Impossible de charger les filtres. ${erreur.message}.`,
-                    });
-                }
+        Promise.allSettled([
+            lireApi('/recherche/villes', controller.signal),
+            lireApi('/recherche/categories', controller.signal),
+        ]).then(([villes, categories]) => {
+            if (controller.signal.aborted) return;
+            const errors = [villes, categories].filter((result) => result.status === 'rejected');
+            setOptions({
+                villes: Array.isArray(villes.value) ? villes.value.filter(Boolean) : [],
+                categories: Array.isArray(categories.value) ? categories.value : [],
+                erreur: errors.length ? `Impossible de charger tous les filtres. ${errors[0].reason.message}` : '',
             });
-
+        });
         return () => controller.abort();
-    }, []);
+    }, [retry]);
 
     useEffect(() => {
-        if (!recherche) return;
-
+        if (!explorer) return undefined;
         const controller = new AbortController();
-        const params = new URLSearchParams({
-            page: String(recherche.page),
-        });
-
-        if (recherche.q) params.set('q', recherche.q);
-        if (recherche.ville) params.set('ville', recherche.ville);
-        if (recherche.categorieId) {
-            params.set('categorie_id', recherche.categorieId);
-        }
-
-        lireApi(`/api/recherche?${params.toString()}`, controller.signal)
+        const filtres = new URLSearchParams({ page: String(page) });
+        if (q) filtres.set('q', q);
+        if (villeUrl) filtres.set('ville', villeUrl);
+        if (categorieUrl) filtres.set('categorie_id', categorieUrl);
+        setResultats({ statut: 'chargement', pagination: null, erreur: '' });
+        lireApi(`/recherche?${filtres}`, controller.signal)
             .then((pagination) => {
+                if (controller.signal.aborted) return;
+                if (!Array.isArray(pagination?.data)) {
+                    throw new Error('La réponse de recherche ne contient pas la liste des annonces attendue.');
+                }
                 setResultats({ statut: 'succes', pagination, erreur: '' });
             })
-            .catch((erreur) => {
-                if (erreur.name !== 'AbortError') {
-                    setResultats({
-                        statut: 'erreur',
-                        pagination: null,
-                        erreur: `Impossible de charger les annonces. ${erreur.message}.`,
-                    });
-                }
+            .catch((error) => {
+                if (controller.signal.aborted) return;
+                setResultats({
+                    statut: 'erreur', pagination: null,
+                    erreur: `Impossible de charger les annonces. ${error.message}`,
+                });
             });
-
         return () => controller.abort();
-    }, [recherche]);
+    }, [explorer, q, villeUrl, categorieUrl, page, retry]);
 
-    function lancerRecherche(filtres) {
-        setResultats({ statut: 'chargement', pagination: null, erreur: '' });
-        setRecherche(filtres);
+    useEffect(() => {
+        if (!explorer || resultats.statut === 'chargement') return;
+        if (showResults.current || window.location.hash === '#hero-results-title') {
+            resultsRef.current?.scrollIntoView({ block: 'start' });
+            showResults.current = false;
+        }
+    }, [explorer, resultats]);
+
+    function lancerRecherche(filtres, nextPage = 1) {
+        const query = new URLSearchParams();
+        if (filtres.q.trim()) query.set('q', filtres.q.trim());
+        if (filtres.ville) query.set('ville', filtres.ville);
+        if (filtres.categorieId) query.set('categorie_id', filtres.categorieId);
+        if (nextPage > 1) query.set('page', String(nextPage));
+        const nextSearch = query.size ? `?${query}` : '';
+        showResults.current = true;
+        if (explorer && nextSearch === search && !categoriesPage) {
+            setRetry((value) => value + 1);
+            return;
+        }
+        navigate({ pathname: '/explorer', search: nextSearch, hash: '#hero-results-title' });
     }
 
     function handleSearch(event) {
         event.preventDefault();
-
-        lancerRecherche({
-            q: outil.trim(),
-            ville,
-            categorieId: categorie,
-            page: 1,
-        });
+        lancerRecherche(form);
     }
 
     const { statut, pagination, erreur } = resultats;
 
     return (
         <>
-            <section className="hero">
+            <section className={explorer ? "hero hero--explorer" : "hero hero--home"}>
                 <div className="hero-container">
-                    <div className="hero-eyebrow">
-                        <span className="eyebrow-line" />
-                        <span className="eyebrow-icon" aria-hidden="true">✧</span>
-                        <span>LOCATION LOCALE, PROJETS SANS LIMITES</span>
+                    {!explorer && <HeroTools />}
+                    <div className="hero-copy">
+                        <div className="hero-eyebrow">
+                            <span className="eyebrow-line" />
+                            <span className="eyebrow-icon" aria-hidden="true">◇</span>
+                            <span>LOCATION LOCALE, PROJETS SANS LIMITES</span>
+                        </div>
+
+                        {explorer ? (
+                            <>
+                                <h1 className="hero-title">{categoriesPage ? 'Catégories d’outils' : 'Explorer les équipements'}</h1>
+                                <p className="hero-description">
+                                    {categoriesPage ? 'Choisis une catégorie pour filtrer les annonces.' : 'Trouvez un outil à louer par nom, ville ou catégorie.'}
+                                </p>
+                            </>
+                        ) : (
+                            <>
+                                <h1 className="hero-title">
+                                    Louez ce dont vous avez besoin.<br />
+                                    <span>Créez ce que vous imaginez.</span>
+                                </h1>
+
+                                <p className="hero-description">
+                                    Trouvez le bon équipement près de chez vous et louez en toute confiance
+                                    <br className="desktop-break" />
+                                    {' '}auprès de propriétaires vérifiés.
+                                </p>
+                            </>
+                        )}
                     </div>
-
-                    <h1 className="hero-title">
-                        Louez ce dont vous avez<br />
-                        besoin.<br />
-                        <span>Créez ce que vous<br />imaginez.</span>
-                    </h1>
-
-                    <p className="hero-description">
-                        Trouvez le bon équipement près de chez vous et louez en toute confiance
-                        <br className="desktop-break" />
-                        {' '}auprès de propriétaires vérifiés.
-                    </p>
 
                     <form className="hero-search" onSubmit={handleSearch}>
                         <div className="search-field search-tool">
@@ -146,8 +173,8 @@ export default function Hero() {
                                 aria-label="Outil ou marque"
                                 placeholder="Rechercher un outil, une marque..."
                                 maxLength={100}
-                                value={outil}
-                                onChange={(event) => setOutil(event.target.value)}
+                                value={form.q}
+                                onChange={(event) => setForm({ ...form, q: event.target.value })}
                             />
                         </div>
 
@@ -158,8 +185,8 @@ export default function Hero() {
                             </svg>
                             <select
                                 aria-label="Ville"
-                                value={ville}
-                                onChange={(event) => setVille(event.target.value)}
+                                value={form.ville}
+                                onChange={(event) => setForm({ ...form, ville: event.target.value })}
                             >
                                 <option value="">Toutes les villes</option>
                                 {options.villes.map((nom) => (
@@ -175,8 +202,8 @@ export default function Hero() {
                             </svg>
                             <select
                                 aria-label="Catégorie"
-                                value={categorie}
-                                onChange={(event) => setCategorie(event.target.value)}
+                                value={form.categorieId}
+                                onChange={(event) => setForm({ ...form, categorieId: event.target.value })}
                             >
                                 <option value="">Toutes les catégories</option>
                                 {options.categories.map(({ id, nom }) => (
@@ -194,7 +221,7 @@ export default function Hero() {
                         <p className="hero-filter-error" role="alert">{options.erreur}</p>
                     )}
 
-                    <div className="hero-benefits">
+                    <div className="hero-benefits" hidden={explorer}>
                         <div className="hero-benefit">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5l-8-3Z" />
@@ -204,10 +231,7 @@ export default function Hero() {
                         </div>
 
                         <div className="hero-benefit">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <circle cx="9" cy="8" r="4" />
-                                <path d="M2 21v-2a7 7 0 0 1 14 0v2M17 4a4 4 0 0 1 0 8M22 21v-2a7 7 0 0 0-4-6" />
-                            </svg>
+                            <CreditCard aria-hidden="true" />
                             <span>Paiement direct et transparent</span>
                         </div>
 
@@ -223,11 +247,16 @@ export default function Hero() {
             </section>
 
             {statut !== 'initial' && (
-                <section className="hero-results" aria-labelledby="hero-results-title">
+                <section className="hero-results" ref={resultsRef} aria-labelledby="hero-results-title">
                     <h2 id="hero-results-title">Résultats de recherche</h2>
 
                     {statut === 'chargement' && <p role="status">Recherche en cours…</p>}
-                    {erreur && <p role="alert">{erreur}</p>}
+                    {erreur && (
+                        <div>
+                            <p role="alert">{erreur}</p>
+                            <button type="button" onClick={() => setRetry((value) => value + 1)}>Réessayer</button>
+                        </div>
+                    )}
 
                     {pagination && (
                         <>
@@ -254,10 +283,7 @@ export default function Hero() {
                                     <button
                                         type="button"
                                         disabled={pagination.current_page <= 1}
-                                        onClick={() => lancerRecherche({
-                                            ...recherche,
-                                            page: pagination.current_page - 1,
-                                        })}
+                                        onClick={() => lancerRecherche({ q, ville: villeUrl, categorieId: categorieUrl }, pagination.current_page - 1)}
                                     >
                                         Précédent
                                     </button>
@@ -265,10 +291,7 @@ export default function Hero() {
                                     <button
                                         type="button"
                                         disabled={pagination.current_page >= pagination.last_page}
-                                        onClick={() => lancerRecherche({
-                                            ...recherche,
-                                            page: pagination.current_page + 1,
-                                        })}
+                                        onClick={() => lancerRecherche({ q, ville: villeUrl, categorieId: categorieUrl }, pagination.current_page + 1)}
                                     >
                                         Suivant
                                     </button>

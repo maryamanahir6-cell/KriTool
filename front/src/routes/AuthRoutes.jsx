@@ -32,17 +32,17 @@ export default function AuthRoutes({ location, background, onClose }) {
     const body = await response.json();
     const profile = body.user ?? body.utilisateur ?? body.data ?? body;
 
-    const destination =
-      profile.role === "client" ? "/dashboard" :
-      profile.role === "partenaire" ? "/partner" :
-      null;
-
-    if (!destination) {
+    if (profile.role !== "client" && profile.role !== "partenaire") {
       throw new Error("Aucun espace configuré pour le rôle de ce compte.");
     }
 
     localStorage.setItem("token", token);
-    navigate(destination, { replace: true });
+    const returnPath = typeof background === "string" ? background : background?.pathname;
+    const publicPages = ["/", "/explorer", "/categories", "/commentcamarche", "/devenirpartenaire"];
+    navigate(publicPages.includes(returnPath?.toLowerCase()) ? background : "/", {
+      replace: true,
+      preventScrollReset: true,
+    });
   }
 
   const openAuth = (path, additionalState = {}) => {

@@ -4,6 +4,9 @@ import "./WelcomeBanner.css";
 export default function WelcomeBanner({
   userName = "Yasmine",
   onNewReservation,
+  description = "Retrouvez vos réservations et suivez vos locations en un seul endroit.",
+  actionLabel = "Nouvelle réservation",
+  heading,
 }) {
   const firstName = userName.trim().split(" ")[0] || "Yasmine";
 
@@ -11,10 +14,10 @@ export default function WelcomeBanner({
     <section className="welcome-banner" aria-labelledby="welcome-heading">
       <div className="welcome-banner__content">
         <h1 id="welcome-heading" className="welcome-banner__title">
-          <span aria-hidden="true">👋</span> Bonjour, {firstName}
+          <span aria-hidden="true">👋</span> {heading ?? `Bonjour, ${firstName}`}
         </h1>
         <p className="welcome-banner__subtitle">
-          Retrouvez vos réservations et suivez vos locations en un seul endroit.
+          {description}
         </p>
       </div>
 
@@ -24,7 +27,7 @@ export default function WelcomeBanner({
         onClick={onNewReservation}
       >
         <Plus size={16} aria-hidden="true" />
-        Nouvelle réservation
+        {actionLabel}
       </button>
     </section>
   );

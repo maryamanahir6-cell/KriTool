@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import "./Connexion.css";
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
+
 
 function Connexion({ onInscription, onMotDePasseOublie, onVerification }) {
     const [affichePassword, setAffichePassword] = useState(false);
@@ -9,14 +11,25 @@ function Connexion({ onInscription, onMotDePasseOublie, onVerification }) {
     const [motDePasse, setMotDePasse] = useState('');
     const [erreur, setErreur] = useState('');
     const [chargement, setChargement] = useState(false);
+    const setEmailSending = useOutletContext()?.setEmailSending;
+
+    useEffect(() => {
+        if (!chargement || !setEmailSending) return;
+        setEmailSending(true);
+        return () => setEmailSending(false);
+    }, [chargement, setEmailSending]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setErreur('');
         setChargement(true);
 
-      try {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 20000);
+
+        try {
             const reponse = await fetch(`${apiBase}/connexion`, {
+                signal: controller.signal,
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -36,9 +49,12 @@ function Connexion({ onInscription, onMotDePasseOublie, onVerification }) {
             }
 
             onVerification({ email: resultat.email || email });
-        } catch {
-            setErreur('Impossible de contacter le serveur Laravel.');
+        } catch (error) {
+            setErreur(error.name === 'AbortError'
+                ? 'Le serveur met trop de temps à répondre. Réessaie dans un instant.'
+                : 'Impossible de contacter le serveur Laravel.');
         } finally {
+            window.clearTimeout(timeout);
             setChargement(false);
         }
     };

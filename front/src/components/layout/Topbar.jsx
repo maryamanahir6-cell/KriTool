@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Menu, Search, Bell, ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
 import NotificationPopover from "../notifications/NotificationPopover";
 
 export default function Topbar({
   searchQuery,
   onSearchChange,
   onOpenMobileMenu,
+  mobileMenuOpen = false,
   language = "FR",
   onLanguageChange,
   notifications = [],
@@ -13,6 +15,7 @@ export default function Topbar({
   onMarkAllNotificationsRead,
   onNotificationSelect,
   onViewAllNotifications,
+  profileTo = "/dashboard/settings",
   userName = "Yasmine Mansouri",
   userRole = "Client",
   userInitials = "YM",
@@ -53,7 +56,9 @@ export default function Topbar({
           type="button"
           className="topbar__mobile-btn"
           onClick={onOpenMobileMenu}
-          aria-label="Ouvrir le menu de navigation"
+          aria-label={mobileMenuOpen ? "Fermer le menu de navigation" : "Ouvrir le menu de navigation"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="workspace-sidebar"
         >
           <Menu size={20} />
         </button>
@@ -119,8 +124,8 @@ export default function Topbar({
           )}
         </div>
 
-        <button
-          type="button"
+        <Link
+          to={profileTo}
           className="topbar__user"
           aria-label={`Profil de ${userName}`}
         >
@@ -134,7 +139,7 @@ export default function Topbar({
             </span>
             <span className="topbar__user-role">{userRole}</span>
           </span>
-        </button>
+        </Link>
       </div>
     </header>
   );

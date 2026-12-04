@@ -1,5 +1,9 @@
-import Hero from '../components/Hero.jsx';
+import Hero from '../components/Hero';
+import EquipmentCategories from '../components/EquipmentCategories';
 
 export default function Home() {
-    return <Hero />;
+    return <>
+        <Hero />
+        <EquipmentCategories />
+    </>;
 }
