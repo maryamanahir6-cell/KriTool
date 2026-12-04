@@ -245,3 +245,20 @@
 .jir-auth__panel {
     position: relative;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .jir-auth__panel {
+        animation: jir-card-enter .25s ease-out both;
+    }
+}
+
+@keyframes jir-card-enter {
+    from {
+        opacity: 0;
+        transform: translateX(var(--jir-card-enter-offset, 12px));
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}

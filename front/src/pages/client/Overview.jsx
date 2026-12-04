@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useNavigate, useOutletContext, Link } from "react-router-dom";
 import {
   CalendarDays,
@@ -30,7 +30,6 @@ export default function Overview() {
   const { data, loading, error } = outletContext.dashboard;
   const searchQuery = outletContext.searchQuery ?? "";
   const setSearchQuery = outletContext.setSearchQuery;
-  const [contactFeedback, setContactFeedback] = useState("");
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const rawRentals =
@@ -99,7 +98,8 @@ export default function Overview() {
   const { userName } = outletContext;
 
   const handleOpenChat = (contact) => {
-    setContactFeedback(`Conversation avec ${contact.name}.`);
+    const query = contact.rentalId ? `?rental=${encodeURIComponent(contact.rentalId)}` : "";
+    navigate(`/dashboard/messages${query}`);
   };
 
   return (
@@ -169,11 +169,6 @@ export default function Overview() {
         </aside>
       </div>
 
-      {contactFeedback && (
-        <p className="overview-feedback" role="status">
-          {contactFeedback}
-        </p>
-      )}
     </div>
   );
 }

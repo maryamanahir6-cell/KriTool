@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import {
-  ArrowRight, Bell, ChevronDown, ClipboardCheck, Clock3, CloudUpload,
-  FileWarning, LayoutGrid, Package, Plus, Settings, Star, X,
-} from 'lucide-react';
+import { ArrowRight, CloudUpload, X } from 'lucide-react';
+import { Link, useOutletContext } from 'react-router-dom';
+import { workspacePreview } from '../../features/workspace/demoConfig';
 import { cities } from '../../catalogue';
 import { clearAnnonceDraft, readAnnonceDraft, saveAnnonceDraft, type AnnonceFields } from '../../data/annonceDraft';
 import { chargerCategoriesAnnonce, publierAnnonce, type CategorieAnnonce } from '../../features/annonces/annonces.api';
@@ -33,19 +32,11 @@ const initialFields: AnnonceFields = {
   fin: '',
 };
 
-const partnerMenu = [
-  { title: 'Vue d’ensemble', Icon: LayoutGrid },
-  { title: 'Mes équipements', Icon: Package },
-  { title: 'Ajouter un équipement', Icon: Plus, active: true },
-  { title: 'Demandes reçues', Icon: ClipboardCheck },
-  { title: 'Locations actives', Icon: Package },
-  { title: 'Historique', Icon: Clock3 },
-  { title: 'Avis', Icon: Star },
-  { title: 'Notifications', Icon: Bell },
-  { title: 'Réclamations', Icon: FileWarning },
-  { title: 'Paramètres', Icon: Settings },
+const previewCategories: CategorieAnnonce[] = [
+  { id: 8, nom: 'Bricolage' },
+  { id: 9, nom: 'Jardinage' },
+  { id: 10, nom: 'Réparation' },
 ];
-
 function Photo({ file, alt }: { file: File; alt: string }) {
   const [url, setUrl] = useState('');
 
@@ -63,6 +54,9 @@ function photoKey(file: File) {
 }
 
 export default function AjouterAnnonce() {
+  const { demo } = useOutletContext<{ demo: {
+    publishDemo: (fields: AnnonceFields) => { annonce_id: string };
+  } }>();
   const [fields, setFields] = useState(initialFields);
   const [photos, setPhotos] = useState<File[]>([]);
   const [loading, setLoading] = useState(true);
@@ -111,6 +105,11 @@ export default function AjouterAnnonce() {
   }, []);
 
   useEffect(() => {
+    if (workspacePreview) {
+      setCategories(previewCategories);
+      setLoadingCategories(false);
+      return;
+    }
     const controller = new AbortController();
     async function loadCategories() {
       try {
@@ -210,7 +209,9 @@ export default function AjouterAnnonce() {
     setPublishError('');
 
     try {
-      const annonce = await publierAnnonce(fields, photos);
+      const annonce = workspacePreview
+        ? demo.publishDemo({ ...fields, categorie: categories.find((item) => String(item.id) === fields.categorie)?.nom ?? fields.categorie })
+        : await publierAnnonce(fields, photos);
       preview.current?.close();
       setFields(initialFields);
       setPhotos([]);
@@ -234,24 +235,10 @@ export default function AjouterAnnonce() {
   const categorie = categories.find((item) => String(item.id) === fields.categorie)?.nom;
 
   return (
-    <div className="pa-shell">
-      <aside className="pa-sidebar" aria-label="Espace partenaire">
-        <div className="pa-workspace">
-          <div><small>Annonces</small><strong>Espace partenaire</strong></div>
-          <ChevronDown size={16} aria-hidden="true" />
-        </div>
-        <ul className="pa-menu">
-          {partnerMenu.map(({ title, Icon, active }) => (
-            <li key={title} className={active ? 'pa-menu-active' : undefined} aria-current={active ? 'page' : undefined}>
-              <Icon size={16} aria-hidden="true" />
-              <span>{title}</span>
-            </li>
-          ))}
-        </ul>
-      </aside>
-
+    <div className="pa-shell pa-shell--embedded">
       <section className="pa-content" aria-labelledby="pa-title">
         <header className="pa-heading">
+          <Link className="ws-btn" to="/partner/annonces">Retour aux annonces</Link>
           <h1 id="pa-title">Ajouter un équipement</h1>
           <p>Publiez une annonce claire pour recevoir des demandes pertinentes.</p>
         </header>

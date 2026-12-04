@@ -1,6 +1,7 @@
 <?php
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Partenaire;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -29,7 +30,7 @@ $d=$request->validate(['nom'          => 'required|string|max:120',
 'description'  => 'nullable|string|max:5000',
 'marque'       => 'nullable|string|max:80',
 'modele'       => 'nullable|string|max:80',
-'etat'         => 'required|in:neuf,bon,utilse',
+'etat'         => 'required|in:neuf,bon,use',
 'quantite'     => 'required|integer|min:1|max:999',
 'caution'      => 'required|numeric|min:0|max:99999999',
 'valeur'       => 'nullable|numeric|min:0|max:99999999',//prix estime de l'objet : reference et plafond en cas de            perte, vol ou litige (objet_non_rendu, objet_endommage)
