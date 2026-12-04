@@ -301,6 +301,29 @@ INSERT INTO `objets` (`id`, `partenaire_id`, `categorie_id`, `nom`, `description
 
 -- --------------------------------------------------------
 
+-- Structure de la table `photos_objets`
+--
+
+CREATE TABLE `photos_objets` (
+    `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+    `objet_id` int(10) UNSIGNED NOT NULL,
+    `chemin` varchar(255) NOT NULL,
+    `ordre` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+    `created_at` timestamp NULL DEFAULT NULL,
+    `updated_at` timestamp NULL DEFAULT NULL,
+
+    PRIMARY KEY (`id`),
+    KEY `photos_objets_objet_id_foreign` (`objet_id`),
+
+    CONSTRAINT `photos_objets_objet_id_foreign`
+        FOREIGN KEY (`objet_id`)
+        REFERENCES `objets` (`id`)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_general_ci;
+
 --
 -- Structure de la table `parametres`
 --
