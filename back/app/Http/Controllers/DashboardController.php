@@ -1,104 +1,232 @@
 <?php
+
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class DashboardController extends Controller
 {
-    // GET /api/client/dashboard  (route protégée par auth:sanctum)
     public function index(Request $request)
     {
-        $user    = $request->user();
-        $today   = now()->toDateString();
-        $semaine = now()->subDays(7)->toDateTimeString();
+        $user = $request->user();
 
-        // 1) Compteurs des 4 cartes : une seule requête SQL
-        // "total" ignore les réservations annulées et refusées
+        if ($user->role !== 'client') {
+            return response()->json(['message' => 'Réservé aux clients.'], 403);
+        }
+
+        $maintenant = now();
+        $today = $maintenant->toDateString();
+        $semaine = $maintenant->copy()->subDays(7)->toDateTimeString();
+
         $c = DB::table('reservations')
             ->where('client_id', $user->id)
             ->selectRaw("
-                COALESCE(SUM(statut NOT IN ('annulee','refusee')), 0)                          AS total,
-                COALESCE(SUM(statut NOT IN ('annulee','refusee') AND created_at >= ?), 0)       AS cette_semaine,
-                COALESCE(SUM(statut = 'en_attente'), 0)                                         AS en_attente,
-                COALESCE(SUM(statut = 'confirmee' AND date_debut <= ?), 0)                      AS en_cours,
-                COALESCE(SUM(statut = 'terminee'), 0)                                           AS terminees
+                COALESCE(SUM(statut NOT IN ('annulee','refusee')), 0) AS total,
+                COALESCE(SUM(statut NOT IN ('annulee','refusee') AND created_at >= ?), 0) AS cette_semaine,
+                COALESCE(SUM(statut = 'en_attente'), 0) AS en_attente,
+                COALESCE(SUM(statut = 'confirmee' AND date_debut <= ?), 0) AS en_cours,
+                COALESCE(SUM(statut = 'terminee'), 0) AS terminees
             ", [$semaine, $today])
             ->first();
 
-        $total      = (int) $c->total;
-        $terminees  = (int) $c->terminees;
-        $enCours    = (int) $c->en_cours;
-        $enAttente  = (int) $c->en_attente;
-
-        // Carte "Satisfaction / Progression - Ce mois-ci" :
-        // réservations dont la location commence ce mois-ci (hors annulées/refusées)
         $m = DB::table('reservations')
             ->where('client_id', $user->id)
-            ->whereYear('date_debut', now()->year)
-            ->whereMonth('date_debut', now()->month)
+            ->whereYear('date_debut', $maintenant->year)
+            ->whereMonth('date_debut', $maintenant->month)
             ->selectRaw("
-                COALESCE(SUM(statut NOT IN ('annulee','refusee')), 0)      AS total,
-                COALESCE(SUM(statut = 'terminee'), 0)                      AS terminees,
-                COALESCE(SUM(statut = 'confirmee'), 0)                     AS en_cours,
-                COALESCE(SUM(statut = 'en_attente'), 0)                    AS en_attente
+                COALESCE(SUM(statut NOT IN ('annulee','refusee')), 0) AS total,
+                COALESCE(SUM(statut = 'terminee'), 0) AS terminees,
+                COALESCE(SUM(statut = 'confirmee'), 0) AS en_cours,
+                COALESCE(SUM(statut = 'en_attente'), 0) AS en_attente
             ")
             ->first();
+
         $moisTotal = (int) $m->total;
-        $pourcent  = $moisTotal > 0 ? (int) round($m->terminees / $moisTotal * 100) : 0;
+        $pourcent = $moisTotal > 0 ? (int) round($m->terminees / $moisTotal * 100) : 0;
 
+        $activeRentals = DB::table('reservations as r')
+            ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
+            ->join('objets as o', 'o.id', '=', 'a.objet_id')
+            ->join('utilisateurs as p', 'p.id', '=', 'o.partenaire_id')
+            ->where('r.client_id', $user->id)
+            ->where('r.statut', 'confirmee')
+            ->whereDate('r.date_fin', '>=', $today)
+            ->orderBy('r.date_fin')
+            ->get([
+                'r.id',
+                'r.date_fin as returnDate',
+                'a.prix_par_jour as dailyRate',
+                'o.nom as toolName',
+                'o.photo',
+                'p.prenom as ownerFirstName',
+                'p.nom as ownerLastName',
+            ])
+            ->map(function ($rental) {
+                $image = null;
+                $imageUrl = null;
+                $photo = trim((string) $rental->photo);
 
-        // 3) Activité récente = dernières notifications
+                if ($photo !== '' && preg_match('/^https?:\/\//i', $photo)) {
+                    $imageUrl = $photo;
+                } elseif ($photo !== '' && str_contains($photo, '/')) {
+                    $imageUrl = Storage::disk('public')->url($photo);
+                } elseif ($photo !== '') {
+                    $slug = strtolower(pathinfo($photo, PATHINFO_FILENAME));
+                    $image = [
+                        'perceuse' => 'drill',
+                        'drill' => 'drill',
+                        'ponceuse' => 'orbital-sander',
+                        'orbital-sander' => 'orbital-sander',
+                        'scie' => 'circular-saw',
+                        'circular-saw' => 'circular-saw',
+                        'echelle' => 'workshop',
+                        'workshop' => 'workshop',
+                        'niveau' => 'spirit-level',
+                        'spirit-level' => 'spirit-level',
+                        'meuleuse' => 'angle-grinder',
+                        'angle-grinder' => 'angle-grinder',
+                        'tondeuse' => 'garden',
+                        'garden' => 'garden',
+                    ][$slug] ?? null;
+                }
+
+                $price = rtrim(rtrim(number_format((float) $rental->dailyRate, 2, '.', ''), '0'), '.');
+
+                return [
+                    'id' => $rental->id,
+                    'toolName' => $rental->toolName,
+                    'ownerName' => trim($rental->ownerFirstName . ' ' . $rental->ownerLastName),
+                    'returnDate' => $rental->returnDate,
+                    'returnTime' => '18:00',
+                    'returnLabel' => 'Retour prévu le ' . $rental->returnDate,
+                    'dailyPrice' => $price . ' MAD/j',
+                    'image' => $image,
+                    'imageUrl' => $imageUrl,
+                ];
+            });
+
+        $messages = DB::table('messages as m')
+            ->join('annonces as a', 'a.id', '=', 'm.annonce_id')
+            ->join('objets as o', 'o.id', '=', 'a.objet_id')
+            ->where(function ($query) use ($user) {
+                $query->where('m.expediteur_id', $user->id)
+                    ->orWhere('m.destinataire_id', $user->id);
+            })
+            ->selectRaw(
+                'CASE WHEN m.expediteur_id = ? THEN m.destinataire_id ELSE m.expediteur_id END AS contact_id',
+                [$user->id],
+            )
+            ->addSelect(['m.date_envoi', 'o.nom as subject'])
+            ->orderByDesc('m.date_envoi')
+            ->limit(100)
+            ->get();
+
+        $unreadBySender = DB::table('messages')
+            ->where('destinataire_id', $user->id)
+            ->where('lu', 0)
+            ->select('expediteur_id')
+            ->selectRaw('COUNT(*) as unread')
+            ->groupBy('expediteur_id')
+            ->pluck('unread', 'expediteur_id');
+
+        $conversationGroups = $messages->groupBy('contact_id')->take(5);
+        $conversationUsers = DB::table('utilisateurs')
+            ->whereIn('id', $conversationGroups->keys())
+            ->get(['id', 'prenom', 'nom'])
+            ->keyBy('id');
+        $chatContacts = $conversationGroups
+            ->map(function ($conversation, $contactId) use ($conversationUsers, $unreadBySender) {
+                $contact = $conversationUsers->get($contactId);
+                if (!$contact) {
+                    return null;
+                }
+
+                return [
+                    'id' => 'chat-' . $contactId,
+                    'name' => trim($contact->prenom . ' ' . $contact->nom),
+                    'subject' => $conversation->first()->subject,
+                    'unread' => (int) $unreadBySender->get($contactId, 0),
+                ];
+            })
+            ->filter()
+            ->values();
+
+        $availableFavoriteIds = Schema::hasTable('favoris')
+            ? DB::table('favoris')
+                ->where('client_id', $user->id)
+                ->orderBy('id')
+                ->pluck('outil_id')
+                ->all()
+            : [];
+
         $titres = [
             'demande_reservation' => 'Demande envoyée',
-            'reservation'         => 'Réservation mise à jour',
-            'annulation'          => 'Réservation annulée',
-            'retour'              => 'Location terminée',
-            'caution'             => 'Caution',
-            'evaluation'          => 'Avis à donner',
-            'reclamation'         => 'Réclamation',
-            'annonce'             => 'Annonce',
-            'compte'              => 'Compte',
+            'reservation' => 'Réservation mise à jour',
+            'annulation' => 'Réservation annulée',
+            'retour' => 'Location terminée',
+            'caution' => 'Caution',
+            'evaluation' => 'Avis à donner',
+            'reclamation' => 'Réclamation',
+            'annonce' => 'Annonce',
+            'compte' => 'Compte',
         ];
-        $activite = DB::table('notifications')
-            ->where('utilisateur_id', $user->id)
-            ->orderByDesc('created_at')->limit(3)
-            ->get(['id', 'type', 'message', 'created_at'])
-            ->map(fn ($n) => [
-                'id'     => 'notif-' . $n->id,
-                'type'   => $n->type,
-                'title'  => $titres[$n->type] ?? 'Notification',
-                'detail' => $n->message,
-                'date'   => $n->created_at,
-            ]);
 
-        $nonLues = DB::table('notifications')
-            ->where('utilisateur_id', $user->id)->where('lu', 0)->count();
+        $notifications = DB::table('notifications')
+            ->where('utilisateur_id', $user->id);
 
-        // Les clés correspondent à ce que lit déjà le front (Overview.jsx, ProgressDonut.jsx)
+        $nonLues = (clone $notifications)->where('lu', 0)->count();
+        $dernieres = $notifications->orderByDesc('created_at')->orderByDesc('id')->limit(3)
+            ->get(['id', 'type', 'message', 'created_at', 'lu']);
+
+        $activite = $dernieres->map(fn ($n) => [
+            'id' => 'notif-' . $n->id,
+            'type' => $n->type,
+            'title' => $titres[$n->type] ?? 'Notification',
+            'detail' => $n->message,
+            'date' => $n->created_at,
+        ]);
+
+        $items = $dernieres->map(fn ($n) => [
+            'id' => 'notif-' . $n->id,
+            'title' => $titres[$n->type] ?? 'Notification',
+            'message' => $n->message,
+            'time' => $n->created_at ? \Illuminate\Support\Carbon::parse($n->created_at)->format('d/m/Y H:i') : '',
+            'category' => match ($n->type) {
+                'demande_reservation', 'reservation', 'annulation', 'retour' => 'reservation',
+                'annonce' => 'announcement',
+                default => 'other',
+            },
+            'read' => (bool) $n->lu,
+        ]);
+
         return response()->json([
             'user' => [
-                'name'      => $user->prenom,
+                'name' => $user->prenom,
                 'firstName' => $user->prenom,
-                'initials'  => mb_strtoupper(mb_substr($user->prenom, 0, 1) . mb_substr($user->nom, 0, 1)),
+                'initials' => mb_strtoupper(mb_substr($user->prenom, 0, 1) . mb_substr($user->nom, 0, 1)),
             ],
-            'notifications' => ['unreadCount' => $nonLues],
+            'notifications' => ['unreadCount' => $nonLues, 'items' => $items],
             'stats' => [
-                ['id' => 'reservations', 'title' => 'Réservations', 'value' => $total,
+                ['id' => 'reservations', 'title' => 'Réservations', 'value' => (int) $c->total,
                  'subtitle' => '+' . (int) $c->cette_semaine . ' cette semaine'],
-                ['id' => 'pending',   'title' => 'En attente', 'value' => $enAttente, 'subtitle' => 'Demandes'],
-                ['id' => 'active',    'title' => 'En cours',   'value' => $enCours,   'subtitle' => 'Aujourd’hui'],
-                ['id' => 'completed', 'title' => 'Terminées',  'value' => $terminees, 'subtitle' => 'Projets'],
+                ['id' => 'pending', 'title' => 'En attente', 'value' => (int) $c->en_attente, 'subtitle' => 'Demandes'],
+                ['id' => 'active', 'title' => 'En cours', 'value' => (int) $c->en_cours, 'subtitle' => 'Aujourd’hui'],
+                ['id' => 'completed', 'title' => 'Terminées', 'value' => (int) $c->terminees, 'subtitle' => 'Projets'],
             ],
+            'activeRentals' => $activeRentals,
+            'chatContacts' => $chatContacts,
+            'availableFavoriteIds' => $availableFavoriteIds,
             'progress' => [
                 'percentage' => $pourcent,
-                'breakdown'  => [
-                    ['id' => 'completed',   'label' => 'Terminées',  'count' => (int) $m->terminees,  'color' => 'blue'],
-                    ['id' => 'in-progress', 'label' => 'En cours',   'count' => (int) $m->en_cours,   'color' => 'orange'],
-                    ['id' => 'pending',     'label' => 'En attente', 'count' => (int) $m->en_attente, 'color' => 'gray'],
+                'breakdown' => [
+                    ['id' => 'completed', 'label' => 'Terminées', 'count' => (int) $m->terminees, 'color' => 'blue'],
+                    ['id' => 'in-progress', 'label' => 'En cours', 'count' => (int) $m->en_cours, 'color' => 'orange'],
+                    ['id' => 'pending', 'label' => 'En attente', 'count' => (int) $m->en_attente, 'color' => 'gray'],
                 ],
             ],
-
             'recentActivity' => $activite,
         ]);
     }

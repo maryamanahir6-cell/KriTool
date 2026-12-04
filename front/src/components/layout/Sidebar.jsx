@@ -52,6 +52,7 @@ export default function Sidebar({
   isMobileOpen,
   onCloseMobile,
   onLogout,
+  logoutBusy = false,
 }) {
   return (
     <>
@@ -121,6 +122,7 @@ export default function Sidebar({
             type="button"
             className="sidebar__logout-btn"
             onClick={onLogout}
+            disabled={logoutBusy}
             title={isCollapsed ? "Déconnexion" : undefined}
           >
             <LogOut size={19} strokeWidth={2} aria-hidden="true" />
