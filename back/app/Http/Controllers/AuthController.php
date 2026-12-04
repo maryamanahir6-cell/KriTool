@@ -51,10 +51,11 @@ public function connexion(Request $request){
          return response()->json(['message'=>'Votre compte est suspendu'],403);
 
     }
-    //envoyer le code de verification
-    $this->envoyerCode($user);
-    return response()->json(['message'=>'Un code de vérification a été envoyé par email',
-   'email'=>$user->email]);
+    return response()->json([
+        'message' => 'Connexion réussie',
+        'email' => $user->email,
+        'token' => $user->createToken('auth')->plainTextToken,
+    ]);
 }
 //genere le code a 6 chiffre
 private function envoyerCode(Utilisateur $user):void{
