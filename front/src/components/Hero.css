@@ -383,3 +383,200 @@
     opacity: 0.5;
     cursor: default;
 }
+.hero.hero--explorer {
+    min-height: auto;
+}
+
+.hero--explorer .hero-container {
+    padding-block: clamp(28px, 6vw, 72px);
+}
+
+.hero--explorer .hero-title {
+    font-size: clamp(2rem, 5vw, 4rem);
+    letter-spacing: -.04em;
+}
+
+.hero--explorer .hero-benefits[hidden] {
+    display: none;
+}
+
+/* Accueil, dans le prolongement de la barre de navigation flottante. */
+.hero--home {
+    min-height: 0;
+    isolation: isolate;
+    background:
+        radial-gradient(ellipse at 17% 33%, #a75733 0%, transparent 47%),
+        radial-gradient(ellipse at 73% 88%, #45303c 0%, transparent 51%),
+        linear-gradient(120deg, #512c38 0%, #252233 43%, #102433 100%);
+    font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+}
+
+.hero--home .hero-container {
+    width: min(1720px, calc(100% - clamp(48px, 8.4vw, 154px)));
+    padding-block: clamp(105px, 6.65vw, 128px) clamp(22px, 2vw, 36px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "tools copy" "search search" "error error" "benefits benefits";
+    column-gap: clamp(20px, 4vw, 70px);
+    row-gap: 0;
+    align-items: center;
+}
+
+.hero--home .hero-copy {
+    grid-area: copy;
+    position: relative;
+    z-index: 1;
+    padding-block: 10px;
+}
+
+.hero--home .hero-search { grid-area: search; position: relative; z-index: 2; }
+.hero--home .hero-filter-error { grid-area: error; position: relative; z-index: 2; }
+.hero--home .hero-benefits { grid-area: benefits; position: relative; z-index: 1; }
+
+.hero--home .hero-eyebrow {
+    gap: clamp(8px, 1vw, 18px);
+    margin-bottom: clamp(13px, 1.2vw, 23px);
+    color: #ff9c46;
+    font-size: clamp(11px, .89vw, 16px);
+    letter-spacing: .10em;
+}
+
+.hero--home .eyebrow-line {
+    flex: 0 0 clamp(22px, 2.8vw, 52px);
+    background: #ff8b24;
+}
+
+.hero--home .eyebrow-icon { line-height: 1; }
+
+.hero--home .hero-title {
+    margin: 0 0 clamp(13px, 1.15vw, 22px);
+    color: #fff;
+    font-size: clamp(32px, 3.65vw, 70px);
+    font-weight: 500;
+    letter-spacing: -.057em;
+    line-height: 1.035;
+}
+
+.hero--home .hero-title span {
+    color: #ff9b48;
+    background: linear-gradient(105deg, #ffae64 3%, #f58b32 50%, #df7731 100%);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.hero--home .hero-description {
+    margin-bottom: 0;
+    color: #f4f4f5;
+    font-size: clamp(15px, 1.15vw, 21px);
+    font-weight: 500;
+    line-height: 1.45;
+    letter-spacing: -.026em;
+}
+
+.hero--home .hero-search {
+    width: 100%;
+    max-width: 100%;
+    margin-top: clamp(10px, 1.4vw, 25px);
+    min-height: clamp(62px, 4.3vw, 80px);
+    padding: clamp(6px, .55vw, 10px);
+    border: 1px solid rgb(255 255 255 / 77%);
+    border-radius: clamp(20px, 1.8vw, 33px);
+    background: linear-gradient(106deg, rgb(244 244 247 / 84%), rgb(250 240 234 / 93%) 90%, rgb(251 173 115 / 96%));
+    box-shadow: inset 0 1px 4px rgb(255 255 255 / 65%), 0 12px 34px rgb(11 13 17 / 23%);
+    backdrop-filter: blur(15px);
+}
+
+.hero--home .search-field {
+    height: clamp(45px, 3.2vw, 60px);
+    gap: clamp(10px, 1.1vw, 20px);
+    padding-inline: clamp(12px, 1.45vw, 27px);
+    border-color: rgb(255 255 255 / 78%);
+}
+
+.hero--home .search-field :is(input, select) {
+    color: #252832;
+    font-size: clamp(13px, .91vw, 17px);
+    font-weight: 580;
+}
+
+.hero--home .search-field input::placeholder { color: #555b64; }
+.hero--home .search-field svg, .hero--home .hero-benefit svg { stroke: #f46c0b; }
+
+.hero--home .hero-search-button {
+    height: clamp(46px, 3.25vw, 61px);
+    min-width: clamp(152px, 12.5vw, 228px);
+    border-radius: clamp(17px, 1.2vw, 24px);
+    background: linear-gradient(175deg, #ff922e, #e85000);
+    box-shadow: inset 0 2px 7px rgb(255 220 172 / 33%), 0 7px 22px rgb(255 105 8 / 29%);
+    color: #fff;
+    font-size: clamp(14px, .98vw, 18px);
+}
+.hero--home .hero-search-button:hover { background: #cd4400; }
+
+.hero--home :is(.hero-search-button, .search-field input, .search-field select):focus-visible {
+    outline: 2px solid #165581;
+    outline-offset: 3px;
+}
+
+.hero--home .hero-benefits {
+    gap: clamp(14px, 1.25vw, 23px);
+    margin-top: clamp(14px, 1.3vw, 24px);
+}
+
+.hero--home .hero-benefit {
+    gap: clamp(8px, .95vw, 17px);
+    color: #fff;
+    font-size: clamp(12px, .84vw, 16px);
+}
+
+@media (min-width: 901px) {
+    .hero--home .hero-benefit + .hero-benefit::before {
+        content: "";
+        margin-inline-end: 5px;
+        width: 2px;
+        height: 22px;
+        background: #fb8b27;
+        transform: skewX(-15deg);
+    }
+}
+
+@media (max-width: 900px) {
+    .hero--home .hero-search { max-width: 100%; }
+    .hero--home .search-field { flex: 1 1 50%; }
+    .hero--home .search-tool { flex-basis: 100%; }
+}
+
+@media (max-width: 760px) {
+    .hero--home .hero-container {
+        width: calc(100% - 36px);
+        padding-top: 92px;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "copy" "search" "error" "tools" "benefits";
+    }
+    .hero--home .hero-copy { padding-block: 0; }
+    .hero--home .hero-title { font-size: clamp(30px, 7vw, 50px); }
+    .hero--home .desktop-break { display: none; }
+    .hero--home .hero-tools { margin-top: 14px; }
+    .hero--home .hero-benefits { margin-top: 8px; }
+}
+
+@media (max-width: 600px) {
+    .hero--home .hero-search {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+    .hero--home .search-field { width: 100%; }
+    .hero--home .hero-search-button { min-width: 0; margin-top: 6px; }
+}
+
+@media (max-width: 420px) {
+    .hero--home .hero-container { padding-top: 120px; }
+}
+
+
+/* Garde le titre des annonces visible sous le bandeau lors de la recherche. */
+.hero-results { scroll-margin-top: 124px; }
+@media (max-width: 420px) {
+    .hero-results { scroll-margin-top: 132px; }
+}

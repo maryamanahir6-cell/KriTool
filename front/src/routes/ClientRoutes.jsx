@@ -1,68 +1,30 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
+import {
+  ClaimsPage, FavoritesPage, MessagesPage, RentalPage, RentalsPage,
+  ReviewsPage, SettingsPage, WorkspaceNotFound,
+} from "../features/workspace/WorkspacePages";
 import Overview from "../pages/client/Overview";
 import Notifications from "../pages/client/Notifications";
-
-function ClientSectionPlaceholder({ title }) {
-  return (
-    <section>
-      <h1>{title}</h1>
-      <p>Cette section de l’espace client sera développée prochainement.</p>
-    </section>
-  );
-}
 
 export default function ClientRoutes({ location }) {
   return (
     <Routes location={location}>
       <Route path="/dashboard" element={<DashboardLayout />}>
-        <Route index element={<Overview />} />
-        <Route
-          path="reservations"
-          element={<ClientSectionPlaceholder title="Mes réservations" />}
-        />
-        <Route
-          path="messages"
-          element={<ClientSectionPlaceholder title="Messages" />}
-        />
-        <Route
-          path="active-rentals"
-          element={<ClientSectionPlaceholder title="Locations en cours" />}
-        />
-        <Route
-          path="history"
-          element={<ClientSectionPlaceholder title="Historique" />}
-        />
-        <Route
-          path="favorites"
-          element={<ClientSectionPlaceholder title="Favoris" />}
-        />
-        <Route
-          path="notifications"
-          element={<Notifications />}
-        />
-        <Route
-          path="reviews"
-          element={<ClientSectionPlaceholder title="Mes avis" />}
-        />
-        <Route
-          path="claims"
-          element={<ClientSectionPlaceholder title="Réclamations" />}
-        />
-        <Route
-          path="settings"
-          element={<ClientSectionPlaceholder title="Paramètres" />}
-        />
-        <Route
-          path="*"
-          element={<ClientSectionPlaceholder title="Page client introuvable" />}
-        />
+        <Route path="overview" element={<Overview />} />
+        <Route path="reservations" element={<RentalsPage section="reservations" />} />
+        <Route path="reservations/:rentalId" element={<RentalPage />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="active-rentals" element={<RentalsPage section="active" />} />
+        <Route path="history" element={<RentalsPage section="history" />} />
+        <Route path="favorites" element={<FavoritesPage />} />
+        <Route path="notifications" element={<Notifications />} />
+        <Route path="reviews" element={<ReviewsPage />} />
+        <Route path="claims" element={<ClaimsPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="*" element={<WorkspaceNotFound />} />
       </Route>
-
-      <Route
-        path="/client/overview"
-        element={<Navigate to="/dashboard" replace />}
-      />
+      <Route path="/client/overview" element={<Navigate to="/dashboard/overview" replace />} />
     </Routes>
   );
 }

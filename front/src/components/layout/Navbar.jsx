@@ -1,23 +1,59 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
-  Bell,
+  Bell, LayoutGrid,
   ChevronDown,
   Languages,
   Menu,
   Moon,
-  Search,
+  UserRound,
   X,
 } from "lucide-react";
+import { useLogout } from "../../hooks/useLogout";
 import logoMark from "../../assets/logoKritool.webp";
 import "./Navbar.css";
+
+const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
+const dashboardByRole = { client: "/dashboard", partenaire: "/partner" };
+
+function usePublicWorkspace(token) {
+  const [verified, setVerified] = useState(null);
+
+  useEffect(() => {
+    if (!token) return undefined;
+
+    const controller = new AbortController();
+    async function loadRole() {
+      try {
+        const response = await fetch(`${apiBase}/profile`, {
+          headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const result = await response.json();
+        const profile = result?.user ?? result?.utilisateur ?? result?.data ?? result;
+        const role = profile?.role;
+        if (!controller.signal.aborted && (role === "client" || role === "partenaire")) {
+          setVerified({ token, role });
+        }
+      } catch {
+        // The public pages remain usable when the profile cannot be checked.
+      }
+    }
+
+    void loadRole();
+    return () => controller.abort();
+  }, [token]);
+
+  return verified?.token === token ? dashboardByRole[verified.role] : null;
+}
 
 const LINKS = [
   { to: "/", label: "Accueil" },
   { to: "/explorer", label: "Explorer" },
   { to: "/categories", label: "Catégories" },
   { to: "/commentCaMarche", label: "Comment ça marche" },
-  { to: "/devenirPartenir", label: "Devenir partenaire" },
+  { to: "/devenirPartenaire", label: "Devenir partenaire" },
 ];
 
 function NavigationLinks({ onNavigate }) {
@@ -34,11 +70,14 @@ function NavigationLinks({ onNavigate }) {
   ));
 }
 
-export default function Navbar() {
+export default function Navbar({ authOpen = false, workspaceOpen = false, onCloseWorkspace }) {
   const [openPath, setOpenPath] = useState(null);
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const menuOpen = openPath === pathname;
-  const notificationCount = 3;
+  const authState = { authBackground: location };
+  const dashboard = usePublicWorkspace(authOpen ? null : localStorage.getItem("token"));
+  const { logout, busy, error } = useLogout();
 
   useEffect(() => {
     document.documentElement.dataset.theme = "light";
@@ -48,7 +87,7 @@ export default function Navbar() {
 
   return (
     <header
-      className="jir-nav"
+      className={`jir-nav jir-nav--glass${dashboard ? " jir-nav--session" : ""}${pathname === "/" ? " jir-nav--home" : " jir-nav--interior"}`}
       onKeyDown={(event) => {
         if (event.key === "Escape") closeMenu();
       }}
@@ -59,7 +98,7 @@ export default function Navbar() {
             <img src={logoMark} className="logo__mark" alt="" />
           </span>
           <span className="jir-nav__brand-text">
-            <strong>KriTool</strong>
+            <strong>Kri<span>Tool</span></strong>
             <small>LOUEZ · CRÉEZ</small>
           </span>
         </Link>
@@ -70,14 +109,6 @@ export default function Navbar() {
 
         <div className="jir-nav__actions">
           <div className="jir-nav__tools">
-            <Link
-              to="/explorer"
-              className="jir-nav__icon jir-nav__desktop-only"
-              aria-label="Rechercher"
-            >
-              <Search size={21} />
-            </Link>
-
             <label className="jir-nav__language jir-nav__desktop-only">
               <Languages size={19} aria-hidden="true" />
               <select defaultValue="FR" aria-label="Langue">
@@ -98,34 +129,47 @@ export default function Navbar() {
               <Moon size={21} />
             </button>
 
-            <Link
-              to="/dashboard/notifications"
-              className="jir-nav__icon"
-              onClick={closeMenu}
-              aria-label={`Notifications (${notificationCount})`}
-            >
-              <Bell size={21} />
-              <span className="jir-nav__badge" aria-hidden="true">
-                {notificationCount}
-              </span>
-            </Link>
+            {dashboard && (
+              <Link
+                to={`${dashboard}/notifications`}
+                className="jir-nav__icon"
+                onClick={closeMenu}
+                aria-label="Notifications"
+              >
+                <Bell size={21} />
+              </Link>
+            )}
           </div>
 
           <div className="jir-nav__auth">
-            <Link
-              to="/connexion"
-              className="jir-nav__login"
-              onClick={closeMenu}
-            >
-              Connexion
-            </Link>
-            <Link
-              to="/inscription"
-              className="jir-nav__signup"
-              onClick={closeMenu}
-            >
-              S’inscrire
-            </Link>
+            {dashboard ? (
+              <>
+                {workspaceOpen ? (
+                  <button type="button" className="jir-nav__signup jir-nav__workspace"
+                    aria-expanded="true" aria-controls="workspace-panel"
+                    onClick={onCloseWorkspace}>
+                    <LayoutGrid size={18} aria-hidden="true" /> Mon espace
+                  </button>
+                ) : (
+                  <Link to={dashboard} className="jir-nav__signup jir-nav__workspace" onClick={closeMenu}>
+                    <LayoutGrid size={18} aria-hidden="true" /> Mon espace
+                  </Link>
+                )}
+                <button type="button" className="jir-nav__login" disabled={busy} onClick={logout}>
+                  Déconnexion
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/connexion" state={authState} className="jir-nav__login" onClick={closeMenu}>
+                  Connexion
+                </Link>
+                <Link to="/inscription" state={authState} className="jir-nav__signup" onClick={closeMenu}>
+                  <UserRound size={17} aria-hidden="true" /> S’inscrire
+                </Link>
+              </>
+            )}
+
           </div>
 
           <button
@@ -140,6 +184,8 @@ export default function Navbar() {
           </button>
         </div>
       </div>
+
+      {error && <p className="jir-nav__session-error" role="alert">{error}</p>}
 
       <div className="jir-nav__overlay" hidden={!menuOpen}>
         <button
