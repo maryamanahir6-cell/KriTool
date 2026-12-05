@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CreditCard } from 'lucide-react';
+import { fetchPublicList, getCachedPublicList } from '../api/publicCatalog';
 import HeroTools from './HeroTools';
 import './Hero.css';
 
@@ -42,7 +43,11 @@ export default function Hero({ explorer = false, categoriesPage = false }) {
     const categorieUrl = params.get('categorie_id') || '';
     const page = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1);
     const [form, setForm] = useState({ q, ville: villeUrl, categorieId: categorieUrl });
-    const [options, setOptions] = useState({ villes: [], categories: [], erreur: '' });
+    const [options, setOptions] = useState({
+        villes: getCachedPublicList('/recherche/villes') ?? [],
+        categories: getCachedPublicList('/recherche/categories') ?? [],
+        erreur: '',
+    });
     const [resultats, setResultats] = useState({
         statut: explorer ? 'chargement' : 'initial', pagination: null, erreur: '',
     });
@@ -57,8 +62,8 @@ export default function Hero({ explorer = false, categoriesPage = false }) {
     useEffect(() => {
         const controller = new AbortController();
         Promise.allSettled([
-            lireApi('/recherche/villes', controller.signal),
-            lireApi('/recherche/categories', controller.signal),
+            fetchPublicList('/recherche/villes'),
+            fetchPublicList('/recherche/categories'),
         ]).then(([villes, categories]) => {
             if (controller.signal.aborted) return;
             const errors = [villes, categories].filter((result) => result.status === 'rejected');

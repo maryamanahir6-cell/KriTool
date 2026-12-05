@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { fetchPublicList, getCachedPublicList } from '../api/publicCatalog';
 import diy from '../assets/diy.webp';
 import garden from '../assets/garden.webp';
 import repair from '../assets/repair.webp';
@@ -11,8 +12,6 @@ import level from '../assets/spirit-level.webp';
 import hammer from '../assets/hammer.webp';
 import wrench from '../assets/wrench.webp';
 import './EquipmentCategories.css';
-
-const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 
 const visuals = [
     { matches: /jardin|tondeuse|taille.haie/, tone: 'garden', image: garden },
@@ -32,7 +31,9 @@ function categoryVisual(name) {
 }
 
 export default function EquipmentCategories({ standalone = false }) {
-    const [categories, setCategories] = useState(null);
+    const [categories, setCategories] = useState(
+        () => getCachedPublicList('/recherche/categories'),
+    );
     const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
     const Heading = standalone ? 'h1' : 'h2';
@@ -41,13 +42,7 @@ export default function EquipmentCategories({ standalone = false }) {
         const controller = new AbortController();
         async function load() {
             try {
-                const response = await fetch(`${apiBase}/recherche/categories`, {
-                    headers: { Accept: 'application/json' },
-                    signal: controller.signal,
-                });
-                if (!response.ok) throw new Error(`Erreur HTTP ${response.status}.`);
-                const data = await response.json();
-                if (!Array.isArray(data)) throw new Error('Réponse API invalide.');
+                const data = await fetchPublicList('/recherche/categories');
                 if (!controller.signal.aborted) {
                     setCategories(data.filter((category) =>
                         category && Number.isSafeInteger(Number(category.id)) && Number(category.id) > 0
@@ -95,7 +90,12 @@ export default function EquipmentCategories({ standalone = false }) {
                             <li key={id}>
                                 <Link className={`equipment-category equipment-category--${tone}${cutout ? ' equipment-category--cutout' : ''}`}
                                     to={{ pathname: '/explorer', search: `?categorie_id=${encodeURIComponent(id)}`, hash: '#hero-results-title' }}>
-                                    <img src={image} alt="" loading="lazy" />
+                                    <img
+                                        src={image}
+                                        alt=""
+                                        loading={standalone && image === garden ? 'eager' : 'lazy'}
+                                        fetchPriority={standalone && image === garden ? 'high' : 'auto'}
+                                    />
                                     <span className="equipment-category__name">{nom}</span>
                                     <span className="equipment-category__arrow" aria-hidden="true"><ArrowUpRight size={22} /></span>
                                 </Link>

@@ -3,7 +3,7 @@ import './VerificationEmail.css';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
 
-/** @param {{ email: string, onConnexion: () => void, onVerified?: (token: string) => Promise<void> }} props */
+/** @param {{ email: string, onConnexion: () => void, onVerified?: (token: string, user?: { role?: string }) => Promise<void> }} props */
 function VerificationEmail({ email, onConnexion, onVerified }) {
     const [code, setCode] = useState(['', '', '', '', '', '']);
     const [tentatives, setTentatives] = useState(0);
@@ -136,7 +136,7 @@ function VerificationEmail({ email, onConnexion, onVerified }) {
             }
 
             if (onVerified) {
-                await onVerified(token);
+                await onVerified(token, resultat.utilisateur);
                 return;
             }
 

@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 
 type Props = {
   role: 'client' | 'partenaire';
   children: ReactNode;
+  verifiedRole?: 'client' | 'partenaire';
 };
 
 type Status = 'loading' | 'allowed' | 'login' | 'forbidden' | 'error';
@@ -11,12 +12,22 @@ type Status = 'loading' | 'allowed' | 'login' | 'forbidden' | 'error';
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api')
   .replace(/\/+$/, '');
 
-export default function RequireRole({ role, children }: Props) {
+export default function RequireRole({ role, children, verifiedRole }: Props) {
   const token = localStorage.getItem('token');
-  const [status, setStatus] = useState<Status>('loading');
+  const [status, setStatus] = useState<Status>(
+    verifiedRole === role ? 'allowed' : 'loading',
+  );
+  const verifiedToken = useRef<string | null>(
+    verifiedRole === role ? token : null,
+  );
 
   useEffect(() => {
     if (!token) return;
+    if (verifiedRole === role || verifiedToken.current === token) {
+      verifiedToken.current = token;
+      setStatus('allowed');
+      return;
+    }
 
     const controller = new AbortController();
 
@@ -54,7 +65,9 @@ export default function RequireRole({ role, children }: Props) {
         const profile = body.user ?? body.utilisateur ?? body.data ?? body;
 
         if (!controller.signal.aborted) {
-          setStatus(profile.role === role ? 'allowed' : 'forbidden');
+          const allowed = profile.role === role;
+          if (allowed) verifiedToken.current = token;
+          setStatus(allowed ? 'allowed' : 'forbidden');
         }
       } catch {
         if (!controller.signal.aborted) setStatus('error');
@@ -63,7 +76,7 @@ export default function RequireRole({ role, children }: Props) {
 
     void checkProfile();
     return () => controller.abort();
-  }, [token, role]);
+  }, [token, role, verifiedRole]);
 
   if (!token || status === 'login') {
     return <Navigate to="/connexion" replace state={{ authBackground: '/' }} />;

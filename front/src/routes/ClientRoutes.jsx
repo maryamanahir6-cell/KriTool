@@ -11,6 +11,7 @@ export default function ClientRoutes({ location }) {
   return (
     <Routes location={location}>
       <Route path="/dashboard" element={<DashboardLayout />}>
+        <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<Overview />} />
         <Route path="reservations" element={<RentalsPage section="reservations" />} />
         <Route path="reservations/:rentalId" element={<RentalPage />} />
