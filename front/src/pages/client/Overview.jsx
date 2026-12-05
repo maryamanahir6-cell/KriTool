@@ -61,9 +61,26 @@ export default function Overview() {
 
   if (loading)
     return (
-      <p role="status" className="overview-state">
-        Chargement de votre espace...
-      </p>
+      <div className="overview-page overview-page--loading" aria-busy="true">
+        <p role="status" className="overview-state">
+          Chargement des données de votre espace...
+        </p>
+        <div className="overview-loading" aria-hidden="true">
+          <div className="overview-loading__welcome" />
+          <div className="overview-loading__main">
+            <div className="overview-loading__stats">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div className="overview-loading__card" key={index} />
+              ))}
+            </div>
+            <div className="overview-loading__panel" />
+          </div>
+          <div className="overview-loading__side">
+            <div className="overview-loading__panel" />
+            <div className="overview-loading__panel" />
+          </div>
+        </div>
+      </div>
     );
   if (error)
     return (

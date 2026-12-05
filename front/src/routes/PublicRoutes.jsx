@@ -1,8 +1,14 @@
+import { lazy, Suspense } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "../components/layout/Layout";
-import Home from "../pages/Home";
-import Hero from "../components/Hero";
-import EquipmentCategories from "../components/EquipmentCategories";
+
+const Home = lazy(() => import("../pages/Home"));
+const Hero = lazy(() => import("../components/Hero"));
+const EquipmentCategories = lazy(() => import("../components/EquipmentCategories"));
+
+function PageLoading() {
+  return <p className="kt-container" role="status">Chargement de la page…</p>;
+}
 
 const helpSteps = [
   ["Trouvez un outil", "Comparez les annonces par ville et catégorie sur Explorer."],
@@ -40,9 +46,9 @@ export default function PublicRoutes({ location, authOpen, workspaceOpen, onClos
   return (
     <Routes location={location}>
       <Route element={<Layout authOpen={authOpen} workspaceOpen={workspaceOpen} onCloseWorkspace={onCloseWorkspace} />}>
-        <Route index element={<Home />} />
-        <Route path="/explorer" element={<Hero key="explorer" explorer />} />
-        <Route path="/categories" element={<EquipmentCategories standalone />} />
+        <Route index element={<Suspense fallback={<PageLoading />}><Home /></Suspense>} />
+        <Route path="/explorer" element={<Suspense fallback={<PageLoading />}><Hero key="explorer" explorer /></Suspense>} />
+        <Route path="/categories" element={<Suspense fallback={<PageLoading />}><EquipmentCategories standalone /></Suspense>} />
         <Route path="/commentCaMarche" element={<HowItWorks />} />
         <Route path="/devenirPartenaire" element={<BecomePartner />} />
         <Route path="/devenirPartenir" element={<Navigate to="/devenirPartenaire" replace />} />
