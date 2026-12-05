@@ -1,13 +1,14 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import AuthRoutes from "./AuthRoutes";
 import { AUTH_PATHS } from "./authPaths";
-import ClientRoutes from "./ClientRoutes";
-import PartnerRoutes from "./PartnerRoutes";
 import PublicRoutes from "./PublicRoutes";
 import WorkspacePanel from "../components/layout/WorkspacePanel";
 import { workspacePreview } from "../features/workspace/demoConfig";
 import RequireRole from "../features/auth/RequireRole";
+
+const AuthRoutes = lazy(() => import("./AuthRoutes"));
+const ClientRoutes = lazy(() => import("./ClientRoutes"));
+const PartnerRoutes = lazy(() => import("./PartnerRoutes"));
 
 const backgroundKey = "kritool.workspace.background";
 
@@ -64,15 +65,23 @@ export default function AppRoutes() {
       <PublicRoutes location={background} authOpen={authOpen} workspaceOpen={workspaceOpen} onCloseWorkspace={closeWorkspace} />
       {workspaceOpen && (
         <WorkspacePanel label={clientOpen ? "Espace client" : "Espace partenaire"} onClose={closeWorkspace}>
-          {workspacePreview ? workspaceRoutes : (
-            <RequireRole key={clientOpen ? "client" : "partenaire"} role={clientOpen ? "client" : "partenaire"}>
-              {workspaceRoutes}
-            </RequireRole>
-          )}
+          <Suspense fallback={<p role="status">Chargement de votre espace…</p>}>
+            {workspacePreview ? workspaceRoutes : (
+              <RequireRole
+                key={clientOpen ? "client" : "partenaire"}
+                role={clientOpen ? "client" : "partenaire"}
+                verifiedRole={location.state?.verifiedRole}
+              >
+                {workspaceRoutes}
+              </RequireRole>
+            )}
+          </Suspense>
         </WorkspacePanel>
       )}
       {authOpen && (
-        <AuthRoutes location={location} background={background} onClose={closeAuth} />
+        <Suspense fallback={<p role="status">Chargement du formulaire…</p>}>
+          <AuthRoutes location={location} background={background} onClose={closeAuth} />
+        </Suspense>
       )}
     </>
   );

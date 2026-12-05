@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import './Inscription.css';
 
+const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
+
 function Inscription({ onConnexion , onVerification }) {
     const [role, setRole] = useState('client');
     const [affichePassword, setAffichePassword] = useState(false);
@@ -62,7 +64,7 @@ const handleSubmit = async (e) => {
     };
 
     try {
-        const reponse = await fetch('http://127.0.0.1:8000/api/inscription', {
+        const reponse = await fetch(`${apiBase}/inscription`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

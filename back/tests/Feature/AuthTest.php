@@ -134,11 +134,11 @@ class AuthTest extends TestCase
         $response->assertStatus(200)
                  ->assertJson([
                      'email' => $utilisateur->email,
-                 ]);
+                 ])
+                 ->assertJsonStructure(['token']);
 
-        $this->assertDatabaseHas('codes_2fa', [
+        $this->assertDatabaseMissing('codes_2fa', [
             'utilisateur_id' => $utilisateur->id,
-            'utilise' => 0,
         ]);
     }
 

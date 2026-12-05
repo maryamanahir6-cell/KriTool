@@ -16,11 +16,15 @@ import "./Navbar.css";
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
 const dashboardByRole = { client: "/dashboard", partenaire: "/partner" };
 
-function usePublicWorkspace(token) {
+function usePublicWorkspace(token, knownRole) {
   const [verified, setVerified] = useState(null);
 
   useEffect(() => {
     if (!token) return undefined;
+    if (knownRole === "client" || knownRole === "partenaire") {
+      setVerified({ token, role: knownRole });
+      return undefined;
+    }
 
     const controller = new AbortController();
     async function loadRole() {
@@ -43,9 +47,17 @@ function usePublicWorkspace(token) {
 
     void loadRole();
     return () => controller.abort();
-  }, [token]);
+  }, [token, knownRole]);
 
-  return verified?.token === token ? dashboardByRole[verified.role] : null;
+  const role = !token
+    ? null
+    : knownRole === "client" || knownRole === "partenaire"
+      ? knownRole
+      : verified?.token === token
+        ? verified.role
+        : null;
+
+  return role ? { path: dashboardByRole[role], role } : null;
 }
 
 const LINKS = [
@@ -76,7 +88,11 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
   const { pathname } = location;
   const menuOpen = openPath === pathname;
   const authState = { authBackground: location };
-  const dashboard = usePublicWorkspace(authOpen ? null : localStorage.getItem("token"));
+  const workspace = usePublicWorkspace(
+    authOpen ? null : localStorage.getItem("token"),
+    authOpen ? undefined : location.state?.verifiedRole,
+  );
+  const dashboard = workspace?.path ?? null;
   const { logout, busy, error } = useLogout();
 
   useEffect(() => {
@@ -132,6 +148,7 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
             {dashboard && (
               <Link
                 to={`${dashboard}/notifications`}
+                state={{ verifiedRole: workspace.role }}
                 className="jir-nav__icon"
                 onClick={closeMenu}
                 aria-label="Notifications"
@@ -151,7 +168,12 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
                     <LayoutGrid size={18} aria-hidden="true" /> Mon espace
                   </button>
                 ) : (
-                  <Link to={dashboard} className="jir-nav__signup jir-nav__workspace" onClick={closeMenu}>
+                  <Link
+                    to={dashboard}
+                    state={{ verifiedRole: workspace.role }}
+                    className="jir-nav__signup jir-nav__workspace"
+                    onClick={closeMenu}
+                  >
                     <LayoutGrid size={18} aria-hidden="true" /> Mon espace
                   </Link>
                 )}
