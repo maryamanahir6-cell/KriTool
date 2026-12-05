@@ -256,6 +256,29 @@ function AppPages() {
     });
   }
 
+  async function handleLogin(token: string) {
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
+    const response = await fetch(`${apiBase}/profile`, {
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Profil indisponible. Recommence la connexion.');
+    }
+
+    const body = await response.json();
+    const profile = body.user ?? body.utilisateur ?? body.data ?? body;
+    if (profile.role !== 'client' && profile.role !== 'partenaire') {
+      throw new Error('Aucun espace configuré pour le rôle de ce compte.');
+    }
+
+    localStorage.setItem('token', token);
+    closeAuth();
+  }
+
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -297,8 +320,7 @@ function AppPages() {
               <Connexion
                 onInscription={() => openAuth('/inscription')}
                 onMotDePasseOublie={() => openAuth('/mot-de-passe-oublie')}
-                onVerification={({ email: loginEmail }: { email: string }) =>
-                  openAuth('/verification-email', { email: loginEmail })}
+                onLogin={handleLogin}
               />
             }
           />
