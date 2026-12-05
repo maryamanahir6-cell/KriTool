@@ -66,12 +66,7 @@ export default function AuthRoutes({ location, background, onClose }) {
               onMotDePasseOublie={() =>
                 openAuth("/mot-de-passe-oublie")
               }
-              onVerification={({ email: loginEmail }) =>
-                openAuth("/verification-email", {
-                  email: loginEmail,
-                  authFlow: "login",
-                })
-              }
+              onLogin={handleLoginVerified}
             />
           }
         />
@@ -102,11 +97,6 @@ export default function AuthRoutes({ location, background, onClose }) {
               <VerificationEmail
                 email={email}
                 onConnexion={() => openAuth("/connexion")}
-                onVerified={
-                  location.state?.authFlow === "login"
-                    ? handleLoginVerified
-                    : undefined
-                }
               />
             ) : (
               <Navigate
