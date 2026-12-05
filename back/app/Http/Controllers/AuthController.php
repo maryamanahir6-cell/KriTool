@@ -51,16 +51,17 @@ public function connexion(Request $request){
          return response()->json(['message'=>'Votre compte est suspendu'],403);
 
     }
-    //envoyer le code de verification
-    $this->envoyerCode($user);
-    return response()->json(['message'=>'Un code de vérification a été envoyé par email',
-   'email'=>$user->email]);
+    return response()->json([
+        'message' => 'Connexion réussie',
+        'email' => $user->email,
+        'token' => $user->createToken('auth')->plainTextToken,
+    ]);
 }
 //genere le code a 6 chiffre
 private function envoyerCode(Utilisateur $user):void{
     //pour invalier les anciens code $
     code2fa::where('utilisateur_id',$user->id)->where('utilise',false)->update(['utilise'=>true]);
-    $minutes=(int) DB::table('parametres')->where('cle','duree_validite_code_2fa_min')->value('valeur')?:5;
+    $minutes=(int) DB::table('parametres')->where('cle','duree_validite_code_2fa_min')->value('valeur')?:2;
     $code =str_pad((string) random_int(0,999999),6,'0',STR_PAD_LEFT);
     code2fa::create([
         'utilisateur_id'=>$user->id,
