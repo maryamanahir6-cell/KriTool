@@ -1,0 +1,343 @@
+.kt-fiche {
+  width: min(1320px, calc(100% - clamp(28px, 5vw, 72px)));
+  margin-inline: auto;
+  padding-block: 28px 60px;
+  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  color: var(--ink, #142836);
+}
+
+.kt-fiche--state {
+  min-height: 50vh;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 12px;
+}
+
+.kt-fiche__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.kt-fiche-back-link,
+.kt-fiche-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid var(--line, #dbe2e5);
+  border-radius: 10px;
+  background: #fff;
+  color: #142836;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kt-fiche-back-link:hover,
+.kt-fiche-back-btn:hover {
+  border-color: #205b91;
+  color: #205b91;
+}
+
+.kt-fiche-catalog-link {
+  color: #205b91;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.kt-fiche-catalog-link:hover {
+  text-decoration: underline;
+}
+
+.kt-fiche__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.kt-fiche__visual {
+  display: grid;
+  gap: 24px;
+}
+
+.kt-fiche__image-wrap {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--line, #dbe2e5);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #f3f6f8, #e6ecef);
+}
+
+.kt-fiche__image-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kt-fiche__badge-premium,
+.kt-fiche__badge-rating {
+  position: absolute;
+  top: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 750;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 16%);
+}
+
+.kt-fiche__badge-premium {
+  left: 14px;
+  background: linear-gradient(135deg, #ff922e, #e65100);
+  color: #fff;
+}
+
+.kt-fiche__badge-rating {
+  right: 14px;
+  background: rgb(255 255 255 / 95%);
+  color: #142836;
+}
+
+.kt-fiche__badge-rating svg {
+  color: #e96c32;
+  fill: #fba044;
+}
+
+.kt-fiche__map-section h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.kt-fiche__info {
+  display: grid;
+  gap: 16px;
+}
+
+.kt-fiche__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kt-fiche__tag {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #eef3f7;
+  color: #205b91;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.kt-fiche__tag--etat {
+  background: #fdf2eb;
+  color: #b44314;
+}
+
+.kt-fiche__info h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.kt-fiche__brand {
+  margin: -8px 0 0;
+  color: var(--muted, #536573);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.kt-fiche__price-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid #f0d7c7;
+  border-radius: 14px;
+  background: #fff9f5;
+}
+
+.kt-fiche__price-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: #b44314;
+}
+
+.kt-fiche__price-unit {
+  font-size: 14px;
+  color: var(--muted, #536573);
+}
+
+.kt-fiche__caution {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #e6ecef;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.kt-fiche__caution svg {
+  color: #205b91;
+}
+
+.kt-fiche__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line, #dbe2e5);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.kt-fiche__facts div {
+  display: grid;
+  gap: 4px;
+}
+
+.kt-fiche__facts dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted, #536573);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kt-fiche__facts dt svg {
+  color: #e96c32;
+}
+
+.kt-fiche__facts dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.kt-fiche__estimator {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--line, #dbe2e5);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgb(16 36 51 / 6%);
+}
+
+.kt-fiche__estimator h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.kt-fiche__dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kt-fiche__dates label {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted, #536573);
+}
+
+.kt-fiche__dates input {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #d5dfe5;
+  border-radius: 10px;
+  font-family: inherit;
+  color: #142836;
+}
+
+.kt-fiche__delivery-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kt-fiche__summary {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: #f7f9fa;
+}
+
+.kt-fiche__summary > div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13.5px;
+}
+
+.kt-fiche__cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kt-fiche__cta-primary,
+.kt-fiche__cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.kt-fiche__cta-primary {
+  flex: 1;
+  background: linear-gradient(175deg, #ff922e, #e85000);
+  color: #fff;
+}
+
+.kt-fiche__cta-secondary {
+  border: 1px solid var(--line, #dbe2e5);
+  background: #fff;
+  color: #142836;
+}
+
+@media (max-width: 960px) {
+  .kt-fiche__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 540px) {
+  .kt-fiche__facts,
+  .kt-fiche__dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
