@@ -14,6 +14,12 @@ Route::post('/mot-de-passe/reinitialiser',[AuthController::class,'reinitialiserM
 Route::post('/mot-de-passe/renvoyer-code',[AuthController::class,'envoyerCodeReset'])->middleware('throttle:3,1');
 //espce partenaire creation d'une annonce
 Route::post('/partenaire/annonces',[AnnonceController::class,'creer'])->middleware(['auth:sanctum', 'throttle:20,1']);
+//espce partanire
+Route::middleware('auth:sanctum')->prefix('partenaire')->group(function () {
+    Route::get('/annonces', [AnnonceController::class, 'lister']);
+    Route::get('/annonces/{id}', [AnnonceController::class, 'afficherId'])->whereNumber('id');
+    
+});
 //pour la recherche
 Route::get('/recherche',            [RechercheController::class, 'rechercher']);
 Route::get('/recherche/villes',     [RechercheController::class, 'villes']);
