@@ -5,6 +5,7 @@ import { mockDashboard } from "../../data/mockDashboard";
 import { useWorkspaceDemo } from "../../features/workspace/useWorkspaceDemo";
 import { workspacePreview } from "../../features/workspace/demoConfig";
 import Sidebar from "./Sidebar";
+import Topbar from "./Topbar";
 import "./DashboardLayout.css";
 import "./WorkspaceTheme.css";
 
@@ -62,6 +63,7 @@ function WorkspaceLayout({ role, dashboard }) {
   const showContent =
     location.pathname.replace(/\/+$/, "").toLowerCase() !== base;
   const [readNotificationIds, setReadNotificationIds] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const user = dashboard.data?.user;
   const userName = user?.name || user?.firstName || user?.surnom || "Client";
   const notificationItems = dashboard.data?.notifications?.items;
@@ -94,6 +96,18 @@ function WorkspaceLayout({ role, dashboard }) {
 
       {showContent && (
         <div className="dashboard-main-wrapper" ref={scrollContainer}>
+          <Topbar
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            notifications={notifications}
+            unreadCount={notifications.filter((item) => !item.read).length}
+            onMarkAllNotificationsRead={markAllNotificationsRead}
+            onNotificationSelect={handleNotificationSelect}
+            onViewAllNotifications={() => navigate(`${base}/notifications`)}
+            profileTo={`${base}/settings`}
+            userName={userName}
+            userInitials={user?.initials || userName.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
+          />
           <main className="dashboard-content">
             {workspacePreview && (
               <p className="ws-demo-note">
@@ -108,7 +122,8 @@ function WorkspaceLayout({ role, dashboard }) {
                   base,
                   demo,
                   userName,
-                  searchQuery: "",
+                  searchQuery,
+                  setSearchQuery,
                   notifications,
                   markAllNotificationsRead,
                   onNotificationSelect: handleNotificationSelect,

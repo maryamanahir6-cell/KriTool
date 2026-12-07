@@ -28,7 +28,7 @@ export default function CarteAnnonceDetail({
   const note = annonce.note_moyenne != null ? Number(annonce.note_moyenne) : null;
   const ficheUrl = `/equipement/${annonce.annonce_id}`;
   const imageSrc = resolveAnnoncePhoto(annonce.photo, annonce.categorie);
-  const etatLabel = ETAT_LABELS[annonce.etat] ?? annonce.etat;
+  const etatLabel = ETAT_LABELS[annonce.etat ?? ''] ?? annonce.etat;
   const marqueModele = [annonce.marque, annonce.modele].filter(Boolean).join(' ');
 
   return (

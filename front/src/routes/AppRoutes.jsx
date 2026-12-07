@@ -61,7 +61,9 @@ export default function AppRoutes() {
     : <PartnerRoutes location={location} />;
   return (
     <>
-      <PublicRoutes location={background} authOpen={authOpen} workspaceOpen={workspaceOpen} onCloseWorkspace={closeWorkspace} />
+      {!workspaceOpen && (
+        <PublicRoutes location={background} authOpen={authOpen} workspaceOpen={workspaceOpen} onCloseWorkspace={closeWorkspace} />
+      )}
       {workspaceOpen && (
         <WorkspacePanel label={clientOpen ? "Espace client" : "Espace partenaire"} onClose={closeWorkspace}>
           {workspacePreview ? workspaceRoutes : (

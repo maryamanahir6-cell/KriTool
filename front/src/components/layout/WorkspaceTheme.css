@@ -11,8 +11,8 @@
 }
 
 .dashboard-shell .dashboard-sidebar {
-  background: var(--ws-surface);
-  border-color: var(--dashboard-line);
+  background: #101522;
+  border-color: #252d3b;
 }
 
 .dashboard-shell .sidebar__header,
@@ -20,20 +20,20 @@
   border-color: var(--dashboard-line);
 }
 
-.dashboard-shell .sidebar__brand-name { color: var(--dashboard-ink); }
+.dashboard-shell .sidebar__brand-name { color: #fff; }
 .dashboard-shell .sidebar__link,
-.dashboard-shell .sidebar__logout-btn { color: var(--dashboard-muted); }
+.dashboard-shell .sidebar__logout-btn { color: #b6c0cf; }
 .dashboard-shell .sidebar__collapse-btn {
   color: #3b5067;
   background: var(--ws-subtle);
   border-color: var(--dashboard-line);
 }
-.dashboard-shell .sidebar__link:hover { background: #fff3e8; color: #863709; }
+.dashboard-shell .sidebar__link:hover { background: #202a39; color: #f47721; }
 .dashboard-shell .sidebar__link--active,
 .dashboard-shell .sidebar__link--active:hover {
-  background: #fff0e2;
-  box-shadow: none;
-  color: #8a3a10;
+  background: #f47721;
+  box-shadow: 0 5px 14px rgb(244 119 33 / 20%);
+  color: #fff;
 }
 .dashboard-shell .sidebar__link--active::before {
   position: absolute;
@@ -42,11 +42,13 @@
   bottom: 9px;
   width: 3px;
   border-radius: 4px;
-  background: #e46e28;
+  background: #fff;
   content: "";
 }
 .dashboard-shell .sidebar__logout-btn:hover { background: #fceceb; color: #992b29; }
 .dashboard-shell .dashboard-topbar { background: var(--ws-surface); }
+.dashboard-shell .sidebar__section { border-color: #252d3b; }
+.dashboard-shell .sidebar__section-title { color: #74839a; }
 .dashboard-shell .topbar__search-input { color: var(--dashboard-ink); }
 .dashboard-shell .topbar__user,
 .dashboard-shell .topbar__user:hover { text-decoration: none; }

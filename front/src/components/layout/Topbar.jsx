@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, Search, Bell, ChevronDown } from "lucide-react";
+import { ArrowUpRight, Bell, ChevronDown, LogOut } from "lucide-react";
 import { Link } from "react-router-dom";
 import NotificationPopover from "../notifications/NotificationPopover";
+import logoMark from "../../assets/logoKritool.webp";
+import { useLogout } from "../../hooks/useLogout";
 
 export default function Topbar({
   searchQuery,
@@ -23,6 +25,7 @@ export default function Topbar({
   const searchInputRef = useRef(null);
   const notificationMenuRef = useRef(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const { logout, busy } = useLogout();
 
   useEffect(() => {
     if (!isNotificationsOpen) return undefined;
@@ -51,37 +54,14 @@ export default function Topbar({
 
   return (
     <header className="dashboard-topbar">
-      <div className="topbar__left">
-        <button
-          type="button"
-          className="topbar__mobile-btn"
-          onClick={onOpenMobileMenu}
-          aria-label={mobileMenuOpen ? "Fermer le menu de navigation" : "Ouvrir le menu de navigation"}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="workspace-sidebar"
-        >
-          <Menu size={20} />
-        </button>
-
-        <div className="topbar__search">
-          <Search
-            size={16}
-            className="topbar__search-icon"
-            aria-hidden="true"
-          />
-          <input
-            ref={searchInputRef}
-            type="search"
-            className="topbar__search-input"
-            placeholder="Rechercher..."
-            aria-label="Rechercher dans le tableau de bord"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
-        </div>
-      </div>
-
+      <Link to="/" className="topbar__brand" aria-label="Retour à l'accueil">
+        <span className="topbar__brand-icon"><img src={logoMark} alt="" /></span>
+        <span className="topbar__brand-name">Kri<span>Tool</span></span>
+      </Link>
       <div className="topbar__actions">
+        <Link to="/" className="topbar__home-link">
+          Retour au site <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
         <select
           className="topbar__lang-select"
           aria-label="Choisir la langue"
@@ -140,6 +120,9 @@ export default function Topbar({
             <span className="topbar__user-role">{userRole}</span>
           </span>
         </Link>
+        <button type="button" className="topbar__logout-btn" onClick={logout} disabled={busy} aria-label="Déconnexion" title="Déconnexion">
+          <LogOut size={19} aria-hidden="true" />
+        </button>
       </div>
     </header>
   );
