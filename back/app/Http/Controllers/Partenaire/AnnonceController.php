@@ -1,6 +1,6 @@
 <?php
 namespace App\Http\Controllers\Partenaire;
-
+use Illuminate\Validation\ValidationException;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -125,4 +125,114 @@ try {
             ],
         ], 201);
 
-}}
+}
+//lister les annoces d'un partenaires 
+/*verifiant tout d'abord que c'est parteniare
+et que son compte n'est pas suspendu**/
+private function partenaireConnecte(Request $request)
+{
+    $user = $request->user();
+
+    abort_if($user->role !== 'partenaire', 403, 'Réservé aux partenaires.');
+    abort_if($user->statut_compte === 'suspendu', 403, 'Votre compte est suspendu.');
+
+    return $user;
+}
+//construire la requet sql pour recupere le annoces+objets+categories
+ private function requeteAnnonces()
+    {
+        return DB::table('annonces as a')
+            ->join('objets as o', 'o.id', '=', 'a.objet_id')
+            ->join('categories as c', 'c.id', '=', 'o.categorie_id')
+            ->select([
+                'a.id as annonce_id',
+                'o.id as objet_id',
+                'o.partenaire_id',
+                'o.nom', 'o.description', 'o.marque', 'o.modele', 'o.etat',
+                'o.quantite', 'o.caution', 'o.valeur', 'o.photo',
+                'c.id as categorie_id', 'c.nom as categorie',
+                'a.prix_par_jour', 'a.ville', 'a.latitude', 'a.longitude',
+                'a.date_dispo_debut', 'a.date_dispo_fin',
+                'a.livraison_possible', 'a.frais_livraison', 'a.statut',
+            ]);
+    }
+//transforme les donnes recuperer de la base de donnes en json pour react
+ private function formaterAnnonce(object $a): array
+    {
+        return [
+            'annonce_id'         => (int) $a->annonce_id,
+            'objet_id'           => (int) $a->objet_id,
+            'nom'                => $a->nom,
+            'description'        => $a->description,
+            'marque'             => $a->marque,
+            'modele'             => $a->modele,
+            'etat'               => $a->etat,
+            'quantite'           => (int) $a->quantite,
+            'caution'            => (float) $a->caution,
+            'valeur'             => $a->valeur !== null ? (float) $a->valeur : null,
+            'categorie_id'       => (int) $a->categorie_id,
+            'categorie'          => $a->categorie,
+            'ville'              => $a->ville,
+            'latitude'           => $a->latitude !== null ? (float) $a->latitude : null,
+            'longitude'          => $a->longitude !== null ? (float) $a->longitude : null,
+            'prix_par_jour'      => (float) $a->prix_par_jour,
+            'frais_livraison'    => (float) $a->frais_livraison,
+            'livraison_possible' => (bool) $a->livraison_possible,
+            'date_dispo_debut'   => substr((string) $a->date_dispo_debut, 0, 10),
+            'date_dispo_fin'     => substr((string) $a->date_dispo_fin, 0, 10),
+            'photo_url'          => $a->photo ? asset('storage/' . $a->photo) : null,
+            'statut'             => $a->statut,
+        ];
+    }
+//verifier que une annonce existe et que appartient au partenaire
+ private function annonceDuPartenaire(int $id, int $partenaireId): object
+    {
+        $annonce = $this->requeteAnnonces()->where('a.id', $id)->first();
+
+        abort_if(! $annonce, 404, 'Annonce introuvable.');
+        abort_if((int) $annonce->partenaire_id !== $partenaireId, 403, "Cette annonce ne vous appartient pas.");
+
+        return $annonce;
+    }
+//toutes annonces de partenaire(active et archiver)
+//get/api/partenaire/annoces
+public function lister(Request $request)
+{
+    $user = $this->partenaireConnecte($request);
+
+    $query = $this->requeteAnnonces()
+        ->where('o.partenaire_id', $user->id);
+
+    // Filtrer par statut si un statut est envoyé
+    if ($request->filled('statut')) {
+        $query->where('a.statut', $request->statut);
+    }
+    $annonces = $query
+        ->orderByDesc('a.created_at')
+        ->orderByDesc('a.id')
+        ->get()
+        ->map(fn ($a) => $this->formaterAnnonce($a));
+  
+    return response()->json(['data' => $annonces]);
+}
+//get/api/annoces/id
+public function afficherId(Request $request, int $id)
+{
+    $user = $this->partenaireConnecte($request);
+    $annonce = $this->annonceDuPartenaire($id, $user->id);
+
+    $data = $this->formaterAnnonce($annonce);
+
+    $data['photos'] = DB::table('photos_objets')
+        ->where('objet_id', $annonce->objet_id)
+        ->orderBy('ordre')
+        ->pluck('chemin')
+        ->map(fn ($chemin) => asset('storage/' . $chemin))
+        ->all();
+
+    return response()->json(['data' => $data]);
+}
+
+
+
+}
