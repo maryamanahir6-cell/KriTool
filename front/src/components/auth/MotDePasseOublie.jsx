@@ -21,7 +21,7 @@ function MotDePasseOublie({ onConnexion }) {
 
     const inputsRef = useRef([]);
 
-    const API = 'http://127.0.0.1:8000/api/mot-de-passe';
+    const API = `${(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')}/mot-de-passe`;
 
     const codeExpire = tempsRestant === 0;
     const limiteAtteinte = tentatives >= 3;
