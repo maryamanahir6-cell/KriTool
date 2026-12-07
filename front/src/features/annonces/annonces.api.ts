@@ -2,9 +2,44 @@ import type { AnnonceFields } from '../../data/annonceDraft';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 
+function normaliserAnnonce(annonce: AnnoncePartenaire): AnnoncePartenaire {
+  if (!annonce.photo_url) return annonce;
+
+  const origineApi = /^https?:\/\//i.test(apiBase)
+    ? new URL(apiBase).origin
+    : window.location.origin;
+  return {
+    ...annonce,
+    photo_url: new URL(annonce.photo_url, origineApi).toString(),
+  };
+}
+
 export type CategorieAnnonce = {
   id: number;
   nom: string;
+};
+
+export type AnnoncePartenaire = {
+  annonce_id: number;
+  objet_id: number;
+  nom: string;
+  description: string | null;
+  marque: string | null;
+  modele: string | null;
+  etat: string;
+  quantite: number;
+  caution: number;
+  valeur: number | null;
+  categorie_id: number;
+  categorie: string;
+  ville: string;
+  prix_par_jour: number;
+  frais_livraison: number;
+  livraison_possible: boolean;
+  date_dispo_debut: string;
+  date_dispo_fin: string;
+  photo_url: string | null;
+  statut: 'active' | 'archivee';
 };
 
 type AnnoncePubliee = {
@@ -16,6 +51,99 @@ type AnnoncePubliee = {
   statut: string;
   photos: string[];
 };
+
+async function requetePartenaire<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = localStorage.getItem('token');
+  if (!token) throw new Error('Connecte-toi avec ton compte partenaire.');
+
+  let response: Response;
+  try {
+    response = await fetch(`${apiBase}${path}`, {
+      ...init,
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+        ...init.headers,
+      },
+    });
+  } catch {
+    throw new Error('Impossible de joindre le serveur. Vérifie ta connexion puis réessaie.');
+  }
+
+  const result: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (response.status === 401) throw new Error('Ta session a expiré. Reconnecte-toi.');
+    if (response.status === 403) throw new Error('Cette action est réservée aux partenaires.');
+
+    const body = result as { errors?: Record<string, string[]>; message?: string } | null;
+    const errors = body?.errors ? Object.values(body.errors).flat() : [];
+    throw new Error(errors.join(' ') || body?.message || `La requête a échoué (HTTP ${response.status}).`);
+  }
+
+  return result as T;
+}
+
+export async function chargerAnnoncesPartenaire(signal: AbortSignal): Promise<AnnoncePartenaire[]> {
+  const result = await requetePartenaire<{ data?: AnnoncePartenaire[] }>('/partenaire/annonces', { signal });
+  if (!Array.isArray(result?.data)) {
+    throw new Error('La liste des annonces reçue est invalide.');
+  }
+  return result.data.map(normaliserAnnonce);
+}
+
+export async function chargerAnnoncePartenaire(id: number, signal: AbortSignal): Promise<AnnoncePartenaire> {
+  const result = await requetePartenaire<{ data?: AnnoncePartenaire }>(`/partenaire/annonces/${id}`, { signal });
+  if (!result?.data || result.data.annonce_id !== id) {
+    throw new Error('Les informations de cette annonce sont invalides.');
+  }
+  return normaliserAnnonce(result.data);
+}
+
+export type ModificationAnnonce = {
+  nom: string;
+  categorie_id: number;
+  description: string;
+  marque: string;
+  modele: string;
+  etat: string;
+  quantite: number;
+  caution: number;
+  valeur: number | null;
+  prix_par_jour: number;
+  ville: string;
+  date_dispo_debut: string;
+  date_dispo_fin: string;
+};
+
+export async function modifierAnnoncePartenaire(
+  id: number,
+  fields: ModificationAnnonce,
+): Promise<AnnoncePartenaire> {
+  const result = await requetePartenaire<{ data?: AnnoncePartenaire }>(`/partenaire/annonces/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(fields),
+  });
+  if (!result?.data || result.data.annonce_id !== id) {
+    throw new Error('La réponse de modification est invalide.');
+  }
+  return normaliserAnnonce(result.data);
+}
+
+export async function changerStatutAnnoncePartenaire(
+  id: number,
+  statut: AnnoncePartenaire['statut'],
+): Promise<AnnoncePartenaire> {
+  const result = await requetePartenaire<{ data?: AnnoncePartenaire }>(`/partenaire/annonces/${id}/statut`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ statut }),
+  });
+  if (!result?.data || result.data.annonce_id !== id) {
+    throw new Error('La réponse de mise à jour du statut est invalide.');
+  }
+  return normaliserAnnonce(result.data);
+}
 
 export async function chargerCategoriesAnnonce(signal: AbortSignal): Promise<CategorieAnnonce[]> {
   const response = await fetch(`${apiBase}/recherche/categories`, {

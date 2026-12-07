@@ -59,6 +59,11 @@ function WorkspaceLayout({ role, dashboard }) {
   const demo = useWorkspaceDemo();
   const isPartner = role === "partner";
   const base = isPartner ? "/partner" : "/dashboard";
+  const backendAnnouncementPage = isPartner && (
+    location.pathname === `${base}/annonces`
+    || location.pathname.startsWith(`${base}/annonces/`)
+    || location.pathname === `${base}/ajouter-annonce`
+  );
   const showContent =
     location.pathname.replace(/\/+$/, "").toLowerCase() !== base;
   const [readNotificationIds, setReadNotificationIds] = useState([]);
@@ -95,7 +100,7 @@ function WorkspaceLayout({ role, dashboard }) {
       {showContent && (
         <div className="dashboard-main-wrapper" ref={scrollContainer}>
           <main className="dashboard-content">
-            {workspacePreview && (
+            {workspacePreview && !backendAnnouncementPage && (
               <p className="ws-demo-note">
                 Mode maquette · Données et actions locales
               </p>

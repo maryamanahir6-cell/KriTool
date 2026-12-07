@@ -1,8 +1,10 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import AjouterAnnonce from "../components/partner/AjouterAnnonce";
+import MesAnnoncesPage from "../pages/partenaire/MesAnnoncesPage";
+import ModifierAnnoncePage from "../pages/partenaire/ModifierAnnoncePage";
 import {
-  ClaimsPage, ClientProfilePage, EditListingPage, ListingsPage, MessagesPage,
+  ClaimsPage, ClientProfilePage, MessagesPage,
   PartnerOverview, PremiumPage, RentalPage, RentalsPage, ReviewsPage, SettingsPage,
   WorkspaceNotFound,
 } from "../features/workspace/WorkspacePages";
@@ -15,8 +17,8 @@ export default function PartnerRoutes({ location }) {
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<PartnerOverview />} />
         <Route path="ajouter-annonce" element={<AjouterAnnonce />} />
-        <Route path="annonces" element={<ListingsPage />} />
-        <Route path="annonces/:listingId/modifier" element={<EditListingPage />} />
+        <Route path="annonces" element={<MesAnnoncesPage />} />
+        <Route path="annonces/:listingId/modifier" element={<ModifierAnnoncePage />} />
         <Route path="demandes" element={<RentalsPage section="requests" />} />
         <Route path="demandes/:rentalId" element={<RentalPage />} />
         <Route path="demandes/:rentalId/client" element={<ClientProfilePage />} />
