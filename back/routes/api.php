@@ -18,6 +18,8 @@ Route::post('/partenaire/annonces',[AnnonceController::class,'creer'])->middlewa
 Route::middleware('auth:sanctum')->prefix('partenaire')->group(function () {
     Route::get('/annonces', [AnnonceController::class, 'lister']);
     Route::get('/annonces/{id}', [AnnonceController::class, 'afficherId'])->whereNumber('id');
+    Route::patch('/annonces/{id}', [AnnonceController::class, 'modifier'])->whereNumber('id');
+    Route::patch('/annonces/{id}/statut', [AnnonceController::class, 'changerStatut'])->whereNumber('id');
     
 });
 //pour la recherche
