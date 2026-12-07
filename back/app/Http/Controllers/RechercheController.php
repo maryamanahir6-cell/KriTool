@@ -4,6 +4,35 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class RechercheController extends Controller{
+private function requeteAnnoncesDisponibles()
+{
+    return DB::table('annonces as a')
+        ->join('objets as o', 'o.id', '=', 'a.objet_id')
+        ->join('categories as c', 'c.id', '=', 'o.categorie_id')
+        ->join('utilisateurs as u', 'u.id', '=', 'o.partenaire_id')
+        ->where('a.statut', 'active')
+        ->where('o.archive', 0)
+        ->whereDate('a.date_dispo_fin', '>=', now()->toDateString())
+        ->select([
+            'a.id as annonce_id',
+            'o.id as objet_id',
+            'o.nom', 'o.description', 'o.marque', 'o.modele', 'o.photo', 'o.etat',
+            'o.quantite', 'o.caution', 'o.valeur',
+            'a.prix_par_jour', 'a.ville', 'a.latitude', 'a.longitude',
+            'a.date_dispo_debut', 'a.date_dispo_fin',
+            'a.livraison_possible', 'a.frais_livraison',
+            'c.id as categorie_id', 'c.nom as categorie',
+            'u.id as partenaire_id', 'u.surnom as partenaire',
+            DB::raw('(a.premium_fin IS NOT NULL AND a.premium_fin >= CURDATE()) AS premium'),
+            DB::raw('(SELECT ROUND(AVG(e.note_objet),1)
+                FROM evaluations e
+                JOIN reservations r ON r.id = e.reservation_id
+                JOIN annonces a2 ON a2.id = r.annonce_id
+                WHERE a2.objet_id = o.id AND e.visible = 1
+                  AND e.note_objet IS NOT NULL) AS note_moyenne'),
+        ]);
+}
+
 //fonction  recherche
 public function rechercher(Request $request){
     //verifier les parametres avant la recherche
@@ -16,33 +45,7 @@ public function rechercher(Request $request){
     'tri'           => 'nullable|in:recent,prix_asc,prix_desc',
     'par_page'      => 'nullable|integer|min:1|max:50',
 ]);
-//construire la requete sql
-$query = DB::table('annonces as a')
-->join('objets as o', 'o.id', '=', 'a.objet_id') //liaison avec table objet 
-->join('categories as c', 'c.id', '=', 'o.categorie_id')
-->join('utilisateurs as u', 'u.id', '=', 'o.partenaire_id')//pour obtenir le nom de partenaire
-//les conditions 
-->where('a.statut', 'active')
-->where('o.archive', 0)
-->whereDate('a.date_dispo_fin', '>=', now()->toDateString()) //la date de disponibilte
-->select([
-    'a.id as annonce_id',
-    'o.id as objet_id',
-    'o.nom', 'o.marque', 'o.modele', 'o.photo', 'o.etat', 'o.caution',
-    'a.prix_par_jour', 'a.ville', 'a.latitude', 'a.longitude',
-    'a.date_dispo_debut', 'a.date_dispo_fin',
-    'a.livraison_possible', 'a.frais_livraison',
-    'c.id as categorie_id', 'c.nom as categorie',
-    'u.id as partenaire_id', 'u.surnom as partenaire',
-    //identifier les annonces premium a traite apres ok samira 
-    DB::raw('(a.premium_fin IS NOT NULL AND a.premium_fin >= CURDATE()) AS premium'),
-    //calculer la note moyenne de objet
-    DB::raw('(SELECT ROUND(AVG(e.note_objet),1)
-            FROM evaluations e
-            JOIN reservations r ON r.id = e.reservation_id
-            JOIN annonces a2 ON a2.id = r.annonce_id
-           WHERE a2.objet_id = o.id AND e.visible = 1
-             AND e.note_objet IS NOT NULL) AS note_moyenne'),]);
+$query = $this->requeteAnnoncesDisponibles();
 
 //recherche par texte
 
@@ -89,6 +92,40 @@ return response()->json(
 );
 //fonction qui recupere les ville
 }
+
+public function afficher(int $id)
+{
+    $annonce = $this->requeteAnnoncesDisponibles()
+        ->where('a.id', $id)
+        ->first();
+
+    if (! $annonce) {
+        return response()->json(['message' => 'Annonce introuvable.'], 404);
+    }
+
+    $annonce->annonce_id = (int) $annonce->annonce_id;
+    $annonce->objet_id = (int) $annonce->objet_id;
+    $annonce->categorie_id = (int) $annonce->categorie_id;
+    $annonce->partenaire_id = (int) $annonce->partenaire_id;
+    $annonce->quantite = (int) $annonce->quantite;
+    $annonce->caution = (float) $annonce->caution;
+    $annonce->valeur = $annonce->valeur !== null ? (float) $annonce->valeur : null;
+    $annonce->prix_par_jour = (float) $annonce->prix_par_jour;
+    $annonce->latitude = $annonce->latitude !== null ? (float) $annonce->latitude : null;
+    $annonce->longitude = $annonce->longitude !== null ? (float) $annonce->longitude : null;
+    $annonce->livraison_possible = (bool) $annonce->livraison_possible;
+    $annonce->frais_livraison = (float) $annonce->frais_livraison;
+    $annonce->premium = (bool) $annonce->premium;
+    $annonce->note_moyenne = $annonce->note_moyenne !== null
+        ? (float) $annonce->note_moyenne
+        : null;
+    $annonce->photo = $annonce->photo
+        ? asset('storage/' . ltrim($annonce->photo, '/'))
+        : null;
+
+    return response()->json($annonce);
+}
+
 public function villes()
 {
     return response()->json(

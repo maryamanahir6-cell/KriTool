@@ -26,6 +26,7 @@ Route::middleware('auth:sanctum')->prefix('partenaire')->group(function () {
 Route::get('/recherche',            [RechercheController::class, 'rechercher']);
 Route::get('/recherche/villes',     [RechercheController::class, 'villes']);
 Route::get('/recherche/categories', [RechercheController::class, 'categories']);
+Route::get('/recherche/{id}',       [RechercheController::class, 'afficher'])->whereNumber('id');
 // les routes prives
 Route::middleware('auth:sanctum')->group(function(){
     Route::post('/deconnexion',[AuthController::class,'deconnexion']);
