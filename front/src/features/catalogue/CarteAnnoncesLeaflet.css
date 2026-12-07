@@ -1,0 +1,196 @@
+.kt-map-shell {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line, #dbe2e5);
+  border-radius: 18px;
+  background: #e9eff3;
+  box-shadow: 0 12px 30px rgb(16 36 51 / 8%);
+}
+
+.kt-map-canvas {
+  width: 100%;
+  height: clamp(320px, 44vh, 460px);
+  z-index: 1;
+}
+
+.kt-map-overlay-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 450;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border: 1px solid rgb(20 40 54 / 12%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 94%);
+  backdrop-filter: blur(8px);
+  color: #142836;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgb(16 36 51 / 12%);
+  pointer-events: none;
+}
+
+.kt-map-empty-banner {
+  position: absolute;
+  inset: auto 16px 16px;
+  z-index: 450;
+  max-width: 440px;
+  margin-inline: auto;
+  padding: 10px 16px;
+  border: 1px solid rgb(20 40 54 / 12%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 95%);
+  color: #142836;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 8px 24px rgb(16 36 51 / 14%);
+}
+
+/* Marqueur prix personnalisé */
+.kt-leaflet-pin-wrapper {
+  background: transparent;
+  border: 0;
+}
+
+.kt-leaflet-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #142836;
+  color: #fff;
+  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+  box-shadow: 0 5px 14px rgb(16 36 51 / 32%);
+  transform: translate(-50%, -50%);
+  transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+}
+
+.kt-leaflet-pin--premium {
+  background: #c75417;
+}
+
+.kt-leaflet-pin--active,
+.kt-leaflet-pin:hover {
+  background: #e96c32;
+  transform: translate(-50%, -56%) scale(1.09);
+  box-shadow: 0 10px 22px rgb(233 108 50 / 42%);
+}
+
+/* Popup Leaflet */
+.kt-map-shell .leaflet-popup-content-wrapper {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 14px 34px rgb(16 36 51 / 22%);
+}
+
+.kt-map-shell .leaflet-popup-content {
+  margin: 0;
+  width: 248px !important;
+}
+
+.kt-map-popup {
+  display: grid;
+  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  color: #142836;
+}
+
+.kt-map-popup__media {
+  position: relative;
+  height: 122px;
+  background: linear-gradient(135deg, #f3f6f8, #e6ecef);
+  overflow: hidden;
+}
+
+.kt-map-popup__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kt-map-popup__badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #e96c32;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kt-map-popup__body {
+  display: grid;
+  gap: 5px;
+  padding: 11px 13px 13px;
+}
+
+.kt-map-popup__meta {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #536573;
+}
+
+.kt-map-popup__title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 750;
+  line-height: 1.25;
+  color: #142836;
+}
+
+.kt-map-popup__approx {
+  margin: 0;
+  font-size: 11px;
+  color: #6f8091;
+}
+
+.kt-map-popup__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid #e6ecef;
+}
+
+.kt-map-popup__price {
+  font-size: 14px;
+  font-weight: 800;
+  color: #b44314;
+}
+
+.kt-map-popup__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: #142836;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.kt-map-popup__cta:hover {
+  background: #e96c32;
+}

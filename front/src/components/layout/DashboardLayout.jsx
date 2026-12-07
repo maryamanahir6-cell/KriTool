@@ -11,11 +11,20 @@ import "./WorkspaceTheme.css";
 const partnerDashboard = {
   data: {
     user: { name: "Atelier du Nord", initials: "AN" },
-    notifications: { items: [
-      { id: "demo-request", category: "reservation", title: "Demande reçue",
-        message: "Salma a demandé une perceuse.", time: "09:30", period: "Aujourd’hui",
-        read: false, href: "/partner/demandes/1042" },
-    ] },
+    notifications: {
+      items: [
+        {
+          id: "demo-request",
+          category: "reservation",
+          title: "Demande reçue",
+          message: "Salma a demandé une perceuse.",
+          time: "09:30",
+          period: "Aujourd’hui",
+          read: false,
+          href: "/partner/demandes/1042",
+        },
+      ],
+    },
   },
   loading: false,
   error: null,
@@ -27,9 +36,15 @@ function ClientDashboardLayout() {
 }
 
 export default function DashboardLayout({ role = "client" }) {
-  if (role === "partner") return <WorkspaceLayout role="partner" dashboard={partnerDashboard} />;
+  if (role === "partner")
+    return <WorkspaceLayout role="partner" dashboard={partnerDashboard} />;
   if (workspacePreview) {
-    return <WorkspaceLayout role="client" dashboard={{ data: mockDashboard, loading: false, error: null }} />;
+    return (
+      <WorkspaceLayout
+        role="client"
+        dashboard={{ data: mockDashboard, loading: false, error: null }}
+      />
+    );
   }
   return <ClientDashboardLayout />;
 }
@@ -44,35 +59,47 @@ function WorkspaceLayout({ role, dashboard }) {
   const demo = useWorkspaceDemo();
   const isPartner = role === "partner";
   const base = isPartner ? "/partner" : "/dashboard";
-  const showContent = location.pathname.replace(/\/+$/, "").toLowerCase() !== base;
+  const showContent =
+    location.pathname.replace(/\/+$/, "").toLowerCase() !== base;
   const [readNotificationIds, setReadNotificationIds] = useState([]);
   const user = dashboard.data?.user;
   const userName = user?.name || user?.firstName || user?.surnom || "Client";
   const notificationItems = dashboard.data?.notifications?.items;
   const notifications = Array.isArray(notificationItems)
     ? notificationItems.map((notification) => ({
-      ...notification,
-      read: notification.read || readNotificationIds.includes(notification.id),
-    }))
+        ...notification,
+        read:
+          notification.read || readNotificationIds.includes(notification.id),
+      }))
     : [];
 
   const markAllNotificationsRead = () => {
-    setReadNotificationIds(notifications.map((notification) => notification.id));
+    setReadNotificationIds(
+      notifications.map((notification) => notification.id),
+    );
   };
 
   const handleNotificationSelect = (notification) => {
-    setReadNotificationIds((current) => [...new Set([...current, notification.id])]);
+    setReadNotificationIds((current) => [
+      ...new Set([...current, notification.id]),
+    ]);
     navigate(notification.href ?? `${base}/notifications`);
   };
 
   return (
-    <div className={`dashboard-shell${showContent ? " dashboard-shell--with-content" : ""}`}>
+    <div
+      className={`dashboard-shell${showContent ? " dashboard-shell--with-content" : ""}`}
+    >
       <Sidebar role={role} />
 
       {showContent && (
         <div className="dashboard-main-wrapper" ref={scrollContainer}>
           <main className="dashboard-content">
-            {workspacePreview && <p className="ws-demo-note">Mode maquette · Données et actions locales</p>}
+            {workspacePreview && (
+              <p className="ws-demo-note">
+                Mode maquette · Données et actions locales
+              </p>
+            )}
             <div className="ws-page-transition" key={location.pathname}>
               <Outlet
                 context={{

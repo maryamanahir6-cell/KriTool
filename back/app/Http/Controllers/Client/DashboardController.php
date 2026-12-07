@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class DashboardController extends Controller
 {
@@ -45,6 +47,121 @@ class DashboardController extends Controller
 
         $moisTotal = (int) $m->total;
         $pourcent = $moisTotal > 0 ? (int) round($m->terminees / $moisTotal * 100) : 0;
+
+        $activeRentals = DB::table('reservations as r')
+            ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
+            ->join('objets as o', 'o.id', '=', 'a.objet_id')
+            ->join('utilisateurs as p', 'p.id', '=', 'o.partenaire_id')
+            ->where('r.client_id', $user->id)
+            ->where('r.statut', 'confirmee')
+            ->whereDate('r.date_fin', '>=', $today)
+            ->orderBy('r.date_fin')
+            ->get([
+                'r.id',
+                'r.date_fin as returnDate',
+                'a.prix_par_jour as dailyRate',
+                'o.nom as toolName',
+                'o.photo',
+                'p.prenom as ownerFirstName',
+                'p.nom as ownerLastName',
+            ])
+            ->map(function ($rental) {
+                $image = null;
+                $imageUrl = null;
+                $photo = trim((string) $rental->photo);
+
+                if ($photo !== '' && preg_match('/^https?:\/\//i', $photo)) {
+                    $imageUrl = $photo;
+                } elseif ($photo !== '' && str_contains($photo, '/')) {
+                    $imageUrl = Storage::disk('public')->url($photo);
+                } elseif ($photo !== '') {
+                    $slug = strtolower(pathinfo($photo, PATHINFO_FILENAME));
+                    $image = [
+                        'perceuse' => 'drill',
+                        'drill' => 'drill',
+                        'ponceuse' => 'orbital-sander',
+                        'orbital-sander' => 'orbital-sander',
+                        'scie' => 'circular-saw',
+                        'circular-saw' => 'circular-saw',
+                        'echelle' => 'workshop',
+                        'workshop' => 'workshop',
+                        'niveau' => 'spirit-level',
+                        'spirit-level' => 'spirit-level',
+                        'meuleuse' => 'angle-grinder',
+                        'angle-grinder' => 'angle-grinder',
+                        'tondeuse' => 'garden',
+                        'garden' => 'garden',
+                    ][$slug] ?? null;
+                }
+
+                $price = rtrim(rtrim(number_format((float) $rental->dailyRate, 2, '.', ''), '0'), '.');
+
+                return [
+                    'id' => $rental->id,
+                    'toolName' => $rental->toolName,
+                    'ownerName' => trim($rental->ownerFirstName . ' ' . $rental->ownerLastName),
+                    'returnDate' => $rental->returnDate,
+                    'returnTime' => '18:00',
+                    'returnLabel' => 'Retour prévu le ' . $rental->returnDate,
+                    'dailyPrice' => $price . ' MAD/j',
+                    'image' => $image,
+                    'imageUrl' => $imageUrl,
+                ];
+            });
+
+        $messages = DB::table('messages as m')
+            ->join('annonces as a', 'a.id', '=', 'm.annonce_id')
+            ->join('objets as o', 'o.id', '=', 'a.objet_id')
+            ->where(function ($query) use ($user) {
+                $query->where('m.expediteur_id', $user->id)
+                    ->orWhere('m.destinataire_id', $user->id);
+            })
+            ->selectRaw(
+                'CASE WHEN m.expediteur_id = ? THEN m.destinataire_id ELSE m.expediteur_id END AS contact_id',
+                [$user->id],
+            )
+            ->addSelect(['m.date_envoi', 'o.nom as subject'])
+            ->orderByDesc('m.date_envoi')
+            ->limit(100)
+            ->get();
+
+        $unreadBySender = DB::table('messages')
+            ->where('destinataire_id', $user->id)
+            ->where('lu', 0)
+            ->select('expediteur_id')
+            ->selectRaw('COUNT(*) as unread')
+            ->groupBy('expediteur_id')
+            ->pluck('unread', 'expediteur_id');
+
+        $conversationGroups = $messages->groupBy('contact_id')->take(5);
+        $conversationUsers = DB::table('utilisateurs')
+            ->whereIn('id', $conversationGroups->keys())
+            ->get(['id', 'prenom', 'nom'])
+            ->keyBy('id');
+        $chatContacts = $conversationGroups
+            ->map(function ($conversation, $contactId) use ($conversationUsers, $unreadBySender) {
+                $contact = $conversationUsers->get($contactId);
+                if (!$contact) {
+                    return null;
+                }
+
+                return [
+                    'id' => 'chat-' . $contactId,
+                    'name' => trim($contact->prenom . ' ' . $contact->nom),
+                    'subject' => $conversation->first()->subject,
+                    'unread' => (int) $unreadBySender->get($contactId, 0),
+                ];
+            })
+            ->filter()
+            ->values();
+
+        $availableFavoriteIds = Schema::hasTable('favoris')
+            ? DB::table('favoris')
+                ->where('client_id', $user->id)
+                ->orderBy('id')
+                ->pluck('outil_id')
+                ->all()
+            : [];
 
         $titres = [
             'demande_reservation' => 'Demande envoyée',
@@ -100,6 +217,9 @@ class DashboardController extends Controller
                 ['id' => 'active', 'title' => 'En cours', 'value' => (int) $c->en_cours, 'subtitle' => 'Aujourd’hui'],
                 ['id' => 'completed', 'title' => 'Terminées', 'value' => (int) $c->terminees, 'subtitle' => 'Projets'],
             ],
+            'activeRentals' => $activeRentals,
+            'chatContacts' => $chatContacts,
+            'availableFavoriteIds' => $availableFavoriteIds,
             'progress' => [
                 'percentage' => $pourcent,
                 'breakdown' => [
