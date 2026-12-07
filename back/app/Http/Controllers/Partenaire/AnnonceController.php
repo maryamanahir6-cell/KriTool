@@ -233,6 +233,104 @@ public function afficherId(Request $request, int $id)
     return response()->json(['data' => $data]);
 }
 
+//get/api/annonces/id affchier
+//modfier patch/ api/modifier
+ public function modifier(Request $request, int $id)
+    {
+        //on verifier que c'est le partanire 
+        //annoces et pour lui
+        $user = $this->partenaireConnecte($request);
+        $annonce = $this->annonceDuPartenaire($id, $user->id);
+        //verifeir les donnes recues depuis le frontend
+        $d = $request->validate([
+            // objet//utilser sometimes car le partnaire peut ne pas modifier toutes les donnes
+            'nom'          => 'sometimes|required|string|max:120',
+            'categorie_id' => 'sometimes|required|integer|exists:categories,id',
+            'description'  => 'sometimes|nullable|string|max:5000',
+            'marque'       => 'sometimes|nullable|string|max:80',
+            'modele'       => 'sometimes|nullable|string|max:80',
+            'etat'         => 'sometimes|required|in:neuf,bon,use',
+            'quantite'     => 'sometimes|required|integer|min:1|max:999',
+            'caution'      => 'sometimes|required|numeric|min:0|max:99999999',
+            'valeur'       => 'sometimes|nullable|numeric|min:0|max:99999999',
+            // annonce
+            'prix_par_jour'      => 'sometimes|required|numeric|gt:0|max:99999999',
+            'ville'              => 'sometimes|required|string|max:80',
+            'latitude'           => 'sometimes|nullable|numeric|between:-90,90',
+            'longitude'          => 'sometimes|nullable|numeric|between:-180,180',
+            'date_dispo_debut'   => 'sometimes|required|date',
+            'date_dispo_fin'     => 'sometimes|required|date',
+            'livraison_possible' => 'sometimes|required|boolean',
+            'frais_livraison'    => 'sometimes|nullable|numeric|min:0|max:99999999',
+        ]);
+        //pour la date 
+        $debut = $d['date_dispo_debut'] ?? $annonce->date_dispo_debut;
+         $fin = $d['date_dispo_fin'] ?? $annonce->date_dispo_fin;
+         //verifant la date de fin et apres le debut
+         if (substr((string) $fin, 0, 10) < substr((string) $debut, 0, 10)) {
+         throw ValidationException::withMessages([
+        'date_dispo_fin' => ['La date de fin doit être après la date de début.'],
+         ]);}
+         //on verifier la nouvelle valaur de livarison
+         $livraison = array_key_exists('livraison_possible', $d)
+         ?(bool) $d['livraison_possible']
+         : (bool) $annonce->livraison_possible;
+         //si la livraison nexiste pas 
+           if (! $livraison) {
+            $d['frais_livraison'] = 0;
+        }
 
+        //inserer dans pla bd
+        $champsObjet = ['nom', 'categorie_id', 'description', 'marque', 'modele',
+                        'etat', 'quantite', 'caution', 'valeur'];
+        $champsAnnonce = ['prix_par_jour', 'ville', 'latitude', 'longitude',
+                          'date_dispo_debut', 'date_dispo_fin', 'frais_livraison'];
+
+        DB::transaction(function () use ($d, $annonce, $champsObjet, $champsAnnonce, $livraison) {
+            $objet = array_intersect_key($d, array_flip($champsObjet));
+            $ann   = array_intersect_key($d, array_flip($champsAnnonce));
+            if (array_key_exists('livraison_possible', $d)) {
+                $ann['livraison_possible'] = $livraison ? 1 : 0;
+            }
+
+            if ($objet) {
+                DB::table('objets')->where('id', $annonce->objet_id)->update($objet);
+            }
+            if ($ann) {
+                DB::table('annonces')->where('id', $annonce->annonce_id)->update($ann);
+            }
+        });
+
+        $maj = $this->requeteAnnonces()->where('a.id', $id)->first();
+        //retourne au react
+        return response()->json([
+            'message' => 'Annonce modifiée.',
+            'data'    => $this->formaterAnnonce($maj),
+        ]);
+    }
+     //patch/api/partenaire/annoces/id/statut
+    //pour changement de statut activer ou archiver une annonce
+    public function changerStatut(Request $request, int $id)
+    {
+        $user = $this->partenaireConnecte($request);
+        $this->annonceDuPartenaire($id, $user->id);
+
+        $d = $request->validate([
+            'statut' => 'required|in:active,archivee',
+        ]);
+
+        DB::table('annonces')->where('id', $id)->update(['statut' => $d['statut']]);
+
+        $maj = $this->requeteAnnonces()->where('a.id', $id)->first();
+
+        return response()->json([
+            'message' => $d['statut'] === 'archivee' ? 'Annonce archivée.' : 'Annonce réactivée.',
+            'data'    => $this->formaterAnnonce($maj),
+        ]);
+    }
 
 }
+
+   
+
+
