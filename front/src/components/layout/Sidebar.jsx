@@ -48,9 +48,7 @@ const PARTNER_NAV = [
   { to: "/partner/ajouter-annonce", label: "Ajouter un équipement", icon: Plus },
   { to: "/partner/demandes", label: "Demandes reçues", icon: ClipboardList },
   { to: "/partner/history", label: "Historique", icon: History },
-  { to: "/partner/messages", label: "Messages", icon: MessageSquare },
   { to: "/partner/notifications", label: "Notifications", icon: Bell },
-  { to: "/partner/reviews", label: "Avis", icon: Star },
   { to: "/partner/claims", label: "Réclamations", icon: AlertCircle },
   { to: "/partner/settings", label: "Paramètres", icon: Settings },
 ];
@@ -65,7 +63,7 @@ const sections = {
   "/dashboard/messages": "Compte et assistance",
   "/partner/annonces": "Catalogue",
   "/partner/demandes": "Locations",
-  "/partner/messages": "Compte et assistance",
+  "/partner/notifications": "Compte et assistance",
 };
 
 export default function Sidebar({ role, open, onSelect }) {

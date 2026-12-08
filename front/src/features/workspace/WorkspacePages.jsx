@@ -165,10 +165,12 @@ export function RentalsPage({ section }) {
   const { snapshot, role } = workspace;
   const [localFilter, setLocalFilter] = useState("Toutes");
   const [params, setParams] = useSearchParams();
-  const utiliseUrl = roleIsPartner(role) && section === "requests";
+  const partenaire = roleIsPartner(role);
+  const historiquePartenaire = partenaire && section === "history";
+  const utiliseUrl = partenaire && section === "requests";
   const statut = params.get("statut") ?? "";
   const filtreUrl = Object.hasOwn(statutLibelles, statut) ? statutLibelles[statut] : "Toutes";
-  const filter = utiliseUrl ? filtreUrl : localFilter;
+  const filter = historiquePartenaire ? "Terminée" : utiliseUrl ? filtreUrl : localFilter;
 
   function setFilter(label) {
     if (!utiliseUrl) {
@@ -189,10 +191,10 @@ export function RentalsPage({ section }) {
     && (filter === "Toutes" || item.status === filter));
 
   return (
-    <Page title={sampleTitle[section]} description={roleIsPartner(role) ? "Consultez les demandes et suivez les remises et les retours de matériel." : "Retrouvez les dates, le statut et les actions de chaque location."}
-      actions={!roleIsPartner(role) && <WorkspaceButton to="/" primary><Search size={17} /> Rechercher un outil</WorkspaceButton>}>
+    <Page title={sampleTitle[section]} description={historiquePartenaire ? undefined : partenaire ? "Consultez les demandes et suivez les remises et les retours de matériel." : "Retrouvez les dates, le statut et les actions de chaque location."}
+      actions={!partenaire && <WorkspaceButton to="/" primary><Search size={17} /> Rechercher un outil</WorkspaceButton>}>
       <DemoNote />
-      <Panel title="Locations" action={<label className="ws-filter">Statut
+      <Panel title={historiquePartenaire ? "Locations terminées" : "Locations"} action={!historiquePartenaire && <label className="ws-filter">Statut
         <select value={filter} onChange={(event) => setFilter(event.target.value)}>
           {[...new Set(["Toutes", ...options])].map((option) => <option key={option}>{option}</option>)}
         </select>
@@ -264,8 +266,8 @@ export function RentalPage() {
           {partner && item.status === "Confirmée" && <WorkspaceButton primary onClick={() => change({ status: "En cours", deposit: "Remise" }, "Remise et caution enregistrées.")}>Confirmer la remise</WorkspaceButton>}
           {partner && item.status === "En cours" && <WorkspaceButton primary onClick={() => setDecision("return")}>Enregistrer le retour</WorkspaceButton>}
           {canCancel && <WorkspaceButton onClick={() => setDecision("cancel")}>Annuler la réservation</WorkspaceButton>}
-          {item.status === "Terminée" && <WorkspaceButton primary to={`${base}/reviews?rental=${item.id}`}><Star size={16} /> Donner un avis</WorkspaceButton>}
-          <WorkspaceButton to={`${base}/messages?rental=${item.id}`}>Envoyer un message</WorkspaceButton>
+          {!partner && item.status === "Terminée" && <WorkspaceButton primary to={`${base}/reviews?rental=${item.id}`}><Star size={16} /> Donner un avis</WorkspaceButton>}
+          {!partner && <WorkspaceButton to={`${base}/messages?rental=${item.id}`}>Envoyer un message</WorkspaceButton>}
           <WorkspaceButton to={`${base}/claims?rental=${item.id}`}>Déposer une réclamation</WorkspaceButton>
         </div>
         {decision && <form className="ws-form ws-inline-form" onSubmit={submit}>

@@ -4,8 +4,8 @@ import AjouterAnnonce from "../components/partner/AjouterAnnonce";
 import MesAnnoncesPage from "../pages/partenaire/MesAnnoncesPage";
 import ModifierAnnoncePage from "../pages/partenaire/ModifierAnnoncePage";
 import {
-  ClaimsPage, ClientProfilePage, MessagesPage,
-  PartnerOverview, RentalPage, RentalsPage, ReviewsPage, SettingsPage,
+  ClaimsPage, ClientProfilePage,
+  PartnerOverview, RentalPage, RentalsPage, SettingsPage,
   WorkspaceNotFound,
 } from "../features/workspace/WorkspacePages";
 import DemandesRecuesPage from "../pages/partenaire/DemandesRecuesPage";
@@ -28,9 +28,7 @@ export default function PartnerRoutes({ location, returnTo, profile }) {
         <Route path="demandes/:rentalId/client" element={workspacePreview ? <ClientProfilePage /> : <FicheClientPage />} />
         <Route path="active-rentals" element={<Navigate to="/partner/demandes?statut=en_cours" replace />} />
         <Route path="history" element={<RentalsPage section="history" />} />
-        <Route path="messages" element={<MessagesPage />} />
         <Route path="notifications" element={<Notifications />} />
-        <Route path="reviews" element={<ReviewsPage />} />
         <Route path="claims" element={<ClaimsPage />} />
         <Route path="premium" element={<Navigate to="/partner/annonces" replace />} />
         <Route path="settings" element={<SettingsPage />} />
