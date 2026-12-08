@@ -8,16 +8,16 @@ import { workspacePreview } from '../../features/workspace/demoConfig';
 import '../client/Notifications.css';
 
 const evenements = {
-  demande_recue: { titre: 'Nouvelle demande', categorie: 'reservation' },
-  reservation_annulee: { titre: 'Réservation annulée', categorie: 'reservation' },
-  retour_prevu: { titre: 'Retour prévu', categorie: 'reservation' },
-  avis_client_publie: { titre: 'Avis du client publié', categorie: 'comment' },
-  email_evaluation_envoye: { titre: 'E-mail d’évaluation envoyé', categorie: 'reservation' },
-  email_confirmation_envoye: { titre: 'E-mail de confirmation envoyé', categorie: 'reservation' },
-  paiement_en_ligne_recu: { titre: 'Paiement en ligne reçu', categorie: 'reservation' },
-  premium_accepte: { titre: 'Demande Premium acceptée', categorie: 'announcement' },
-  premium_refuse: { titre: 'Demande Premium refusée', categorie: 'announcement' },
-  premium_expiration_proche: { titre: 'Premium bientôt expiré', categorie: 'announcement' },
+  demande_recue: { titre: 'Nouvelle demande', filtre: 'reservation', categorie: 'reservation' },
+  reservation_annulee: { titre: 'Réservation annulée', filtre: 'reservation', categorie: 'reservation' },
+  retour_prevu: { titre: 'Retour prévu', filtre: 'return', categorie: 'reservation' },
+  avis_client_publie: { titre: 'Avis du client publié', filtre: 'review', categorie: 'comment' },
+  email_evaluation_envoye: { titre: 'E-mail d’évaluation envoyé', filtre: 'email', categorie: 'reservation' },
+  email_confirmation_envoye: { titre: 'E-mail de confirmation envoyé', filtre: 'email', categorie: 'reservation' },
+  paiement_en_ligne_recu: { titre: 'Paiement en ligne reçu', filtre: 'payment', categorie: 'reservation' },
+  premium_accepte: { titre: 'Demande Premium acceptée', filtre: 'premium', categorie: 'announcement' },
+  premium_refuse: { titre: 'Demande Premium refusée', filtre: 'premium', categorie: 'announcement' },
+  premium_expiration_proche: { titre: 'Premium bientôt expiré', filtre: 'premium', categorie: 'announcement' },
 } as const;
 
 type Notification = {
@@ -30,22 +30,41 @@ type Notification = {
   annonce_id?: number | null;
 };
 
+const dateDemo = (jours: number) => new Date(Date.now() - jours * 86_400_000).toISOString();
+
 const demo: Notification[] = [
-  { id: 1, type: 'demande_recue', message: 'Une nouvelle demande concerne votre perceuse Bosch.', lu: false, created_at: '2026-12-08T11:30:00+01:00', reservation_id: 1042 },
-  { id: 2, type: 'paiement_en_ligne_recu', message: 'Le paiement en ligne de la réservation RES-1043 est confirmé.', lu: false, created_at: '2026-12-08T10:15:00+01:00', reservation_id: 1043 },
-  { id: 3, type: 'premium_expiration_proche', message: 'Le forfait Premium de votre annonce expire dans trois jours. Vous pouvez le prolonger depuis Mes annonces.', lu: false, created_at: '2026-12-08T09:00:00+01:00' },
-  { id: 4, type: 'avis_client_publie', message: 'Le client a publié son évaluation pour la réservation RES-1040.', lu: true, created_at: '2026-12-07T16:45:00+01:00', reservation_id: 1040 },
+  { id: 1, type: 'demande_recue', message: 'Une nouvelle demande concerne votre perceuse Bosch.', lu: false, created_at: dateDemo(0), reservation_id: 1042 },
+  { id: 2, type: 'paiement_en_ligne_recu', message: 'Le paiement en ligne de la réservation RES-1043 est confirmé.', lu: false, created_at: dateDemo(2), reservation_id: 1043 },
+  { id: 3, type: 'premium_expiration_proche', message: 'Le forfait Premium de votre annonce expire dans trois jours. Vous pouvez le prolonger depuis Mes annonces.', lu: false, created_at: dateDemo(4) },
+  { id: 4, type: 'avis_client_publie', message: 'Le client a publié son évaluation pour la réservation RES-1040.', lu: true, created_at: dateDemo(10), reservation_id: 1040 },
+  { id: 5, type: 'retour_prevu', message: 'Le retour de la scie circulaire est prévu aujourd’hui.', lu: false, created_at: dateDemo(0), reservation_id: 1043 },
+  { id: 6, type: 'email_confirmation_envoye', message: 'L’e-mail de confirmation de la réservation RES-1040 a été envoyé.', lu: true, created_at: dateDemo(24), reservation_id: 1040 },
 ];
 
 const filtres = [
-  { id: 'all', label: 'Toutes' },
-  { id: 'unread', label: 'Non lues' },
-  { id: 'reservation', label: 'Réservations' },
-  { id: 'announcement', label: 'Premium' },
-  { id: 'comment', label: 'Évaluations' },
+  { cle: 'categorie', label: 'Catégorie', options: [
+    { valeur: 'all', label: 'Toutes' },
+    { valeur: 'reservation', label: 'Réservations' },
+    { valeur: 'return', label: 'Retours' },
+    { valeur: 'review', label: 'Évaluations' },
+    { valeur: 'email', label: 'E-mails' },
+    { valeur: 'payment', label: 'Paiements' },
+    { valeur: 'premium', label: 'Premium' },
+  ] },
+  { cle: 'lecture', label: 'État de lecture', options: [
+    { valeur: 'all', label: 'Toutes' },
+    { valeur: 'unread', label: 'Non lues' },
+    { valeur: 'read', label: 'Lues' },
+  ] },
+  { cle: 'periode', label: 'Période', options: [
+    { valeur: 'all', label: 'Toutes les dates' },
+    { valeur: '1', label: 'Aujourd’hui' },
+    { valeur: '7', label: '7 derniers jours' },
+    { valeur: '30', label: '30 derniers jours' },
+  ] },
 ] as const;
 
-type Filtre = (typeof filtres)[number]['id'];
+const filtresDefaut = { categorie: 'all', lecture: 'all', periode: 'all' };
 
 const api = '/partenaire/notifications';
 const formatDate = new Intl.DateTimeFormat('fr-MA', {
@@ -57,10 +76,17 @@ function afficherDate(valeur: string) {
   return Number.isNaN(date.getTime()) ? '' : formatDate.format(date);
 }
 
-function correspond(notification: Notification, filtre: Filtre) {
-  if (filtre === 'all') return true;
-  if (filtre === 'unread') return !notification.lu;
-  return evenements[notification.type].categorie === filtre;
+const formatJour = new Intl.DateTimeFormat('sv-SE', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  timeZone: 'Africa/Casablanca',
+});
+
+function jourCivil(date: Date) {
+  return Number.isNaN(date.getTime())
+    ? NaN
+    : Date.parse(formatJour.format(date)) / 86_400_000;
 }
 
 export default function NotificationsPartenairePage() {
@@ -68,7 +94,7 @@ export default function NotificationsPartenairePage() {
   const [notifications, setNotifications] = useState<Notification[] | null>(
     workspacePreview ? demo : null,
   );
-  const [filtre, setFiltre] = useState<Filtre>('all');
+  const [selection, setSelection] = useState(filtresDefaut);
   const [erreurChargement, setErreurChargement] = useState('');
   const [erreurAction, setErreurAction] = useState('');
   const [tentative, setTentative] = useState(0);
@@ -124,7 +150,18 @@ export default function NotificationsPartenairePage() {
     }
   }
 
-  const visibles = notifications?.filter(item => correspond(item, filtre)) ?? [];
+  const aujourdHui = jourCivil(new Date());
+  const visibles = notifications?.filter(item => {
+    const categorieOK = selection.categorie === 'all'
+      || evenements[item.type].filtre === selection.categorie;
+    const lectureOK = selection.lecture === 'all'
+      || Boolean(item.lu) === (selection.lecture === 'read');
+
+    if (selection.periode === 'all') return categorieOK && lectureOK;
+
+    const age = aujourdHui - jourCivil(new Date(item.created_at));
+    return categorieOK && lectureOK && age >= 0 && age < Number(selection.periode);
+  }) ?? [];
   const nonLues = notifications?.filter(item => !item.lu).length ?? 0;
 
   return (
@@ -154,20 +191,39 @@ export default function NotificationsPartenairePage() {
         }} />
       ) : (
         <>
-          <nav className="notifications-filters" aria-label="Filtrer les notifications">
-            {filtres.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={filtre === id}
-                className={`notifications-filter${filtre === id ? ' notifications-filter--active' : ''}`}
-                onClick={() => setFiltre(id)}
-              >
-                {label}
-                <span>{notifications.filter(item => correspond(item, id)).length}</span>
-              </button>
-            ))}
-          </nav>
+          <section className="ws-panel" aria-labelledby="filtres-notifications">
+            <header className="ws-panel-heading">
+              <h2 id="filtres-notifications">Filtrer les notifications</h2>
+            </header>
+            <div className="ws-form">
+              {filtres.map(({ cle, label, options }) => (
+                <label key={cle}>
+                  {label}
+                  <select
+                    value={selection[cle]}
+                    onChange={event => {
+                      const valeur = event.target.value;
+                      setSelection(actuelle => ({ ...actuelle, [cle]: valeur }));
+                    }}
+                  >
+                    {options.map(({ valeur, label }) => (
+                      <option key={valeur} value={valeur}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <div className="ws-actions">
+                <button
+                  type="button"
+                  className="ws-btn"
+                  disabled={Object.values(selection).every(valeur => valeur === 'all')}
+                  onClick={() => setSelection(filtresDefaut)}
+                >
+                  Réinitialiser les filtres
+                </button>
+              </div>
+            </div>
+          </section>
 
           {visibles.length ? (
             <div className="notifications-feed__group" aria-busy={enCours}>
@@ -191,7 +247,7 @@ export default function NotificationsPartenairePage() {
           ) : (
             <div className="notifications-empty">
               <span className="notifications-empty__icon" aria-hidden="true"><BellRing size={24} /></span>
-              <h2>{filtre === 'unread' ? 'Aucune notification non lue' : 'Aucune notification à afficher'}</h2>
+              <h2>{notifications.length ? 'Aucune notification pour ces filtres' : 'Aucune notification à afficher'}</h2>
             </div>
           )}
         </>
