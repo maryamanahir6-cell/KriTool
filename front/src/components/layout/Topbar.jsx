@@ -1,26 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, Search, Bell, ChevronDown } from "lucide-react";
+import { ArrowUpRight, Bell, Menu } from "lucide-react";
 import { Link } from "react-router-dom";
 import NotificationPopover from "../notifications/NotificationPopover";
+import logoMark from "../../assets/logoKritool.webp";
 
 export default function Topbar({
-  searchQuery,
-  onSearchChange,
   onOpenMobileMenu,
   mobileMenuOpen = false,
-  language = "FR",
-  onLanguageChange,
   notifications = [],
   unreadCount = 0,
   onMarkAllNotificationsRead,
   onNotificationSelect,
   onViewAllNotifications,
   profileTo = "/dashboard/settings",
-  userName = "Yasmine Mansouri",
+  userName = "Client",
   userRole = "Client",
-  userInitials = "YM",
+  userInitials = "CL",
 }) {
-  const searchInputRef = useRef(null);
   const notificationMenuRef = useRef(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
@@ -56,41 +52,20 @@ export default function Topbar({
           type="button"
           className="topbar__mobile-btn"
           onClick={onOpenMobileMenu}
-          aria-label={mobileMenuOpen ? "Fermer le menu de navigation" : "Ouvrir le menu de navigation"}
+          aria-label="Ouvrir le menu"
           aria-expanded={mobileMenuOpen}
-          aria-controls="workspace-sidebar"
         >
-          <Menu size={20} />
+          <Menu size={18} aria-hidden="true" />
         </button>
-
-        <div className="topbar__search">
-          <Search
-            size={16}
-            className="topbar__search-icon"
-            aria-hidden="true"
-          />
-          <input
-            ref={searchInputRef}
-            type="search"
-            className="topbar__search-input"
-            placeholder="Rechercher..."
-            aria-label="Rechercher dans le tableau de bord"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
-        </div>
+        <Link to="/" className="topbar__brand" aria-label="Retour à l'accueil">
+          <span className="topbar__brand-icon"><img src={logoMark} alt="" /></span>
+          <span className="topbar__brand-name">Kri<span>Tool</span></span>
+        </Link>
       </div>
-
       <div className="topbar__actions">
-        <select
-          className="topbar__lang-select"
-          aria-label="Choisir la langue"
-          value={language}
-          onChange={(e) => onLanguageChange?.(e.target.value)}
-        >
-          <option value="FR">FR</option>
-          <option value="AR">AR</option>
-        </select>
+        <Link to="/" className="topbar__home-link">
+          Retour au site <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
 
         <div
           className="topbar__notification-menu"
@@ -135,7 +110,6 @@ export default function Topbar({
           <span className="topbar__user-text">
             <span className="topbar__user-name">
               {userName}
-              <ChevronDown size={14} aria-hidden="true" />
             </span>
             <span className="topbar__user-role">{userRole}</span>
           </span>

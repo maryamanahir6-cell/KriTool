@@ -12,7 +12,6 @@ import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
 import DashboardAnimation from "../../components/dashboard/DashboardAnimation";
 import ReturnCalendar from "../../components/dashboard/ReturnCalendar";
 import AvailableFavoritesCard from "../../components/dashboard/AvailableFavoritesCard";
-import ChatList from "../../components/dashboard/ChatList";
 import "./Overview.css";
 
 const STAT_VISUALS = [
@@ -44,20 +43,6 @@ export default function Overview() {
         .toLowerCase().includes(normalizedQuery),
     );
   }, [rawRentals, normalizedQuery]);
-
-  const rawContacts =
-    Array.isArray(data?.chatContacts)
-      ? data.chatContacts
-      : EMPTY_LIST;
-
-  const filteredContacts = useMemo(() => {
-    if (!normalizedQuery) return rawContacts;
-    return rawContacts.filter((contact) =>
-      `${contact.name ?? ""} ${contact.subject ?? ""}`
-        .toLowerCase()
-        .includes(normalizedQuery),
-    );
-  }, [rawContacts, normalizedQuery]);
 
   if (loading)
     return (
@@ -96,11 +81,6 @@ export default function Overview() {
         },
       ];
   const { userName } = outletContext;
-
-  const handleOpenChat = (contact) => {
-    const query = contact.rentalId ? `?rental=${encodeURIComponent(contact.rentalId)}` : "";
-    navigate(`/dashboard/messages${query}`);
-  };
 
   return (
     <div className="overview-page atelier-overview">
@@ -160,8 +140,7 @@ export default function Overview() {
           <DashboardAnimation onNewReservation={() => navigate("/explorer")} />
         </div>
 
-        <aside className="overview-side" aria-label="Messages et favoris">
-          <ChatList contacts={filteredContacts} onOpenChat={handleOpenChat} />
+        <aside className="overview-side" aria-label="Favoris disponibles">
           <AvailableFavoritesCard
             favoriteIds={data?.availableFavoriteIds ?? []}
           />

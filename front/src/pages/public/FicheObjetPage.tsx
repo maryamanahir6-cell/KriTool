@@ -142,7 +142,7 @@ export default function FicheObjetPage() {
   const prixJour = Number(annonce.prix_par_jour) || 0;
   const caution = Number(annonce.caution) || 0;
   const note = annonce.note_moyenne != null ? Number(annonce.note_moyenne) : null;
-  const etatLabel = ETAT_LABELS[annonce.etat] ?? annonce.etat;
+  const etatLabel = ETAT_LABELS[annonce.etat ?? ''] ?? annonce.etat;
   const marqueModele = [annonce.marque, annonce.modele].filter(Boolean).join(' ');
   const totalLocation = nbJours * prixJour;
   const totalLivraison = livraisonPossible && avecLivraison ? fraisLivraison : 0;

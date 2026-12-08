@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import {
-  ClaimsPage, FavoritesPage, MessagesPage, RentalPage, RentalsPage,
+  ClaimsPage, FavoritesPage, PaymentPage, RentalPage, RentalsPage,
   ReviewsPage, SettingsPage, WorkspaceNotFound,
 } from "../features/workspace/WorkspacePages";
 import Overview from "../pages/client/Overview";
@@ -15,13 +15,14 @@ export default function ClientRoutes({ location, returnTo, profile }) {
         <Route path="overview" element={<Overview />} />
         <Route path="reservations" element={<RentalsPage section="reservations" />} />
         <Route path="reservations/:rentalId" element={<RentalPage />} />
-        <Route path="messages" element={<MessagesPage />} />
+        <Route path="payments" element={<PaymentPage />} />
         <Route path="active-rentals" element={<RentalsPage section="active" />} />
         <Route path="history" element={<RentalsPage section="history" />} />
         <Route path="favorites" element={<FavoritesPage />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="reviews" element={<ReviewsPage />} />
         <Route path="claims" element={<ClaimsPage />} />
+        <Route path="profile" element={<Navigate to="/dashboard/settings" replace />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<WorkspaceNotFound />} />
       </Route>
