@@ -64,7 +64,7 @@ function WorkspaceLayout({ role, dashboard }) {
     location.pathname.replace(/\/+$/, "").toLowerCase() !== base;
   const [readNotificationIds, setReadNotificationIds] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -126,9 +126,10 @@ function WorkspaceLayout({ role, dashboard }) {
       <Sidebar
         role={role}
         isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed((value) => !value)}
         isMobileOpen={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
+        onMouseEnter={() => setIsSidebarCollapsed(false)}
+        onMouseLeave={() => setIsSidebarCollapsed(true)}
       />
 
       {showContent && (

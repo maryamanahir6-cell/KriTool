@@ -1,10 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { asset } from '../../catalogue';
 import type { AnnonceRecherche, PaginationRecherche, RechercheFiltres, TriAnnonce } from '../annonces/annonces.types';
 import { chargerCategoriesAnnonce } from '../annonces/annonces.api';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 const initialFiltres: RechercheFiltres = { q: '', ville: '', categorieId: '', prixMax: '', tri: 'recent', page: 1 };
+
+function readFiltresFromSearch(search: string): RechercheFiltres {
+  const params = new URLSearchParams(search);
+  const triParam = params.get('tri');
+  const tri: TriAnnonce = triParam === 'prix_asc' || triParam === 'prix_desc' ? triParam : 'recent';
+  const page = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1);
+  return {
+    q: params.get('q') || '',
+    ville: params.get('ville') || '',
+    categorieId: params.get('categorie_id') || '',
+    prixMax: params.get('prix_max') || '',
+    tri,
+    page,
+  };
+}
 
 export const ETAT_LABELS: Record<string, string> = {
   neuf: 'Neuf',
@@ -38,7 +54,8 @@ export function resolveAnnoncePhoto(photo: string | null | undefined, category?:
 }
 
 export function useRechercheAnnonces() {
-  const [filtres, setFiltres] = useState<RechercheFiltres>(initialFiltres);
+  const { search } = useLocation();
+  const [filtres, setFiltres] = useState<RechercheFiltres>(() => readFiltresFromSearch(search));
   const [villes, setVilles] = useState<string[]>([]);
   const [categories, setCategories] = useState<Array<{ id: number; nom: string }>>([]);
   const [annonces, setAnnonces] = useState<AnnonceRecherche[]>([]);
@@ -46,6 +63,10 @@ export function useRechercheAnnonces() {
   const [statut, setStatut] = useState<'chargement' | 'succes' | 'erreur'>('chargement');
   const [erreur, setErreur] = useState('');
   const [optionsError, setOptionsError] = useState('');
+
+  useEffect(() => {
+    setFiltres(readFiltresFromSearch(search));
+  }, [search]);
 
   useEffect(() => {
     const controller = new AbortController();

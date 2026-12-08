@@ -15,19 +15,11 @@
   border-color: #252d3b;
 }
 
-.dashboard-shell .sidebar__header,
-.dashboard-shell .sidebar__footer {
-  border-color: #252d3b;
-}
+.dashboard-shell .sidebar__footer { border-color: #252d3b; }
 
 .dashboard-shell .sidebar__brand-name { color: #fff; }
 .dashboard-shell .sidebar__link,
 .dashboard-shell .sidebar__logout-btn { color: #b6c0cf; }
-.dashboard-shell .sidebar__collapse-btn {
-  color: #3b5067;
-  background: var(--ws-subtle);
-  border-color: var(--dashboard-line);
-}
 .dashboard-shell .sidebar__link:hover { background: #202a39; color: #f47721; }
 .dashboard-shell .sidebar__link--active,
 .dashboard-shell .sidebar__link--active:hover {

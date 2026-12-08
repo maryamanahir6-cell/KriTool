@@ -19,7 +19,7 @@
 .kt-result-card__media {
   position: relative;
   display: block;
-  aspect-ratio: 16 / 10;
+  height: 112px;
   overflow: hidden;
   background: linear-gradient(145deg, #f3f6f8, #e6ecef);
 }
@@ -50,10 +50,10 @@
 .kt-result-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
+  gap: 3px;
+  padding: 2px 7px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 750;
   box-shadow: 0 4px 10px rgb(0 0 0 / 15%);
 }
@@ -78,22 +78,22 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px;
+  gap: 6px;
+  padding: 10px 11px;
 }
 
 .kt-result-card__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
 }
 
 .kt-result-tag {
-  padding: 3px 9px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: #eef3f7;
   color: #205b91;
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 700;
 }
 
@@ -104,7 +104,7 @@
 
 .kt-result-card__title {
   margin: 0;
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 750;
   line-height: 1.25;
   color: var(--ink, #142836);

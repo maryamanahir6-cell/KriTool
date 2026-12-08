@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import {
   LayoutGrid,
@@ -9,8 +8,6 @@ import {
   AlertCircle,
   Settings,
   LogOut,
-  ChevronLeft,
-  ChevronRight,
   Package,
   ClipboardList,
 } from "lucide-react";
@@ -57,18 +54,16 @@ const PARTNER_NAV_ITEMS = [
 
 export default function Sidebar({
   role = "client",
-  isCollapsed,
-  onToggleCollapse,
+  isCollapsed = true,
   isMobileOpen,
   onCloseMobile,
+  onMouseEnter,
+  onMouseLeave,
   onLogout,
   logoutBusy = false,
 }) {
-  const [localCollapsed, setLocalCollapsed] = useState(false);
   const fallbackLogout = useLogout();
-  const collapsed = isCollapsed ?? localCollapsed;
-  const toggleCollapse =
-    onToggleCollapse ?? (() => setLocalCollapsed((value) => !value));
+  const collapsed = isCollapsed;
   const logout = onLogout ?? fallbackLogout.logout;
   const isLogoutBusy = onLogout ? logoutBusy : fallbackLogout.busy;
   const navItems = role === "partner" ? PARTNER_NAV_ITEMS : CLIENT_NAV_ITEMS;
@@ -89,25 +84,12 @@ export default function Sidebar({
 
       <aside
         aria-label={navLabel}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
         className={`dashboard-sidebar ${
           collapsed ? "dashboard-sidebar--collapsed" : ""
         } ${isMobileOpen ? "dashboard-sidebar--mobile-open" : ""}`}
       >
-        <div className="sidebar__header">
-          {!collapsed && <span className="sidebar__menu-label">Menu</span>}
-
-          <button
-            type="button"
-            className="sidebar__collapse-btn"
-            onClick={toggleCollapse}
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? "Déplier le menu" : "Replier le menu"}
-            title={collapsed ? "Déplier le menu" : "Replier le menu"}
-          >
-            {collapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-          </button>
-        </div>
-
         <nav className="sidebar__nav">
           {navItems.map(({ to, label, icon: Icon, end, badge }) => (
             <NavLink

@@ -1,14 +1,19 @@
-import { ArrowUpRight, CalendarDays, MapPin, ShieldCheck, Sparkles, Star, Truck } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import type { AnnonceRecherche } from '../annonces/annonces.types';
+import {
+  ArrowUpRight,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  Star,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import type { AnnonceRecherche } from "../annonces/annonces.types";
 import {
   ETAT_LABELS,
-  formatDateFR,
   formatPrixMAD,
   resolveAnnoncePhoto,
   resolveFallbackAsset,
-} from './useRechercheAnnonces';
-import './CarteAnnonceDetail.css';
+} from "./useRechercheAnnonces";
+import "./CarteAnnonceDetail.css";
 
 export interface CarteAnnonceDetailProps {
   annonce: AnnonceRecherche;
@@ -24,16 +29,18 @@ export default function CarteAnnonceDetail({
   onHover,
 }: CarteAnnonceDetailProps) {
   const isPremium = Boolean(Number(annonce.premium));
-  const livraison = Boolean(Number(annonce.livraison_possible));
-  const note = annonce.note_moyenne != null ? Number(annonce.note_moyenne) : null;
+  const note =
+    annonce.note_moyenne != null ? Number(annonce.note_moyenne) : null;
   const ficheUrl = `/equipement/${annonce.annonce_id}`;
   const imageSrc = resolveAnnoncePhoto(annonce.photo, annonce.categorie);
-  const etatLabel = ETAT_LABELS[annonce.etat ?? ''] ?? annonce.etat;
-  const marqueModele = [annonce.marque, annonce.modele].filter(Boolean).join(' ');
+  const etatLabel = ETAT_LABELS[annonce.etat ?? ""] ?? annonce.etat;
+  const marqueModele = [annonce.marque, annonce.modele]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <article
-      className={`kt-result-card${isSelected ? ' kt-result-card--selected' : ''}`}
+      className={`kt-result-card${isSelected ? " kt-result-card--selected" : ""}`}
       onMouseEnter={() => onHover?.(annonce.annonce_id)}
       onMouseLeave={() => onHover?.(null)}
     >
@@ -49,8 +56,8 @@ export default function CarteAnnonceDetail({
           loading="lazy"
           onError={(event) => {
             const target = event.currentTarget;
-            if (target.dataset.fallbackApplied === '1') return;
-            target.dataset.fallbackApplied = '1';
+            if (target.dataset.fallbackApplied === "1") return;
+            target.dataset.fallbackApplied = "1";
             target.src = resolveFallbackAsset(annonce.categorie);
           }}
         />
@@ -62,7 +69,10 @@ export default function CarteAnnonceDetail({
             </span>
           )}
           {note !== null && Number.isFinite(note) && (
-            <span className="kt-result-badge kt-result-badge--rating" aria-label={`Note ${note} sur 5`}>
+            <span
+              className="kt-result-badge kt-result-badge--rating"
+              aria-label={`Note ${note} sur 5`}
+            >
               <Star size={12} aria-hidden="true" /> {note.toFixed(1)}
             </span>
           )}
@@ -72,7 +82,11 @@ export default function CarteAnnonceDetail({
       <div className="kt-result-card__body">
         <div className="kt-result-card__tags">
           <span className="kt-result-tag">{annonce.categorie}</span>
-          {etatLabel && <span className="kt-result-tag kt-result-tag--etat">{etatLabel}</span>}
+          {etatLabel && (
+            <span className="kt-result-tag kt-result-tag--etat">
+              {etatLabel}
+            </span>
+          )}
         </div>
 
         <h3 className="kt-result-card__title">
@@ -81,7 +95,9 @@ export default function CarteAnnonceDetail({
           </Link>
         </h3>
 
-        {marqueModele && <p className="kt-result-card__brand">{marqueModele}</p>}
+        {marqueModele && (
+          <p className="kt-result-card__brand">{marqueModele}</p>
+        )}
 
         <dl className="kt-result-card__details">
           <div>
@@ -95,24 +111,6 @@ export default function CarteAnnonceDetail({
               <ShieldCheck size={14} aria-hidden="true" /> Caution
             </dt>
             <dd>{formatPrixMAD(annonce.caution)}</dd>
-          </div>
-          <div>
-            <dt>
-              <CalendarDays size={14} aria-hidden="true" /> Dispo
-            </dt>
-            <dd>
-              {formatDateFR(annonce.date_dispo_debut)} – {formatDateFR(annonce.date_dispo_fin)}
-            </dd>
-          </div>
-          <div>
-            <dt>
-              <Truck size={14} aria-hidden="true" /> Remise
-            </dt>
-            <dd>
-              {livraison
-                ? `Livraison (${formatPrixMAD(annonce.frais_livraison)})`
-                : 'Sur place uniquement'}
-            </dd>
           </div>
         </dl>
 
@@ -134,7 +132,7 @@ export default function CarteAnnonceDetail({
                 onClick={() => onLocateOnMap(annonce)}
                 title="Centrer sur la carte"
               >
-                <MapPin size={15} aria-hidden="true" /> Carte
+                <MapPin size={15} aria-hidden="true" /> Map
               </button>
             )}
             <Link
@@ -142,7 +140,8 @@ export default function CarteAnnonceDetail({
               state={{ annonce }}
               className="kt-result-card__link"
             >
-              Fiche objet <ArrowUpRight size={16} aria-hidden="true" />
+              Voir l'objet
+              <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </div>

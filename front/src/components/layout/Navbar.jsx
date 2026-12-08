@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   Bell, LayoutGrid,
@@ -84,10 +84,34 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
   }, []);
 
   const closeMenu = () => setOpenPath(null);
+  const desktopNavRef = useRef(null);
+  const [indicator, setIndicator] = useState({ left: 0, width: 0, opacity: 0 });
+
+  useLayoutEffect(() => {
+    const nav = desktopNavRef.current;
+    if (!nav) return;
+
+    const updateIndicator = () => {
+      const active = nav.querySelector('.jir-nav__link[aria-current="page"]');
+      if (!active) {
+        setIndicator((prev) => ({ ...prev, opacity: 0 }));
+        return;
+      }
+      const width = Math.max(18, Math.round(active.offsetWidth * 0.55));
+      const left = active.offsetLeft + (active.offsetWidth - width) / 2;
+      setIndicator({ left, width, opacity: 1 });
+    };
+
+    updateIndicator();
+    window.addEventListener("resize", updateIndicator);
+    return () => window.removeEventListener("resize", updateIndicator);
+  }, [pathname]);
+
+  const isHeroHeader = pathname === "/" || pathname.toLowerCase() === "/explorer";
 
   return (
     <header
-      className={`jir-nav jir-nav--glass${dashboard ? " jir-nav--session" : ""}${pathname === "/" ? " jir-nav--home" : " jir-nav--interior"}`}
+      className={`jir-nav jir-nav--glass${dashboard ? " jir-nav--session" : ""}${isHeroHeader ? " jir-nav--home" : " jir-nav--interior"}`}
       onKeyDown={(event) => {
         if (event.key === "Escape") closeMenu();
       }}
@@ -103,8 +127,17 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
           </span>
         </Link>
 
-        <nav className="jir-nav__desktop" aria-label="Navigation principale">
+        <nav ref={desktopNavRef} className="jir-nav__desktop" aria-label="Navigation principale">
           <NavigationLinks />
+          <span
+            className="jir-nav__indicator"
+            aria-hidden="true"
+            style={{
+              width: `${indicator.width}px`,
+              transform: `translateX(${indicator.left}px)`,
+              opacity: indicator.opacity,
+            }}
+          />
         </nav>
 
         <div className="jir-nav__actions">

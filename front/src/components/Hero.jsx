@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { CreditCard } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowUpRight, CreditCard, MapPin, Tag, Wallet, Wrench } from 'lucide-react';
 import HeroTools from './HeroTools';
+import ExplorerMap from './ExplorerMap';
 import './Hero.css';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
@@ -40,8 +41,9 @@ export default function Hero({ explorer = false, categoriesPage = false }) {
     const q = params.get('q') || '';
     const villeUrl = params.get('ville') || '';
     const categorieUrl = params.get('categorie_id') || '';
+    const prixMaxUrl = params.get('prix_max') || '';
     const page = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1);
-    const [form, setForm] = useState({ q, ville: villeUrl, categorieId: categorieUrl });
+    const [form, setForm] = useState({ q, ville: villeUrl, categorieId: categorieUrl, prixMax: prixMaxUrl });
     const [options, setOptions] = useState({ villes: [], categories: [], erreur: '' });
     const [resultats, setResultats] = useState({
         statut: explorer ? 'chargement' : 'initial', pagination: null, erreur: '',
@@ -51,8 +53,8 @@ export default function Hero({ explorer = false, categoriesPage = false }) {
     const [retry, setRetry] = useState(0);
 
     useEffect(() => {
-        setForm({ q, ville: villeUrl, categorieId: categorieUrl });
-    }, [q, villeUrl, categorieUrl]);
+        setForm({ q, ville: villeUrl, categorieId: categorieUrl, prixMax: prixMaxUrl });
+    }, [q, villeUrl, categorieUrl, prixMaxUrl]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -110,6 +112,7 @@ export default function Hero({ explorer = false, categoriesPage = false }) {
         if (filtres.q.trim()) query.set('q', filtres.q.trim());
         if (filtres.ville) query.set('ville', filtres.ville);
         if (filtres.categorieId) query.set('categorie_id', filtres.categorieId);
+        if (filtres.prixMax) query.set('prix_max', filtres.prixMax);
         if (nextPage > 1) query.set('page', String(nextPage));
         const nextSearch = query.size ? `?${query}` : '';
         showResults.current = true;
@@ -212,6 +215,21 @@ export default function Hero({ explorer = false, categoriesPage = false }) {
                             </select>
                         </div>
 
+                        <div className="search-field">
+                            <Wallet aria-hidden="true" />
+                            <select
+                                aria-label="Prix maximum"
+                                value={form.prixMax}
+                                onChange={(event) => setForm({ ...form, prixMax: event.target.value })}
+                            >
+                                <option value="">Tous les prix</option>
+                                <option value="50">≤ 50 MAD / jour</option>
+                                <option value="100">≤ 100 MAD / jour</option>
+                                <option value="150">≤ 150 MAD / jour</option>
+                                <option value="250">≤ 250 MAD / jour</option>
+                            </select>
+                        </div>
+
                         <button type="submit" className="hero-search-button">
                             Rechercher <span aria-hidden="true">→</span>
                         </button>
@@ -266,16 +284,52 @@ export default function Hero({ explorer = false, categoriesPage = false }) {
                                     : `${pagination.total} annonce(s) trouvée(s)`}
                             </p>
 
+                            <ExplorerMap annonces={pagination.data} prixFormatter={prixMAD} />
+
                             <div className="hero-results-grid">
-                                {pagination.data.map((annonce) => (
-                                    <article key={annonce.annonce_id} className="hero-result-card">
-                                        <h3>{annonce.nom}</h3>
-                                        <p>{annonce.ville} · {annonce.categorie}</p>
-                                        <strong>
-                                            {prixMAD.format(annonce.prix_par_jour)} / jour
-                                        </strong>
-                                    </article>
-                                ))}
+                                {pagination.data.map((annonce) => {
+                                    const imageSrc = annonce.image_url || annonce.photo_url || annonce.image;
+                                    return (
+                                        <article key={annonce.annonce_id} className="hero-result-card">
+                                            <div className="hero-result-card__media">
+                                                {imageSrc ? (
+                                                    <img src={imageSrc} alt={annonce.nom} loading="lazy" />
+                                                ) : (
+                                                    <div className="hero-result-card__placeholder" aria-hidden="true">
+                                                        <Wrench size={26} />
+                                                    </div>
+                                                )}
+                                                {annonce.categorie && (
+                                                    <span className="hero-result-card__badge">
+                                                        <Tag size={12} aria-hidden="true" />
+                                                        {annonce.categorie}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="hero-result-card__body">
+                                                <h3>{annonce.nom}</h3>
+                                                <p className="hero-result-card__meta">
+                                                    <MapPin size={14} aria-hidden="true" />
+                                                    <span>{annonce.ville || 'Maroc'}</span>
+                                                </p>
+                                                {annonce.description && (
+                                                    <p className="hero-result-card__desc">{annonce.description}</p>
+                                                )}
+                                                <div className="hero-result-card__footer">
+                                                    <strong>
+                                                        {prixMAD.format(annonce.prix_par_jour)} <span>/ jour</span>
+                                                    </strong>
+                                                    <Link
+                                                        to={`/equipement/${annonce.annonce_id}`}
+                                                        className="hero-result-card__link"
+                                                    >
+                                                        Voir la fiche <ArrowUpRight size={15} aria-hidden="true" />
+                                                    </Link>
+                                                </div>
+                                            </div>
+                                        </article>
+                                    );
+                                })}
                             </div>
 
                             {pagination.last_page > 1 && (
