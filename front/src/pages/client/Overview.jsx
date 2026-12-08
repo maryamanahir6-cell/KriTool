@@ -137,12 +137,7 @@ export default function Overview() {
             <ReturnCalendar rentals={filteredRentals} />
           </section>
 
-<<<<<<< HEAD
           <DashboardAnimation onNewReservation={() => navigate("/explorer")} />
-=======
-          <DashboardAnimation onNewReservation={() => navigate("/")} />
-
->>>>>>> 8da15b1152e34de18e82a5cf6cd212cd5fd3cd47
         </div>
 
         <aside className="overview-side" aria-label="Favoris disponibles">

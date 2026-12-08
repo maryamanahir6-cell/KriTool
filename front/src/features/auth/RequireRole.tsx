@@ -28,12 +28,7 @@ export default function RequireRole({ role, children }: Props) {
     if (!token) return;
 
     const controller = new AbortController();
-<<<<<<< HEAD
-
     async function checkProfile(token: string) {
-=======
-    async function checkProfile() {
->>>>>>> 8da15b1152e34de18e82a5cf6cd212cd5fd3cd47
       try {
         const response = await fetch(`${apiBase}/profile`, {
           signal: controller.signal,
@@ -57,8 +52,6 @@ export default function RequireRole({ role, children }: Props) {
 
         const body = await response.json();
         const profile = body.user ?? body.utilisateur ?? body.data ?? body;
-<<<<<<< HEAD
-
         if (!controller.signal.aborted) {
           if (profile?.role === role) {
             setAuthorized({ token, profile });
@@ -68,9 +61,6 @@ export default function RequireRole({ role, children }: Props) {
             setStatus('forbidden');
           }
         }
-=======
-        if (!controller.signal.aborted) setStatus(profile.role === role ? 'allowed' : 'forbidden');
->>>>>>> 8da15b1152e34de18e82a5cf6cd212cd5fd3cd47
       } catch {
         if (!controller.signal.aborted) setStatus('error');
       }
@@ -90,13 +80,8 @@ export default function RequireRole({ role, children }: Props) {
   if (status === 'forbidden') return <p role="alert">Accès refusé à cet espace.</p>;
   if (status === 'error') return <p role="alert">Profil indisponible. Recharge la page pour réessayer.</p>;
 
-<<<<<<< HEAD
   if (authorized?.token !== token || authorized?.profile.role !== role) {
     return <p role="status">Vérification du compte…</p>;
   }
   return <>{typeof children === 'function' ? children(authorized.profile) : children}</>;
 }
-=======
-  return <>{children}</>;
-}
->>>>>>> 8da15b1152e34de18e82a5cf6cd212cd5fd3cd47

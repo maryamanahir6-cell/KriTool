@@ -1,4 +1,4 @@
-import { MapPin, Package } from "lucide-react";
+import { Package } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {

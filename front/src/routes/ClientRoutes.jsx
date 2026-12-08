@@ -10,11 +10,7 @@ import Notifications from "../pages/client/Notifications";
 export default function ClientRoutes({ location, returnTo, profile }) {
   return (
     <Routes location={location}>
-<<<<<<< HEAD
       <Route path="/dashboard" element={<DashboardLayout returnTo={returnTo} profile={profile} />}>
-=======
-      <Route path="/dashboard" element={<DashboardLayout />}>
->>>>>>> 8da15b1152e34de18e82a5cf6cd212cd5fd3cd47
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<Overview />} />
         <Route path="reservations" element={<RentalsPage section="reservations" />} />

@@ -493,15 +493,12 @@ function FormPage({ kind }) {
 
 export function ReviewsPage() { return <FormPage kind="review" />; }
 export function ClaimsPage() { return <FormPage kind="claim" />; }
-<<<<<<< HEAD
-=======
 export function PaymentPage() {
   return <Page title="Paiements" description="Retrouvez le suivi de vos paiements et de vos cautions.">
     <Panel title="Historique des paiements"><Empty>Aucun paiement à afficher pour le moment.</Empty></Panel>
   </Page>;
 }
 export function PremiumPage() { return <FormPage kind="premium" />; }
->>>>>>> 8da15b1152e34de18e82a5cf6cd212cd5fd3cd47
 export function SettingsPage() { return <FormPage kind="settings" />; }
 export function WorkspaceNotFound() {
   const { base } = useWorkspace();
