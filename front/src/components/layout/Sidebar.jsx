@@ -41,9 +41,14 @@ const NAV_ITEMS = [
   },
   { to: "/dashboard/settings", label: "Paramètres", icon: Settings },
 ];
+<<<<<<< HEAD
 
 const PARTNER_NAV = [
   { to: "/partner/overview", label: "Vue d’ensemble", icon: LayoutGrid, end: true },
+=======
+const PARTNER_NAV_ITEMS = [
+  { to: "/partner/overview", label: "Vue d’ensemble", icon: LayoutGrid },
+>>>>>>> origin/76-feat-notification-partanaire
   { to: "/partner/annonces", label: "Mes annonces", icon: Package },
   { to: "/partner/ajouter-annonce", label: "Ajouter un équipement", icon: Plus },
   { to: "/partner/demandes", label: "Demandes reçues", icon: ClipboardList },
