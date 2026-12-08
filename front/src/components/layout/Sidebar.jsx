@@ -1,18 +1,16 @@
 import { Link, NavLink } from "react-router-dom";
 import {
+  AlertCircle,
+  Bell,
   LayoutGrid,
   Package,
   Plus,
   ClipboardList,
   CalendarDays,
-  ClipboardList,
   CreditCard,
   Handshake,
-  LayoutGrid,
   LogOut,
-  Package,
   Settings,
-  LogOut,
 } from "lucide-react";
 import { useLogout } from "../../hooks/useLogout";
 import "./Sidebar.css";
@@ -30,14 +28,9 @@ const CLIENT_NAV_SECTIONS = [
     ],
   },
   {
-    title: "Paiements et assistance",
+    title: "Paiements",
     items: [
       { to: "/dashboard/payments", label: "Mes paiements", icon: CreditCard },
-      {
-        to: "/dashboard/claims",
-        label: "Réclamations",
-        icon: AlertCircle,
-      },
     ],
   },
   {
@@ -48,6 +41,12 @@ const CLIENT_NAV_SECTIONS = [
         label: "Mes notifications",
         icon: Bell,
       },
+    ],
+  },
+  {
+    title: "Support",
+    items: [
+      { to: "/dashboard/claims", label: "Réclamations", icon: AlertCircle },
     ],
   },
 ];
@@ -67,9 +66,8 @@ const PARTNER_NAV_ITEMS = [
 ];
 
 export function getWorkspaceSection(role, pathname) {
-  const items = role === "partner" ? PARTNER_NAV : NAV_ITEMS;
   return (
-    items.find(
+    (role === "partner" ? PARTNER_NAV_ITEMS : CLIENT_NAV_ITEMS).find(
       (item) => pathname === item.to || pathname.startsWith(item.to + "/"),
     )?.label || "Vue d’ensemble"
   );
@@ -95,10 +93,8 @@ export default function Sidebar({
   logoutBusy = false,
 }) {
   const fallbackLogout = useLogout();
-  const items = role === "partner" ? PARTNER_NAV : NAV_ITEMS;
-  const mobileOpen = isMobileOpen ?? open ?? false;
-  const collapsed = isCollapsed ?? open === undefined;
-  const closeMobile = onCloseMobile ?? onSelect;
+  const mobileOpen = isMobileOpen ?? false;
+  const closeMobile = onCloseMobile ?? (() => {});
   const logout = onLogout ?? fallbackLogout.logout;
   const isLogoutBusy = onLogout ? logoutBusy : fallbackLogout.busy;
   const navItems = role === "partner" ? PARTNER_NAV_ITEMS : CLIENT_NAV_ITEMS;
