@@ -57,3 +57,13 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Envoi des codes de vérification
+
+Les codes 2FA sont envoyés par une tâche de la file Laravel afin que les routes de connexion et d'inscription ne restent pas bloquées pendant la connexion SMTP. La connexion de file `database` et la table `jobs` doivent être disponibles.
+
+En développement, `composer run dev` démarre déjà `queue:listen`. En production, maintenir un worker actif, par exemple :
+
+```sh
+php artisan queue:work database --queue=default --tries=3 --timeout=60
+```

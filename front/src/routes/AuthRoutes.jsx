@@ -14,25 +14,8 @@ export default function AuthRoutes({ location, background, onClose }) {
   const navigate = useNavigate();
   const email = location.state?.email;
 
-  async function handleLoginVerified(token) {
-    const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api")
-      .replace(/\/+$/, "");
-
-    const response = await fetch(`${apiBase}/profile`, {
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error("Profil indisponible. Recommence la connexion.");
-    }
-
-    const body = await response.json();
-    const profile = body.user ?? body.utilisateur ?? body.data ?? body;
-
-    if (profile.role !== "client" && profile.role !== "partenaire") {
+  async function handleLoginVerified(token, profile) {
+    if (profile?.role !== "client" && profile?.role !== "partenaire") {
       throw new Error("Aucun espace configuré pour le rôle de ce compte.");
     }
 
@@ -42,6 +25,10 @@ export default function AuthRoutes({ location, background, onClose }) {
     navigate(publicPages.includes(returnPath?.toLowerCase()) ? background : "/", {
       replace: true,
       preventScrollReset: true,
+      state: {
+        ...(typeof background === "string" ? {} : background.state),
+        verifiedRole: profile.role,
+      },
     });
   }
 
