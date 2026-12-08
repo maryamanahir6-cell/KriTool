@@ -71,9 +71,10 @@ Route::middleware('auth:sanctum')
         //  Afficher la fiche du client
         Route::get('/{id}/client', [DemandeController::class,'afficherFicheClient'
         ]);
-
+     
         //  Afficher l'historique des locations du client
         Route::get('/{id}/client/historique', [DemandeController::class,'historiqueLocationsClient']);
+        Route::get('/historique', [DemandeController::class, 'historiqueDemandes']);
 
     });
 ?>
