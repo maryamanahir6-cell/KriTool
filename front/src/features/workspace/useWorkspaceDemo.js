@@ -18,7 +18,7 @@ const sampleData = {
   reviews: [],
   claims: [],
   profiles: {},
-  promotion: null,
+  demandesPremium: /** @type {Record<number, { semaines: 1 | 2 | 4, prix: number } | undefined>} */ ({}),
 };
 
 function readSnapshot(fallback = sampleData) {
@@ -34,24 +34,34 @@ export function useWorkspaceDemo() {
   const [snapshot, setSnapshot] = useState(() => readSnapshot());
   const current = useRef(snapshot);
 
+  /** @param {(data: typeof sampleData) => typeof sampleData} transform */
   function update(transform) {
     const next = transform(readSnapshot(current.current));
     current.current = next;
+
     try {
       localStorage.setItem(demoKey, JSON.stringify(next));
     } catch {
-      // The current tab remains usable when persistent storage is unavailable.
+      // L’onglet reste utilisable si le stockage local est indisponible.
     }
+
     setSnapshot(next);
   }
 
   function publishDemo(fields) {
     const listing = {
-      id: crypto.randomUUID(), name: fields.nom, category: fields.categorie,
-      city: fields.ville, price: Number(fields.prix), caution: Number(fields.caution),
-      archived: false, image: "drill",
+      id: crypto.randomUUID(),
+      name: fields.nom,
+      category: fields.categorie,
+      city: fields.ville,
+      price: Number(fields.prix),
+      caution: Number(fields.caution),
+      archived: false,
+      image: "drill",
     };
+
     update((data) => ({ ...data, listings: [...data.listings, listing] }));
+
     return { annonce_id: listing.id.slice(0, 6).toUpperCase() };
   }
 

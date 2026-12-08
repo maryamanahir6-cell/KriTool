@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { NavLink } from "react-router-dom";
 import {
-  LayoutGrid, Package, Plus, ClipboardList, Sparkles,
+  LayoutGrid, Package, Plus, ClipboardList,
   CalendarDays,
   MessageSquare,
   PackageCheck,
@@ -53,7 +53,6 @@ const PARTNER_NAV = [
   { to: "/partner/notifications", label: "Notifications", icon: Bell },
   { to: "/partner/reviews", label: "Avis", icon: Star },
   { to: "/partner/claims", label: "Réclamations", icon: AlertCircle },
-  { to: "/partner/premium", label: "Premium", icon: Sparkles },
   { to: "/partner/settings", label: "Paramètres", icon: Settings },
 ];
 

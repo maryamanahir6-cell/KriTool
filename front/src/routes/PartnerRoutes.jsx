@@ -5,7 +5,7 @@ import MesAnnoncesPage from "../pages/partenaire/MesAnnoncesPage";
 import ModifierAnnoncePage from "../pages/partenaire/ModifierAnnoncePage";
 import {
   ClaimsPage, ClientProfilePage, MessagesPage,
-  PartnerOverview, PremiumPage, RentalPage, RentalsPage, ReviewsPage, SettingsPage,
+  PartnerOverview, RentalPage, RentalsPage, ReviewsPage, SettingsPage,
   WorkspaceNotFound,
 } from "../features/workspace/WorkspacePages";
 import Notifications from "../pages/client/Notifications";
@@ -28,7 +28,7 @@ export default function PartnerRoutes({ location, returnTo, profile }) {
         <Route path="notifications" element={<Notifications />} />
         <Route path="reviews" element={<ReviewsPage />} />
         <Route path="claims" element={<ClaimsPage />} />
-        <Route path="premium" element={<PremiumPage />} />
+        <Route path="premium" element={<Navigate to="/partner/annonces" replace />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<WorkspaceNotFound />} />
       </Route>

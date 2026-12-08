@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Package, Plus } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Archive, Package, Plus, Sparkles } from 'lucide-react';
 import { Link, useLocation, useOutletContext } from 'react-router-dom';
 import {
   changerStatutAnnoncePartenaire,
@@ -7,7 +7,11 @@ import {
   type AnnoncePartenaire,
 } from '../../features/annonces/annonces.api';
 
-type PartenaireContext = { base: string };
+import FormulairePremium from '../../features/premium/FormulairePremium';
+import type { useWorkspaceDemo } from '../../features/workspace/useWorkspaceDemo';
+import './MesAnnoncesPage.css';
+
+type PartenaireContext = { base: string; demo: ReturnType<typeof useWorkspaceDemo> };
 type Onglet = 'active' | 'archivee';
 
 const argent = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' });
@@ -20,15 +24,18 @@ function PhotoAnnonce({ url, nom }: { url: string | null; nom: string }) {
 }
 
 export default function MesAnnoncesPage() {
-  const { base } = useOutletContext<PartenaireContext>();
+  const { base, demo } = useOutletContext<PartenaireContext>();
   const location = useLocation();
   const [annonces, setAnnonces] = useState<AnnoncePartenaire[]>([]);
   const [onglet, setOnglet] = useState<Onglet>('active');
+  const [annoncePremium, setAnnoncePremium] = useState<number | null>(null);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState('');
   const [actionErreur, setActionErreur] = useState('');
   const [annonceEnCours, setAnnonceEnCours] = useState<number | null>(null);
   const [confirmation, setConfirmation] = useState<number | null>(null);
+  const dialogueArchivage = useRef<HTMLDialogElement>(null);
+  const ongletActives = useRef<HTMLButtonElement>(null);
   const [rechargement, setRechargement] = useState(0);
   const [message, setMessage] = useState(
     (location.state as { notice?: string } | null)?.notice ?? '',
@@ -60,13 +67,27 @@ export default function MesAnnoncesPage() {
     [annonces, onglet],
   );
 
+  const annonceChoisie = annonces.find(item => item.annonce_id === annoncePremium && item.statut === 'active');
+
+  const annonceAArchiver = annonces.find(item => item.annonce_id === confirmation && item.statut === 'active');
+  const archivageEnCours = annonceAArchiver != null && annonceEnCours === annonceAArchiver.annonce_id;
+
+  useEffect(() => {
+    const dialogue = dialogueArchivage.current;
+    if (annonceAArchiver && dialogue && !dialogue.open) dialogue.showModal();
+  }, [annonceAArchiver]);
+
   async function changerStatut(annonce: AnnoncePartenaire, statut: Onglet) {
     setAnnonceEnCours(annonce.annonce_id);
     setActionErreur('');
     setMessage('');
-    setConfirmation(null);
     try {
       const updated = await changerStatutAnnoncePartenaire(annonce.annonce_id, statut);
+      if (statut === 'archivee') {
+        dialogueArchivage.current?.close();
+        setConfirmation(null);
+        ongletActives.current?.focus();
+      }
       setAnnonces((current) => current.map((item) =>
         item.annonce_id === updated.annonce_id ? updated : item,
       ));
@@ -93,10 +114,10 @@ export default function MesAnnoncesPage() {
       </header>
 
       {message && <p className="ws-feedback" role="status">{message}</p>}
-      {actionErreur && <p className="ws-error" role="alert">{actionErreur}</p>}
+      {actionErreur && !annonceAArchiver && <p className="ws-error" role="alert">{actionErreur}</p>}
 
       <div className="ws-tabs" aria-label="État des annonces">
-        <button type="button" aria-pressed={onglet === 'active'} onClick={() => {
+        <button ref={ongletActives} type="button" aria-pressed={onglet === 'active'} onClick={() => {
           setOnglet('active');
           setConfirmation(null);
         }}>
@@ -134,24 +155,15 @@ export default function MesAnnoncesPage() {
                   {onglet === 'active' ? (
                     <>
                       <Link className="ws-btn" to={`${base}/annonces/${annonce.annonce_id}/modifier`}>Modifier</Link>
-                      <Link className="ws-btn" to={`${base}/premium?listing=${annonce.annonce_id}`}>Premium</Link>
-                      {confirmation === annonce.annonce_id ? (
-                        <>
-                          <button
-                            className="ws-btn"
-                            type="button"
-                            disabled={annonceEnCours === annonce.annonce_id}
-                            onClick={() => void changerStatut(annonce, 'archivee')}
-                          >
-                            {annonceEnCours === annonce.annonce_id ? 'Archivage…' : 'Confirmer l’archivage'}
-                          </button>
-                          <button className="ws-btn" type="button" onClick={() => setConfirmation(null)}>Annuler</button>
-                        </>
-                      ) : (
-                        <button className="ws-btn" type="button" onClick={() => setConfirmation(annonce.annonce_id)}>
-                          Archiver
-                        </button>
-                      )}
+                      <button type="button" className="ws-btn" onClick={() => setAnnoncePremium(annonce.annonce_id)}>
+                        <Sparkles size={16} aria-hidden="true" /> Premium 
+                      </button>
+                      <button className="ws-btn" type="button" disabled={annonceEnCours !== null} onClick={() => {
+                        setActionErreur('');
+                        setConfirmation(annonce.annonce_id);
+                      }}>
+                        Archiver
+                      </button>
                     </>
                   ) : (
                     <button
@@ -176,6 +188,46 @@ export default function MesAnnoncesPage() {
           </div>
         </section>
       )}
+      {annonceAArchiver && (
+        <dialog
+          ref={dialogueArchivage}
+          className="annonce-archive-dialog"
+          aria-labelledby="annonce-archive-title"
+          aria-describedby="annonce-archive-description"
+          onCancel={event => {
+            if (archivageEnCours) event.preventDefault();
+          }}
+          onClose={() => {
+            setConfirmation(null);
+            setActionErreur('');
+          }}
+        >
+          <span className="annonce-archive-icon"><Archive size={23} aria-hidden="true" /></span>
+          <h2 id="annonce-archive-title">Archiver cette annonce ?</h2>
+          <p id="annonce-archive-description">
+            <strong>{annonceAArchiver.nom}</strong> passera dans l’onglet « Archivées », où vous pourrez la réactiver.
+          </p>
+          {actionErreur && <p className="ws-error" role="alert">{actionErreur}</p>}
+          <div className="annonce-archive-actions">
+            <button className="ws-btn" type="button" autoFocus disabled={archivageEnCours}
+              onClick={() => dialogueArchivage.current?.close()}>Annuler</button>
+            <button className="ws-btn ws-btn--primary" type="button" disabled={archivageEnCours}
+              onClick={() => void changerStatut(annonceAArchiver, 'archivee')}>
+              {archivageEnCours ? 'Archivage…' : 'Archiver'}
+            </button>
+          </div>
+        </dialog>
+      )}
+      {annonceChoisie && <FormulairePremium
+        key={annonceChoisie.annonce_id}
+        nomAnnonce={annonceChoisie.nom}
+        demande={demo.snapshot.demandesPremium[annonceChoisie.annonce_id]}
+        onClose={() => setAnnoncePremium(null)}
+        onConfirm={forfait => demo.update(data => ({
+          ...data,
+          demandesPremium: { ...data.demandesPremium, [annonceChoisie.annonce_id]: forfait },
+        }))}
+      />}
     </div>
   );
 }

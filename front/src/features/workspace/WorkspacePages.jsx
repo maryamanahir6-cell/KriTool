@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowRight, ArrowUpRight, CalendarDays, ClipboardList,
-  Heart, Package, Plus, Search, Settings, ShieldCheck, Sparkles, Star,
+  Heart, Package, Plus, Search, Settings, ShieldCheck, Star,
 } from "lucide-react";
 
 import { chargerAnnoncesPartenaire } from "../annonces/annonces.api";
@@ -314,7 +314,6 @@ export function ListingsPage() {
         <ListingCard key={item.id} item={item}>
           {archived ? <WorkspaceButton onClick={() => toggle(item.id)}>Réactiver</WorkspaceButton> : <>
             <WorkspaceButton to={`${base}/annonces/${item.id}/modifier`}>Modifier</WorkspaceButton>
-            <WorkspaceButton to={`${base}/premium?listing=${item.id}`}>Premium</WorkspaceButton>
             {confirm === item.id ? <>
               <WorkspaceButton onClick={() => toggle(item.id)}>Confirmer l’archivage</WorkspaceButton>
               <WorkspaceButton onClick={() => setConfirm("")}>Annuler</WorkspaceButton>
@@ -423,17 +422,14 @@ function FormPage({ kind }) {
   const availableRentals = snapshot.rentals.filter((item) => kind !== "review" || (
     item.status === "Terminée" && !snapshot.reviews.some((review) => review.role === role && review.rental === item.id)
   ));
-  const listings = snapshot.listings.filter((item) => !item.archived);
-  const titles = { review: "Avis", claim: "Réclamations", premium: "Mise en avant Premium", settings: "Paramètres" };
+  const titles = { review: "Avis", claim: "Réclamations", settings: "Paramètres" };
   const descriptions = {
     review: "Partagez votre expérience après une location terminée.",
     claim: "Présentez le problème et associez-le au dossier concerné.",
-    premium: "Choisissez une annonce et une durée de mise en avant.",
     settings: "Gérez vos préférences et les informations de votre profil.",
   };
   const formId = `ws-form-${kind}`;
-  const hasChoices = kind === "premium" ? listings.length > 0 :
-    kind === "review" || kind === "claim" ? availableRentals.length > 0 : true;
+  const hasChoices = kind === "settings" || availableRentals.length > 0;
 
   function submit(event) {
     event.preventDefault();
@@ -452,10 +448,6 @@ function FormPage({ kind }) {
       update((data) => ({ ...data, profiles: { ...data.profiles, [role]: { ...values, alerts: values.alerts === "on" } } }));
       setFeedback("Préférences enregistrées dans ce navigateur.");
     }
-    if (kind === "premium") {
-      update((data) => ({ ...data, promotion: { ...values, status: "En attente" } }));
-      setFeedback("Demande Premium enregistrée dans la maquette.");
-    }
     if (kind !== "settings") form.reset();
   }
 
@@ -467,10 +459,7 @@ function FormPage({ kind }) {
     {kind === "claim" && snapshot.claims.filter((item) => item.role === role).length > 0 && <Panel title="Mes réclamations">
       <ul className="ws-recap">{snapshot.claims.filter((item) => item.role === role).map((item) => <li key={item.id}>{item.subject} · Réservation #{item.rental} · En attente {item.attachmentName && `· ${item.attachmentName}`}</li>)}</ul>
     </Panel>}
-    {kind === "premium" && snapshot.promotion && <Panel title="Dernière demande">
-      <p>{snapshot.listings.find((item) => item.id === snapshot.promotion.listing)?.name} · {snapshot.promotion.duration} · <Status>{snapshot.promotion.status}</Status></p>
-    </Panel>}
-    <Panel title={kind === "settings" ? "Profil et alertes" : kind === "review" ? "Donner un avis" : kind === "claim" ? "Nouvelle réclamation" : "Nouvelle demande"}>
+    <Panel title={kind === "settings" ? "Profil et alertes" : kind === "review" ? "Donner un avis" : "Nouvelle réclamation"}>
       {hasChoices ? <form id={formId} className="ws-form" onSubmit={submit}>
         {(kind === "review" || kind === "claim") && <label>Réservation<select name="rental" defaultValue={availableRentals.some((item) => item.id === requested.get("rental")) ? requested.get("rental") : availableRentals[0]?.id}>
           {availableRentals.map((item) => <option value={item.id} key={item.id}>#{item.id} · {snapshot.listings.find((listing) => listing.id === item.listing)?.name}</option>)}
@@ -496,14 +485,7 @@ function FormPage({ kind }) {
           </div>
           <label className="ws-check"><input type="checkbox" name="alerts" defaultChecked={settings.alerts} /> Recevoir les alertes du catalogue</label>
         </>}
-        {kind === "premium" && <>
-          <label>Annonce<select name="listing" defaultValue={listings.some((item) => item.id === requested.get("listing")) ? requested.get("listing") : listings[0]?.id}>
-            {listings.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
-          </select></label>
-          <label>Durée<select name="duration"><option>1 semaine</option><option>15 jours</option><option>1 mois</option></select></label>
-          <p className="ws-muted">Un administrateur doit valider la demande avant la mise en avant.</p>
-        </>}
-        <div className="ws-actions"><WorkspaceButton primary type="submit">{kind === "settings" ? <Settings size={16} /> : kind === "premium" ? <Sparkles size={16} /> : null}{kind === "settings" ? "Enregistrer les paramètres" : kind === "review" ? "Envoyer mon avis" : "Envoyer la demande"}</WorkspaceButton></div>
+        <div className="ws-actions"><WorkspaceButton primary type="submit">{kind === "settings" ? <Settings size={16} /> : null}{kind === "settings" ? "Enregistrer les paramètres" : kind === "review" ? "Envoyer mon avis" : "Envoyer la demande"}</WorkspaceButton></div>
       </form> : <Empty>{kind === "review" ? "Aucune location terminée à évaluer." : "Aucun élément éligible pour le moment."}</Empty>}
     </Panel>
   </Page>;
@@ -511,7 +493,6 @@ function FormPage({ kind }) {
 
 export function ReviewsPage() { return <FormPage kind="review" />; }
 export function ClaimsPage() { return <FormPage kind="claim" />; }
-export function PremiumPage() { return <FormPage kind="premium" />; }
 export function SettingsPage() { return <FormPage kind="settings" />; }
 export function WorkspaceNotFound() {
   const { base } = useWorkspace();
