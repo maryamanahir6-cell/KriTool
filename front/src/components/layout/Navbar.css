@@ -6,14 +6,18 @@
   --jir-blue: #205b91;
   --jir-orange: #e96c32;
   --jir-hover: #f2f6f9;
-  --jir-bar-height: 94px;
+  --jir-bar-height: 62px;
 
   position: sticky;
   top: 0;
   z-index: 50;
-  border-bottom: 1px solid var(--jir-border);
-  background: var(--jir-white);
-  color: var(--jir-ink);
+  background:
+    radial-gradient(ellipse at 17% 33%, #a75733 0%, transparent 47%),
+    radial-gradient(ellipse at 73% 88%, #45303c 0%, transparent 51%),
+    linear-gradient(120deg, #512c38 0%, #252233 43%, #102433 100%);
+  background-size: 100% 560px;
+  background-position: 0 0;
+  color: #fff;
   font-family: var(--sans);
   text-align: left;
 }
@@ -45,7 +49,7 @@
   display: flex;
   align-items: center;
   flex: 0 0 auto;
-  gap: 12px;
+  gap: 6px;
   color: #102b40;
   text-decoration: none;
 }
@@ -53,14 +57,14 @@
 .jir-nav__brand {
   flex-shrink: 0;
   gap: 12px;
-  color: var(--jir-ink);
+  color: #fff;
 }
 
 .jir-nav__brand-icon {
   display: grid;
   place-items: center;
-  width: 50px;
-  height: 50px;
+  width: 38px;
+  height: 38px;
   border-radius: 15px 15px 15px 5px;
   background: var(--jir-orange);
   color: #fff;
@@ -69,21 +73,21 @@
 
 .logo__mark {
   display: block;
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
   filter: brightness(0) invert(1);
 }
 .jir-nav__brand-text strong {
   display: block;
-  font-size: 30px;
+  font-size: 22px;
   line-height: 1;
 }
 
 .jir-nav__brand-text small {
   display: block;
   margin-top: 5px;
-  color: var(--jir-muted);
+  color: rgba(255, 255, 255, 0.72);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -91,13 +95,14 @@
 }
 
 .jir-nav__desktop {
+  position: relative;
   display: flex;
   align-self: stretch;
   gap: clamp(12px, 1.6vw, 30px);
 }
 
 .jir-nav__link {
-  color: var(--jir-muted);
+  color: rgba(255, 255, 255, 0.82);
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
@@ -105,7 +110,7 @@
 
 .jir-nav__link[aria-current="page"],
 .jir-nav__link:hover {
-  color: var(--jir-blue);
+  color: #fff;
 }
 
 .jir-nav__desktop .jir-nav__link {
@@ -114,12 +119,18 @@
   align-items: center;
 }
 
-.jir-nav__desktop .jir-nav__link[aria-current="page"]::after {
+.jir-nav__indicator {
   position: absolute;
-  inset: auto 0 17px;
-  height: 3px;
+  left: 0;
+  bottom: 14px;
+  height: 2.5px;
+  border-radius: 999px;
   background: var(--jir-orange);
-  content: "";
+  pointer-events: none;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
 }
 
 .jir-nav__actions {
@@ -128,11 +139,13 @@
 
 .jir-nav__icon,
 .jir-nav__language {
-  height: 48px;
-  border: 1px solid var(--jir-border);
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 999px;
-  background: var(--jir-white);
-  color: var(--jir-ink);
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  font-size: 12px;
 }
 
 .jir-nav__icon {
@@ -140,7 +153,7 @@
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
-  width: 48px;
+  width: 28px;
   padding: 0;
   cursor: pointer;
   transition:
@@ -151,7 +164,12 @@
 
 .jir-nav__icon:not(:disabled):hover,
 .jir-nav__login:hover {
-  background: var(--jir-hover);
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.jir-nav__language select option {
+  color: #102c43;
+  background: #fff;
 }
 
 .jir-nav__icon:disabled {
@@ -180,8 +198,8 @@
 .jir-nav__language {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding-inline: 12px;
+  gap: 4px;
+  padding-inline: 8px;
 }
 
 .jir-nav__language select {
@@ -200,28 +218,39 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 52px;
-  padding-inline: 22px;
+  min-height: 28px;
+  padding-inline: 10px;
   border: 1px solid transparent;
-  border-radius: 11px;
-  font-size: 16px;
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .jir-nav__login {
-  border-color: var(--jir-border);
-  background: var(--jir-white);
-  color: var(--jir-ink);
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.jir-nav__login:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.jir-nav__language,
+.jir-nav__language select,
+.jir-nav__icon,
+.jir-nav__toggle {
+  color: #fff;
 }
 
 .jir-nav__signup {
-  background: var(--jir-blue);
+  background: var(--jir-orange);
   color: #fff;
 }
 
 .jir-nav__signup:hover {
-  background: #174975;
+  background: #d35b23;
 }
 
 .jir-nav__toggle,
@@ -243,7 +272,7 @@
 
   .jir-nav__icon,
   .jir-nav__language {
-    height: 40px;
+    height: 36px;
   }
 
   .jir-nav__icon {
@@ -256,7 +285,7 @@
 
   .jir-nav__login,
   .jir-nav__signup {
-    min-height: 46px;
+    min-height: 36px;
     padding-inline: 14px;
     font-size: 14px;
   }
@@ -303,7 +332,8 @@
     padding: 5px 16px;
     border: 1px solid var(--jir-border);
     border-radius: 12px;
-    background: var(--jir-white);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(12px);
   }
 
   .jir-nav__panel .jir-nav__link {
@@ -429,7 +459,7 @@
   margin: 0;
   padding: 4px 18px 8px;
   color: #982d19;
-  font-size: .87rem;
+  font-size: 0.87rem;
 }
 
 @media (max-width: 1260px) {
@@ -450,15 +480,21 @@
     padding-block: 8px;
   }
 
-  .jir-nav--session .jir-nav__actions { display: contents; }
-  .jir-nav--session .jir-nav__tools { display: none; }
+  .jir-nav--session .jir-nav__actions {
+    display: contents;
+  }
+  .jir-nav--session .jir-nav__tools {
+    display: none;
+  }
 
   .jir-nav--session .jir-nav__auth {
     grid-column: 1 / -1;
     grid-row: 2;
   }
 
-  .jir-nav--session .jir-nav__auth > :is(a, button) { flex: 1; }
+  .jir-nav--session .jir-nav__auth > :is(a, button) {
+    flex: 1;
+  }
 
   .jir-nav--session .jir-nav__toggle {
     grid-column: 2;
@@ -466,159 +502,4 @@
   }
 }
 
-/* Barre flottante commune à toutes les pages. */
-.jir-nav--glass {
-  --jir-bar-height: clamp(62px, 4.3vw, 78px);
-  --jir-border: rgb(255 255 255 / 34%);
-  --jir-ink: #fff;
-  --jir-muted: #fff;
-  --jir-blue: #fff;
-  --jir-orange: #ff7a19;
-  --jir-hover: rgb(255 255 255 / 16%);
-
-  position: fixed;
-  inset: clamp(10px, .9vw, 17px) clamp(14px, 2.2vw, 40px) auto;
-  border: 1px solid var(--jir-border);
-  border-radius: clamp(17px, 1.65vw, 30px);
-  background: linear-gradient(115deg, rgb(63 62 66 / 74%), rgb(88 59 41 / 58%));
-  box-shadow: inset 0 1px 2px rgb(255 255 255 / 21%), 0 12px 35px rgb(0 0 0 / 18%);
-  backdrop-filter: blur(17px) saturate(125%);
-  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
-}
-
-.jir-nav--glass .jir-nav__bar {
-  max-width: none;
-  gap: clamp(16px, 2.2vw, 40px);
-  padding-inline: clamp(14px, 2vw, 36px);
-}
-
-.jir-nav--glass .jir-nav__brand {
-  gap: clamp(9px, 1vw, 18px);
-}
-
-.jir-nav--glass .jir-nav__brand-text strong {
-  font-size: clamp(22px, 1.75vw, 33px);
-  letter-spacing: -.035em;
-}
-
-.jir-nav--glass .jir-nav__brand-text strong span { color: #ff812b; }
-
-.jir-nav--glass .jir-nav__brand-text small {
-  color: #e5ded8;
-  font-size: clamp(9px, .75vw, 14px);
-  font-weight: 500;
-  letter-spacing: .02em;
-}
-
-.jir-nav--glass .jir-nav__brand-icon {
-  width: clamp(38px, 2.8vw, 53px);
-  height: clamp(38px, 2.8vw, 53px);
-  border-radius: 17px;
-  transform: none;
-  background: linear-gradient(155deg, #ff922e, #ed5300);
-  box-shadow: inset 0 1px 5px rgb(255 233 198 / 28%), 0 6px 15px rgb(241 100 10 / 24%);
-}
-
-.jir-nav--glass .logo__mark { width: 70%; height: 70%; }
-
-.jir-nav--glass .jir-nav__desktop { gap: clamp(17px, 1.95vw, 36px); }
-
-.jir-nav--glass .jir-nav__link {
-  font-size: clamp(14px, .94vw, 17px);
-  font-weight: 650;
-}
-
-.jir-nav--glass .jir-nav__desktop .jir-nav__link[aria-current="page"]::after {
-  inset-block-end: clamp(9px, .9vw, 16px);
-  height: 2px;
-  border-radius: 99px;
-  background: #ffeddd;
-  box-shadow: 0 0 5px 2px #ff7e27, 0 0 15px 3px #ff7e27aa;
-}
-
-.jir-nav--glass :is(.jir-nav__icon, .jir-nav__language, .jir-nav__login) {
-  background: rgb(255 255 255 / 7%);
-  color: #fff;
-  border-color: var(--jir-border);
-}
-
-.jir-nav--glass .jir-nav__language option { color: #20242a; background: #fff; }
-
-.jir-nav--glass :is(.jir-nav__icon, .jir-nav__language, .jir-nav__login, .jir-nav__signup) {
-  height: clamp(40px, 3.05vw, 56px);
-  min-height: 0;
-  border-radius: clamp(14px, 1.4vw, 25px);
-}
-
-.jir-nav--glass .jir-nav__icon {
-  width: clamp(40px, 3.05vw, 56px);
-  border-radius: 50%;
-}
-
-.jir-nav--glass :is(.jir-nav__login, .jir-nav__signup) {
-  gap: 7px;
-  height: clamp(35px, 2.55vw, 46px);
-  padding-inline: clamp(12px, 1.2vw, 23px);
-}
-
-.jir-nav--glass .jir-nav__signup {
-  background: linear-gradient(170deg, #ff912b, #e65100);
-  box-shadow: inset 0 1px 5px rgb(255 236 203 / 26%), 0 6px 20px rgb(222 84 4 / 35%);
-}
-
-.jir-nav--glass .jir-nav__signup:hover { background: #cf4700; }
-.jir-nav--glass .jir-nav__session-error { color: #fff; }
-
-@media (max-width: 1260px) {
-  .jir-nav--glass .jir-nav__panel { background: #253039; }
-}
-
-@media (max-width: 540px) {
-  .jir-nav--glass .jir-nav__bar { gap: 9px; padding-inline: 10px; }
-  .jir-nav--glass .jir-nav__brand { gap: 6px; }
-  .jir-nav--glass .jir-nav__brand-icon { width: 34px; height: 34px; border-radius: 11px; }
-  .jir-nav--glass .jir-nav__brand-text strong { font-size: 23px; }
-  .jir-nav--glass .jir-nav__brand-text small { font-size: 8px; }
-  .jir-nav--glass .jir-nav__signup > svg { display: none; }
-  .jir-nav--glass :is(.jir-nav__login, .jir-nav__signup) { padding-inline: 8px; }
-  .jir-nav--glass .jir-nav__icon { width: 36px; height: 36px; }
-}
-
-@media (max-width: 420px) {
-  .jir-nav--glass { --jir-bar-height: 91px; }
-
-  .jir-nav--glass .jir-nav__bar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding-block: 8px;
-  }
-
-  .jir-nav--glass .jir-nav__actions { display: contents; }
-  .jir-nav--glass .jir-nav__tools { display: none; }
-  .jir-nav--glass .jir-nav__auth { grid-area: 2 / 1 / 2 / -1; }
-  .jir-nav--glass .jir-nav__auth > :is(a, button) { flex: 1; }
-  .jir-nav--glass .jir-nav__toggle { grid-area: 1 / 2; }
-}
-
-/* Aligne les panneaux existants sous la barre flottante. */
-body:has(.jir-nav--glass) .jir-auth {
-  inset-block-start: max(var(--auth-top), calc(clamp(10px, .9vw, 17px) + clamp(62px, 4.3vw, 78px) + 10px));
-}
-
-@media (max-width: 420px) {
-  body:has(.jir-nav--glass) .jir-auth { inset-block-start: 111px; }
-}
-
-
-/* Réserve l’espace du bandeau lorsque la page n’est pas un hero d’accueil. */
-.jir-nav--interior + #kt-main {
-  padding-top: calc(clamp(10px, .9vw, 17px) + clamp(62px, 4.3vw, 78px) + 18px);
-}
-
-.jir-nav--interior {
-  background: linear-gradient(115deg, rgb(34 47 60 / 96%), rgb(89 52 31 / 93%));
-}
-
-@media (max-width: 420px) {
-  .jir-nav--interior + #kt-main { padding-top: 119px; }
-}
+/* Navbar unifiée sur toutes les pages (sticky avec fond dégradé Hero). */

@@ -18,19 +18,22 @@ export default function WorkspacePanel({ label, onClose, children }) {
 
   return (
     <div className="jir-auth jir-workspace">
+      <button
+        ref={closeButton}
+        type="button"
+        className="jir-workspace__close"
+        onClick={onClose}
+        aria-label="Fermer mon espace"
+      >
+        <X size={20} aria-hidden="true" />
+      </button>
       <section
         id="workspace-panel"
         className="jir-auth__panel jir-workspace__panel"
         role="dialog"
-        aria-labelledby="workspace-panel-title"
+        aria-label={label}
         onKeyDown={handleKeyDown}
       >
-        <header className="jir-workspace__header">
-          <span id="workspace-panel-title">{label}</span>
-          <button ref={closeButton} type="button" className="jir-auth__close" onClick={onClose} aria-label="Fermer mon espace">
-            <X size={20} aria-hidden="true" />
-          </button>
-        </header>
         <div className="jir-workspace__body">{children}</div>
       </section>
     </div>

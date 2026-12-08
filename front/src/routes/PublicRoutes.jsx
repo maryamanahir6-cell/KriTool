@@ -2,7 +2,9 @@ import { Link, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "../components/layout/Layout";
 import Home from "../pages/Home";
 import Hero from "../components/Hero";
+import ExplorerPage from "../pages/public/ExplorerPage";
 import EquipmentCategories from "../components/EquipmentCategories";
+import FicheObjetPage from "../pages/public/FicheObjetPage";
 
 const helpSteps = [
   ["Trouvez un outil", "Comparez les annonces par ville et catégorie sur Explorer."],
@@ -41,11 +43,12 @@ export default function PublicRoutes({ location, authOpen, workspaceOpen, onClos
     <Routes location={location}>
       <Route element={<Layout authOpen={authOpen} workspaceOpen={workspaceOpen} onCloseWorkspace={onCloseWorkspace} />}>
         <Route index element={<Home />} />
-        <Route path="/explorer" element={<Hero key="explorer" explorer />} />
+        <Route path="/explorer" element={<ExplorerPage />} />
         <Route path="/categories" element={<EquipmentCategories standalone />} />
         <Route path="/commentCaMarche" element={<HowItWorks />} />
         <Route path="/devenirPartenaire" element={<BecomePartner />} />
         <Route path="/devenirPartenir" element={<Navigate to="/devenirPartenaire" replace />} />
+        <Route path="/equipement/:id" element={<FicheObjetPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

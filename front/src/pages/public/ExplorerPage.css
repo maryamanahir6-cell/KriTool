@@ -5,10 +5,15 @@
 
 .kt-explorer-hero {
   background:
-    radial-gradient(ellipse at 14% 25%, rgb(167 87 51 / 75%) 0%, transparent 50%),
-    linear-gradient(120deg, #3c232f 0%, #1c2432 45%, #102433 100%);
+    radial-gradient(ellipse at 17% 33%, #a75733 0%, transparent 47%),
+    radial-gradient(ellipse at 73% 88%, #45303c 0%, transparent 51%),
+    linear-gradient(120deg, #512c38 0%, #252233 43%, #102433 100%);
+  background-size: 100% 560px;
+  background-position: 0 -62px;
+  background-repeat: no-repeat;
+  background-color: #102433;
   color: #fff;
-  padding: clamp(28px, 4vw, 50px) 0 clamp(30px, 4vw, 48px);
+  padding: 10px 0 0;
 }
 
 .kt-explorer-hero__inner,
@@ -26,70 +31,75 @@
 }
 
 .kt-explorer-hero__copy h1 {
-  margin: 0 0 10px;
+  margin: 0 0 6px;
   color: #fff;
-  font-size: clamp(2rem, 3.8vw, 3.25rem);
+  font-size: clamp(1.45rem, 2.2vw, 2rem);
   font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1.08;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
 }
 
 .kt-explorer-hero__copy p {
-  margin: 0 0 22px;
+  margin: 0 0 14px;
   max-width: 700px;
   color: #e4ecf1;
-  font-size: clamp(14.5px, 1.15vw, 17px);
+  font-size: clamp(14px, 1.1vw, 16px);
 }
 
 .kt-explorer-filters {
-  padding: 16px;
-  border: 1px solid rgb(255 255 255 / 22%);
-  border-radius: 18px;
-  background: rgb(255 255 255 / 96%);
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 8px;
+  border: 1px solid rgb(255 255 255 / 77%);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(106deg, rgb(244 244 247 / 88%), rgb(250 240 234 / 94%) 90%, rgb(251 173 115 / 96%));
   color: #142836;
-  box-shadow: 0 18px 42px rgb(9 18 28 / 24%);
+  box-shadow: inset 0 1px 4px rgb(255 255 255 / 65%), 0 12px 34px rgb(11 13 17 / 23%);
+  backdrop-filter: blur(15px);
 }
 
 .kt-explorer-filters__grid {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 1.15fr 0.95fr 1fr auto;
-  gap: 10px;
-  align-items: end;
+  grid-template-columns: 1.45fr 1fr 1.1fr 0.95fr auto;
+  gap: 0;
+  align-items: center;
 }
 
 .kt-filter-field {
   display: grid;
-  gap: 6px;
+  gap: 0;
   min-width: 0;
 }
 
 .kt-filter-field > span {
-  font-size: 11.5px;
-  font-weight: 750;
-  color: #536573;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  display: none;
 }
 
 .kt-filter-input {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   height: 46px;
-  padding-inline: 12px;
-  border: 1px solid #d5dfe5;
-  border-radius: 11px;
-  background: #f9fbfc;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  padding-inline: 14px;
+  border: 0;
+  border-right: 1px solid rgb(255 255 255 / 78%);
+  border-radius: 0;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.kt-filter-field:nth-of-type(4) .kt-filter-input {
+  border-right: 0;
 }
 
 .kt-filter-input:focus-within {
-  border-color: #e96c32;
-  background: #fff;
+  background: rgb(255 255 255 / 45%);
 }
 
 .kt-filter-input svg {
-  color: #e96c32;
+  color: #f46c0b;
   flex-shrink: 0;
 }
 
@@ -116,9 +126,9 @@
   justify-content: center;
   gap: 8px;
   height: 46px;
-  padding-inline: 20px;
+  padding-inline: 22px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 18px;
   background: linear-gradient(175deg, #ff922e, #e85000);
   color: #fff;
   font-family: inherit;
@@ -126,7 +136,7 @@
   font-weight: 750;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 6px 18px rgb(232 80 0 / 26%);
+  box-shadow: inset 0 2px 7px rgb(255 220 172 / 33%), 0 7px 22px rgb(255 105 8 / 29%);
   transition: transform 0.15s ease, filter 0.15s ease;
 }
 
@@ -140,9 +150,9 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 16px;
-  margin-top: 12px;
-  padding-top: 12px;
+  gap: 8px 14px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid #e7edf1;
 }
 
@@ -304,8 +314,15 @@
 .kt-explorer-cards-grid,
 .kt-explorer-skeletons {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1280px) {
+  .kt-explorer-cards-grid,
+  .kt-explorer-skeletons {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 .kt-skeleton-card {
@@ -397,4 +414,93 @@
   .kt-explorer-skeletons {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.kt-explorer--map-expanded {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 72px);
+}
+
+.kt-explorer--map-expanded .kt-explorer-hero {
+  padding: 8px 10px 6px;
+}
+
+.kt-explorer--map-expanded .kt-explorer-hero__inner {
+  width: min(1440px, calc(100% - 24px));
+}
+
+.kt-explorer--map-expanded .kt-explorer-filters {
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+
+.kt-explorer--map-expanded .kt-explorer-filters__grid {
+  grid-template-columns: 1.45fr 1fr 1.1fr 0.95fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.kt-explorer--map-expanded .kt-filter-field > span {
+  display: none;
+}
+
+.kt-explorer--map-expanded .kt-explorer-filters__extras {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.kt-explorer--map-expanded .kt-filter-input {
+  height: 32px;
+  padding-inline: 8px;
+  border-radius: 7px;
+  font-size: 12.5px;
+}
+
+.kt-explorer--map-expanded .kt-explorer-btn-primary {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 12.5px;
+}
+
+.kt-explorer--map-expanded .kt-explorer-hero__copy,
+.kt-explorer--map-expanded .kt-explorer-results__header,
+.kt-explorer--map-expanded .kt-explorer-map-hint,
+.kt-explorer--map-expanded .kt-explorer-cards-block,
+.kt-explorer--map-expanded .kt-explorer-pagination {
+  display: none;
+}
+
+.kt-explorer--map-expanded .kt-explorer-results {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.kt-explorer--map-expanded .kt-explorer-map-block {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  max-width: none;
+  margin: 0;
+}
+
+body:has(.kt-explorer--map-expanded) footer {
+  display: none;
+}
+
+.kt-explorer-results {
+  padding-top: 0;
+}
+
+.kt-explorer-map-block {
+  width: 100%;
+  max-width: 1200px;
+  margin-top: 0;
+  margin-inline: auto;
 }

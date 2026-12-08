@@ -4,11 +4,16 @@ import AjouterAnnonce from "../components/partner/AjouterAnnonce";
 import MesAnnoncesPage from "../pages/partenaire/MesAnnoncesPage";
 import ModifierAnnoncePage from "../pages/partenaire/ModifierAnnoncePage";
 import {
-  ClaimsPage, ClientProfilePage, MessagesPage,
-  PartnerOverview, RentalPage, RentalsPage, ReviewsPage, SettingsPage,
+  ClaimsPage, ClientProfilePage,
+  PartnerOverview, RentalPage, RentalsPage, SettingsPage,
   WorkspaceNotFound,
 } from "../features/workspace/WorkspacePages";
-import Notifications from "../pages/client/Notifications";
+import DemandesRecuesPage from "../pages/partenaire/DemandesRecuesPage";
+import DetailDemandePage from "../pages/partenaire/DetailDemandePage";
+import HistoriquePartenairePage from "../pages/partenaire/HistoriquePartenairePage";
+import FicheClientPage from "../pages/partenaire/FicheClientPage";
+import { workspacePreview } from "../features/workspace/demoConfig";
+import NotificationsPartenairePage from "../pages/partenaire/NotificationsPartenairePage";
 
 export default function PartnerRoutes({ location, returnTo, profile }) {
   return (
@@ -19,14 +24,12 @@ export default function PartnerRoutes({ location, returnTo, profile }) {
         <Route path="ajouter-annonce" element={<AjouterAnnonce />} />
         <Route path="annonces" element={<MesAnnoncesPage />} />
         <Route path="annonces/:listingId/modifier" element={<ModifierAnnoncePage />} />
-        <Route path="demandes" element={<RentalsPage section="requests" />} />
-        <Route path="demandes/:rentalId" element={<RentalPage />} />
-        <Route path="demandes/:rentalId/client" element={<ClientProfilePage />} />
-        <Route path="active-rentals" element={<RentalsPage section="active" />} />
-        <Route path="history" element={<RentalsPage section="history" />} />
-        <Route path="messages" element={<MessagesPage />} />
-        <Route path="notifications" element={<Notifications />} />
-        <Route path="reviews" element={<ReviewsPage />} />
+        <Route path="demandes" element={workspacePreview ? <RentalsPage section="requests" /> : <DemandesRecuesPage />} />
+        <Route path="demandes/:rentalId" element={workspacePreview ? <RentalPage /> : <DetailDemandePage />} />
+        <Route path="demandes/:rentalId/client" element={workspacePreview ? <ClientProfilePage /> : <FicheClientPage />} />
+        <Route path="active-rentals" element={<Navigate to="/partner/demandes?statut=en_cours" replace />} />
+        <Route path="history" element={workspacePreview ? <RentalsPage section="history" /> : <HistoriquePartenairePage />} />
+        <Route path="notifications" element={<NotificationsPartenairePage />} />
         <Route path="claims" element={<ClaimsPage />} />
         <Route path="premium" element={<Navigate to="/partner/annonces" replace />} />
         <Route path="settings" element={<SettingsPage />} />

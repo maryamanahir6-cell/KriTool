@@ -6,24 +6,40 @@ export type AnnonceRecherche = {
   nom: string;
   description?: string | null;
   photo: string | null;
-  marque: string | null;
-  modele: string | null;
-  etat: string;
-  quantite?: number;
-  caution: number;
-  valeur?: number | null;
+  marque?: string | null;
+  modele?: string | null;
+  etat?: string | null;
+  quantite?: number | string | null;
+  caution: number | string;
+  valeur?: number | string | null;
   categorie_id: number;
   categorie: string;
-  prix_par_jour: number;
+  prix_par_jour: number | string;
   ville: string;
-  latitude: number | null;
-  longitude: number | null;
+  latitude: number | string | null;
+  longitude: number | string | null;
   date_dispo_debut: string;
   date_dispo_fin: string;
-  livraison_possible: boolean | number;
-  frais_livraison: number;
+  livraison_possible: boolean | number | string;
+  frais_livraison: number | string;
   partenaire_id: number;
-  partenaire: string;
-  premium: boolean | number;
-  note_moyenne: number | null;
+  partenaire: string | null;
+  premium: boolean | number | string;
+  note_moyenne: number | string | null;
 };
+
+export interface RechercheFiltres {
+  q: string;
+  ville: string;
+  categorieId: string;
+  prixMax: string;
+  tri: TriAnnonce;
+  page: number;
+}
+
+export interface PaginationRecherche {
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+}
