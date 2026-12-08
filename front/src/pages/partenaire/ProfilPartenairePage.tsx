@@ -4,27 +4,35 @@ import { dateDemande, EnteteDemandes, erreurDemande } from '../../features/reser
 import { workspacePreview } from '../../features/workspace/demoConfig';
 
 type AvisPublie = {
-  id: number;
   client_surnom: string;
   note: number;
   commentaire?: string | null;
-  date_publication: string;
+  date_publication: string | null;
 };
 
 type Profil = {
-  surnom: string;
-  prenom: string;
-  nom: string;
+  surnom: string | null;
+  prenom: string | null;
+  nom: string | null;
   email: string;
   telephone?: string | null;
   ville?: string | null;
-  adresse_retrait?: string | null;
+  adresse?: string | null;
   photo_url?: string | null;
   statut_compte?: string | null;
   date_inscription?: string | null;
   note_moyenne: number | null;
   nombre_avis: number;
   avis_publies: AvisPublie[];
+};
+
+type ReponseProfilPartenaire = {
+  profil: Omit<Profil, 'note_moyenne' | 'nombre_avis' | 'avis_publies' | 'photo_url'>;
+  evaluation: {
+    note_moyenne: number;
+    nombre_avis: number;
+    avis: AvisPublie[];
+  };
 };
 
 const api = '/partenaire/profil';
@@ -40,8 +48,8 @@ const profilDemo: Profil = {
   note_moyenne: 4.5,
   nombre_avis: 2,
   avis_publies: [
-    { id: 1, client_surnom: 'Salma E.', note: 5, commentaire: 'Matériel en très bon état.', date_publication: '2026-12-07' },
-    { id: 2, client_surnom: 'Yassine K.', note: 4, commentaire: 'Retrait simple et rapide.', date_publication: '2026-12-05' },
+    { client_surnom: 'Salma E.', note: 5, commentaire: 'Matériel en très bon état.', date_publication: '2026-12-07' },
+    { client_surnom: 'Yassine K.', note: 4, commentaire: 'Retrait simple et rapide.', date_publication: '2026-12-05' },
   ],
 };
 
@@ -78,7 +86,7 @@ function InformationsProfil({ profil }: { profil: Profil }) {
             <Information label="Adresse e-mail" valeur={profil.email} />
             <Information label="Téléphone" valeur={profil.telephone} />
             <Information label="Ville" valeur={profil.ville} />
-            {profil.adresse_retrait && <Information label="Adresse de retrait" valeur={profil.adresse_retrait} />}
+            {profil.adresse && <Information label="Adresse" valeur={profil.adresse} />}
           </dl>
         </section>
       </div>
@@ -100,10 +108,10 @@ function InformationsProfil({ profil }: { profil: Profil }) {
         </header>
         {profil.avis_publies.length > 0 ? (
           <ul className="demandes-avis">
-            {profil.avis_publies.map(avis => (
-              <li key={avis.id}>
+            {profil.avis_publies.map((avis, index) => (
+              <li key={index}>
                 <strong>{avis.client_surnom} · {formatNote.format(avis.note)} / 5</strong>
-                <p className="ws-muted">{dateDemande(avis.date_publication)}</p>
+                {avis.date_publication && <p className="ws-muted">{dateDemande(avis.date_publication)}</p>}
                 {avis.commentaire && <p>{avis.commentaire}</p>}
               </li>
             ))}
@@ -166,14 +174,21 @@ export default function ProfilPartenairePage() {
       throw new Error('L’autorisation de consultation est indisponible. Demandez un nouveau code.');
     }
 
-    const reponse = await requetePartenaire<{ data: Profil }>(api, {
-      headers: { 'X-Profil-Partenaire-Token': verification.profil_token },
+    const reponse = await requetePartenaire<ReponseProfilPartenaire>(api, {
+      headers: { 'X-Profil-Token': verification.profil_token },
     });
-    if (!reponse?.data || !Array.isArray(reponse.data.avis_publies)) {
+    if (!reponse?.profil || !reponse?.evaluation || !Array.isArray(reponse.evaluation.avis)) {
       throw new Error('La réponse du profil est incomplète.');
     }
     setCode('');
-    setProfil(reponse.data);
+    setProfil({
+      ...reponse.profil,
+      note_moyenne: reponse.evaluation.nombre_avis > 0
+        ? reponse.evaluation.note_moyenne
+        : null,
+      nombre_avis: reponse.evaluation.nombre_avis,
+      avis_publies: reponse.evaluation.avis,
+    });
   }
 
   return (

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Partenaire\PremiumController;
 use App\Http\Controllers\Partenaire\DemandeController;
 use App\Http\Controllers\Partenaire\NotificationController;
-use App\Http\Controllers\ProfilPartenaireController;
+use App\Http\Controllers\Partenaire\ProfilPartenaireController;
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion',[AuthController::class,'connexion'])->middleware('throttle:10,1');
 Route::post('/2fa/verifier',[AuthController::class,'verifierCode'])->middleware('throttle:10,1');
