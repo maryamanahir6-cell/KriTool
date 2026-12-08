@@ -16,7 +16,6 @@ const PARTNER_NAV_ITEMS = [
   { to: "/partner/overview", label: "Vue d’ensemble", icon: LayoutGrid },
   { to: "/partner/annonces", label: "Mes annonces", icon: Package },
   { to: "/partner/demandes", label: "Demandes reçues", icon: ClipboardList },
-  { to: "/partner/active-rentals", label: "Locations en cours", icon: PackageCheck },
   { to: "/partner/history", label: "Historique", icon: History },
   { to: "/partner/notifications", label: "Notifications", icon: Bell },
   { to: "/partner/claims", label: "Réclamations", icon: AlertCircle },

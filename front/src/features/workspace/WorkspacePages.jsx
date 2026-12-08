@@ -7,6 +7,7 @@ import {
 
 import { chargerAnnoncesPartenaire } from "../annonces/annonces.api";
 import { workspacePreview } from "./demoConfig";
+import { statutLibelles } from "../reservations/InterfaceDemandes";
 import StateCard from "../../components/dashboard/StateCard";
 import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
 import drill from "../../assets/drill.webp";
@@ -162,7 +163,25 @@ export function PartnerOverview() {
 export function RentalsPage({ section }) {
   const workspace = useWorkspace();
   const { snapshot, role } = workspace;
-  const [filter, setFilter] = useState("Toutes");
+  const [localFilter, setLocalFilter] = useState("Toutes");
+  const [params, setParams] = useSearchParams();
+  const utiliseUrl = roleIsPartner(role) && section === "requests";
+  const statut = params.get("statut") ?? "";
+  const filtreUrl = Object.hasOwn(statutLibelles, statut) ? statutLibelles[statut] : "Toutes";
+  const filter = utiliseUrl ? filtreUrl : localFilter;
+
+  function setFilter(label) {
+    if (!utiliseUrl) {
+      setLocalFilter(label);
+      return;
+    }
+    const suivant = new URLSearchParams(params);
+    const code = Object.keys(statutLibelles).find(cle => statutLibelles[cle] === label);
+    if (code) suivant.set("statut", code);
+    else suivant.delete("statut");
+    setParams(suivant, { replace: true });
+  }
+
   const options = section === "active" ? ["En cours", "Confirmée"]
     : section === "history" ? ["Terminée", "Refusée", "Annulée"]
     : ["Toutes", "En attente", "Confirmée", "En cours", "Terminée", "Refusée", "Annulée"];
