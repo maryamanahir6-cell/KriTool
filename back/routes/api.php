@@ -38,6 +38,7 @@ Route::post('/annonces/{id}/premium',[PremiumController::class, 'creerDemandePre
 Route::get('/recherche',            [RechercheController::class, 'rechercher']);
 Route::get('/recherche/villes',     [RechercheController::class, 'villes']);
 Route::get('/recherche/categories', [RechercheController::class, 'categories']);
+Route::get('/recherche/{id}',       [RechercheController::class, 'afficher'])->whereNumber('id');
 // les routes prives
 Route::middleware('auth:sanctum')->group(function(){
     Route::post('/deconnexion',[AuthController::class,'deconnexion']);
