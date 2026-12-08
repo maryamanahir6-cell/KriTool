@@ -5,9 +5,8 @@ import { useDashboardData } from "../../hooks/useDashboardData";
 import { mockDashboard } from "../../data/mockDashboard";
 import { useWorkspaceDemo } from "../../features/workspace/useWorkspaceDemo";
 import { workspacePreview } from "../../features/workspace/demoConfig";
-import { useLogout } from "../../hooks/useLogout";
-import logo from "../../assets/logoKritool.webp";
-import Sidebar, { getWorkspaceSection } from "./Sidebar";
+import Sidebar from "./Sidebar";
+import Topbar from "./Topbar";
 import "./DashboardLayout.css";
 import "./WorkspaceTheme.css";
 import "./Atelier.css";
@@ -73,6 +72,18 @@ function WorkspaceLayout({ role, dashboard, returnTo="/", profile }) {
     || location.pathname === `${base}/ajouter-annonce`
   );
   const [readNotificationIds, setReadNotificationIds] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const currentPath = location.pathname.replace(/\/+$/, "").toLowerCase();
+    if (currentPath === base) {
+      navigate(`${base}/overview`, { replace: true });
+      return;
+    }
+    scrollContainer.current?.scrollTo({ top: 0 });
+  }, [base, location.pathname, navigate]);
   const user = dashboard.data?.user;
   const userName = user?.name || profile?.name || profile?.surnom
     || [profile?.prenom, profile?.nom].filter(Boolean).join(" ")
@@ -103,27 +114,63 @@ function WorkspaceLayout({ role, dashboard, returnTo="/", profile }) {
   };
 
   return (
-    <div className="dashboard-shell atelier" onKeyDown={event => {
-      if (event.key === "Escape" && menuOpen) {
-        setMenuPath(null);
-        menuButton.current?.focus();
-      }
-    }}>
-      <a className="atelier-skip" href="#atelier-content" onClick={event => {
-        event.preventDefault();
-        document.getElementById("atelier-content")?.focus();
-      }}>Aller au contenu</a>
-      <header className="atelier-top">
-        <div className="atelier-top-group">
-          <button ref={menuButton} className="atelier-icon atelier-toggle" type="button" aria-expanded={menuOpen}
-            aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"} aria-controls="workspace-sidebar"
-            onClick={() => setMenuPath(menuOpen ? null : location.pathname)}>
-            {menuOpen ? <X size={19} aria-hidden="true" /> : <Menu size={19} aria-hidden="true" />}
-          </button>
-          <Link className="atelier-brand" to={base + "/overview"}>
-            <span className="atelier-logo"><img src={logo} alt="" /></span>
-            <strong>Kri<span>Tool</span></strong>
-          </Link>
+    <div
+      className={`dashboard-shell${showContent ? " dashboard-shell--with-content" : ""}${
+        isSidebarCollapsed ? "" : " dashboard-shell--expanded"
+      }`}
+    >
+      {showContent && (
+        <Topbar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onOpenMobileMenu={() => setIsMobileMenuOpen((open) => !open)}
+          mobileMenuOpen={isMobileMenuOpen}
+          notifications={notifications}
+          unreadCount={notifications.filter((item) => !item.read).length}
+          onMarkAllNotificationsRead={markAllNotificationsRead}
+          onNotificationSelect={handleNotificationSelect}
+          onViewAllNotifications={() => navigate(`${base}/notifications`)}
+          profileTo={`${base}/settings`}
+          userName={userName}
+          userRole={isPartner ? "Partenaire" : "Client"}
+          userInitials={user?.initials || userName.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
+        />
+      )}
+
+      <Sidebar
+        role={role}
+        isCollapsed={isSidebarCollapsed}
+        isMobileOpen={isMobileMenuOpen}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
+        onMouseEnter={() => setIsSidebarCollapsed(false)}
+        onMouseLeave={() => setIsSidebarCollapsed(true)}
+      />
+
+      {showContent && (
+        <div className="dashboard-main-wrapper" ref={scrollContainer}>
+          <main className="dashboard-content">
+            {workspacePreview && (
+              <p className="ws-demo-note">
+                Mode maquette · Données et actions locales
+              </p>
+            )}
+            <div className="ws-page-transition" key={location.pathname}>
+              <Outlet
+                context={{
+                  dashboard,
+                  role,
+                  base,
+                  demo,
+                  userName,
+                  searchQuery,
+                  setSearchQuery,
+                  notifications,
+                  markAllNotificationsRead,
+                  onNotificationSelect: handleNotificationSelect,
+                }}
+              />
+            </div>
+          </main>
         </div>
         <div className="atelier-top-group">
           <Link className="atelier-return" to={returnTo}>Retour au site <ArrowUpRight size={16} aria-hidden="true" /></Link>

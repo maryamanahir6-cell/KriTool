@@ -64,8 +64,24 @@ export default function AppRoutes() {
 
   return (
     <>
+<<<<<<< HEAD
       <PublicRoutes location={background} authOpen={authOpen} />
       {authOpen && <AuthRoutes location={location} background={background} onClose={closeAuth} />}
+=======
+      {!workspaceOpen && (
+        <PublicRoutes location={background} authOpen={authOpen} workspaceOpen={workspaceOpen} onCloseWorkspace={closeWorkspace} />
+      )}
+      {workspaceOpen && (
+        workspacePreview ? workspaceRoutes : (
+          <RequireRole key={clientOpen ? "client" : "partenaire"} role={clientOpen ? "client" : "partenaire"}>
+            {workspaceRoutes}
+          </RequireRole>
+        )
+      )}
+      {authOpen && (
+        <AuthRoutes location={location} background={background} onClose={closeAuth} />
+      )}
+>>>>>>> 8da15b1152e34de18e82a5cf6cd212cd5fd3cd47
     </>
   );
 }

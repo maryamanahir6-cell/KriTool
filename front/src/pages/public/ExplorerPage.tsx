@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { FilterX, MapPin, RotateCcw, Search, SlidersHorizontal, Tag, Wallet } from 'lucide-react';
-import type { AnnonceRecherche, TriAnnonce } from '../../features/annonces/annonces.types';
+import { FilterX, MapPin, Search, Tag, Wallet } from 'lucide-react';
+import type { AnnonceRecherche } from '../../features/annonces/annonces.types';
 import CarteAnnonceDetail from '../../features/catalogue/CarteAnnonceDetail';
 import CarteAnnoncesLeaflet from '../../features/catalogue/CarteAnnoncesLeaflet';
 import { formatPrixMAD, useRechercheAnnonces } from '../../features/catalogue/useRechercheAnnonces';
@@ -30,6 +30,7 @@ export default function ExplorerPage() {
   const [prixMaxInput, setPrixMaxInput] = useState(filtres.prixMax);
   const [selectedAnnonceId, setSelectedAnnonceId] = useState<number | null>(null);
   const [hoveredAnnonceId, setHoveredAnnonceId] = useState<number | null>(null);
+  const [isMapExpanded, setIsMapExpanded] = useState(false);
 
   const resultsRef = useRef<HTMLElement | null>(null);
   const mapWrapRef = useRef<HTMLDivElement | null>(null);
@@ -102,13 +103,58 @@ export default function ExplorerPage() {
     (item) => String(item.id) === filtres.categorieId,
   )?.nom;
 
+  const activeChipsNode = hasActiveFilters ? (
+    <div className="kt-active-chips" aria-label="Filtres actifs">
+      {filtres.q.trim() && (
+        <button
+          type="button"
+          className="kt-active-chip"
+          onClick={() => {
+            setQInput('');
+            updateFiltres({ q: '' });
+          }}
+        >
+          Mot-clé : {filtres.q.trim()} ×
+        </button>
+      )}
+      {filtres.ville && (
+        <button
+          type="button"
+          className="kt-active-chip"
+          onClick={() => updateFiltres({ ville: '' })}
+        >
+          Ville : {filtres.ville} ×
+        </button>
+      )}
+      {filtres.categorieId && (
+        <button
+          type="button"
+          className="kt-active-chip"
+          onClick={() => updateFiltres({ categorieId: '' })}
+        >
+          Catégorie : {selectedCategoryName ?? `#${filtres.categorieId}`} ×
+        </button>
+      )}
+      {filtres.prixMax !== '' && (
+        <button
+          type="button"
+          className="kt-active-chip"
+          onClick={() => {
+            setPrixMaxInput('');
+            updateFiltres({ prixMax: '' });
+          }}
+        >
+          Max : {formatPrixMAD(filtres.prixMax)}/j ×
+        </button>
+      )}
+    </div>
+  ) : null;
+
   return (
-    <div className="kt-explorer">
+    <div className={`kt-explorer${isMapExpanded ? ' kt-explorer--map-expanded' : ''}`}>
       <section className="kt-explorer-hero">
         <div className="kt-explorer-hero__inner">
           <div className="kt-explorer-hero__copy">
-            <p className="kt-explorer-hero__eyebrow">CATALOGUE & CARTE INTERACTIVE</p>
-            <h1>Explorer les équipements</h1>
             <p>
               Filtrez les annonces par ville, catégorie ou budget journalier, puis visualisez
               chaque outil disponible directement sur la carte.
@@ -171,33 +217,23 @@ export default function ExplorerPage() {
               </label>
 
               <label className="kt-filter-field">
-                <span>Prix max / jour (MAD)</span>
+                <span>Prix max / jour</span>
                 <div className="kt-filter-input">
                   <Wallet size={17} aria-hidden="true" />
-                  <input
-                    type="number"
-                    min={0}
-                    step={5}
-                    aria-label="Prix maximum par jour en MAD"
-                    placeholder="Ex: 100"
-                    value={prixMaxInput}
-                    onChange={(event) => setPrixMaxInput(event.target.value)}
-                  />
-                </div>
-              </label>
-
-              <label className="kt-filter-field">
-                <span>Trier par</span>
-                <div className="kt-filter-input">
-                  <SlidersHorizontal size={17} aria-hidden="true" />
                   <select
-                    aria-label="Trier les résultats"
-                    value={filtres.tri}
-                    onChange={(event) => updateFiltres({ tri: event.target.value as TriAnnonce })}
+                    aria-label="Prix maximum par jour en MAD"
+                    value={filtres.prixMax}
+                    onChange={(event) => {
+                      setPrixMaxInput(event.target.value);
+                      updateFiltres({ prixMax: event.target.value });
+                    }}
                   >
-                    <option value="recent">Plus récents</option>
-                    <option value="prix_asc">Prix croissant</option>
-                    <option value="prix_desc">Prix décroissant</option>
+                    <option value="">Tous les prix</option>
+                    {PRICE_PRESETS.map((preset) => (
+                      <option key={preset} value={preset}>
+                        ≤ {preset} MAD / jour
+                      </option>
+                    ))}
                   </select>
                 </div>
               </label>
@@ -207,40 +243,6 @@ export default function ExplorerPage() {
                   Rechercher
                 </button>
               </div>
-            </div>
-
-            <div className="kt-explorer-filters__extras">
-              <div className="kt-price-presets" role="group" aria-label="Plafonds de prix rapides">
-                <span className="kt-price-presets__label">Budget rapide :</span>
-                {PRICE_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    className={`kt-preset-chip${filtres.prixMax === preset ? ' is-active' : ''}`}
-                    onClick={() => {
-                      const next = filtres.prixMax === preset ? '' : preset;
-                      setPrixMaxInput(next);
-                      updateFiltres({ prixMax: next });
-                    }}
-                  >
-                    ≤ {preset} MAD/j
-                  </button>
-                ))}
-              </div>
-
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  className="kt-reset-filters-btn"
-                  onClick={() => {
-                    setQInput('');
-                    setPrixMaxInput('');
-                    resetFiltres();
-                  }}
-                >
-                  <RotateCcw size={14} aria-hidden="true" /> Réinitialiser les filtres
-                </button>
-              )}
             </div>
           </form>
 
@@ -256,70 +258,8 @@ export default function ExplorerPage() {
         ref={resultsRef}
         id="hero-results-title"
         className="kt-explorer-results"
-        aria-labelledby="explorer-results-heading"
+        aria-label="Résultats et carte"
       >
-        <div className="kt-explorer-results__header">
-          <div>
-            <h2 id="explorer-results-heading">Résultats et carte</h2>
-            <p className="kt-explorer-results__status" role="status">
-              {statut === 'chargement'
-                ? 'Recherche en cours…'
-                : pagination
-                  ? pagination.total === 0
-                    ? 'Aucune annonce ne correspond à vos critères.'
-                    : `${pagination.total} annonce${pagination.total > 1 ? 's' : ''} trouvée${pagination.total > 1 ? 's' : ''}`
-                  : ''}
-            </p>
-          </div>
-
-          {hasActiveFilters && (
-            <div className="kt-active-chips" aria-label="Filtres actifs">
-              {filtres.q.trim() && (
-                <button
-                  type="button"
-                  className="kt-active-chip"
-                  onClick={() => {
-                    setQInput('');
-                    updateFiltres({ q: '' });
-                  }}
-                >
-                  Mot-clé : {filtres.q.trim()} ×
-                </button>
-              )}
-              {filtres.ville && (
-                <button
-                  type="button"
-                  className="kt-active-chip"
-                  onClick={() => updateFiltres({ ville: '' })}
-                >
-                  Ville : {filtres.ville} ×
-                </button>
-              )}
-              {filtres.categorieId && (
-                <button
-                  type="button"
-                  className="kt-active-chip"
-                  onClick={() => updateFiltres({ categorieId: '' })}
-                >
-                  Catégorie : {selectedCategoryName ?? `#${filtres.categorieId}`} ×
-                </button>
-              )}
-              {filtres.prixMax !== '' && (
-                <button
-                  type="button"
-                  className="kt-active-chip"
-                  onClick={() => {
-                    setPrixMaxInput('');
-                    updateFiltres({ prixMax: '' });
-                  }}
-                >
-                  Max : {formatPrixMAD(filtres.prixMax)}/j ×
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
         {erreur && (
           <div className="kt-explorer-error" role="alert">
             <p>{erreur}</p>
@@ -338,6 +278,9 @@ export default function ExplorerPage() {
             onSelectAnnonce={(annonce) => setSelectedAnnonceId(annonce.annonce_id)}
             onOpenFiche={handleOpenFiche}
             loading={statut === 'chargement'}
+            expanded={isMapExpanded}
+            onToggleExpand={() => setIsMapExpanded((value) => !value)}
+            overlayChips={activeChipsNode}
           />
           <p className="kt-explorer-map-hint">
             Cliquez sur un marqueur de la carte pour afficher l’aperçu et ouvrir la fiche objet.

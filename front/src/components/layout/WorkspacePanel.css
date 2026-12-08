@@ -3,7 +3,12 @@
   --workspace-header-height: 50px;
   --jir-card-enter-offset: 12px;
 
-  justify-content: flex-end;
+  inset: 0;
+  padding: 0;
+  justify-content: stretch;
+  align-items: stretch;
+  background: #f6f8fa;
+  pointer-events: auto;
 }
 
 .jir-workspace .jir-workspace__panel {
@@ -17,24 +22,25 @@
   pointer-events: none;
 }
 
-.jir-workspace__header {
+.jir-workspace__close {
   position: absolute;
-  z-index: 3;
-  inset: 1px 1px auto auto;
+  z-index: 10;
+  top: 16px;
+  right: calc(var(--workspace-menu-width) + 16px);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: calc(var(--workspace-menu-width) - 2px);
-  height: var(--workspace-header-height);
-  box-sizing: border-box;
-  gap: 12px;
-  padding: 7px 10px 7px 18px;
-  border-bottom: 1px solid #e3e9ee;
-  border-radius: 21px 21px 0 0;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #dce4e8;
+  border-radius: 50%;
   background: #fff;
-  font-weight: 750;
-  pointer-events: auto;
+  color: #102c43;
+  cursor: pointer;
 }
+.jir-workspace__close:hover { background: #f2f6f9; }
+.jir-workspace__close:focus-visible { outline: 2px solid #205b91; outline-offset: 2px; }
 
 .jir-workspace__body {
   z-index: 0;
@@ -60,28 +66,40 @@
   grid-template-columns: minmax(0, 1fr) var(--workspace-menu-width);
   grid-template-rows: minmax(0, 1fr);
   align-items: start;
-  column-gap: 12px;
+  column-gap: 0;
   direction: ltr;
   background: transparent;
 }
 
-.jir-workspace__body .dashboard-sidebar:not(.dashboard-sidebar--collapsed) {
-  position: relative;
-  inset: auto;
-  grid-area: 1 / 2;
-  width: 100%;
-  height: auto;
-  max-height: 100%;
-  min-height: 0;
-  padding: calc(var(--workspace-header-height) + 8px) 8px 8px;
-  box-sizing: border-box;
-  border: 1px solid #dce4e8;
-  border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 12px 32px rgb(16 44 67 / 15%);
-  transform: none;
-  visibility: visible;
-  pointer-events: auto;
+/* La largeur du contenu suit l’état piloté par le survol de la sidebar. */
+.jir-workspace__body .dashboard-shell {
+  grid-template-columns: minmax(0, 1fr) var(--dashboard-sidebar-width);
+  transition: grid-template-columns 0.22s ease;
+}
+
+.jir-workspace__body .dashboard-shell--expanded {
+  grid-template-columns: minmax(0, 1fr) var(--dashboard-sidebar-expanded);
+}
+
+@media (min-width: 761px) {
+  .jir-workspace__body .dashboard-sidebar {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 2;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+    padding: 24px 18px 18px;
+    box-sizing: border-box;
+    border: 1px solid #dce4e8;
+    border-radius: 0;
+    background: #101522;
+    box-shadow: 0 12px 32px rgb(16 44 67 / 15%);
+    transform: none;
+    visibility: visible;
+    pointer-events: auto;
+  }
 }
 
 .jir-workspace__body .dashboard-main-wrapper {
@@ -95,9 +113,9 @@
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid #dce4e8;
-  border-radius: 22px;
+  border-radius: 0;
   background: #f6f8fa;
-  box-shadow: 0 12px 32px rgb(16 44 67 / 15%);
+  box-shadow: none;
   pointer-events: auto;
 }
 
@@ -140,10 +158,6 @@
 .jir-workspace__body .sidebar__nav { overscroll-behavior: contain; }
 .jir-workspace__body .sidebar__link { min-height: 42px; }
 
-body:has(.jir-nav--glass.jir-nav--session) .jir-auth.jir-workspace {
-  padding-right: calc(clamp(14px, 2.2vw, 40px) + clamp(14px, 2vw, 36px) + 1px);
-}
-
 @media (max-width: 760px) {
   .jir-workspace__body .dashboard-shell {
     grid-template-columns: minmax(0, 1fr);
@@ -166,12 +180,7 @@ body:has(.jir-nav--glass.jir-nav--session) .jir-auth.jir-workspace {
 }
 
 @media (max-width: 540px) {
-  body:has(.jir-nav--glass.jir-nav--session) .jir-auth.jir-workspace {
-    padding-right: calc(clamp(14px, 2.2vw, 40px) + 11px);
-  }
-
   .jir-workspace__body :is(.dashboard-sidebar, .dashboard-main-wrapper) { border-radius: 16px; }
-  .jir-workspace__header { border-radius: 15px 15px 0 0; }
 }
 
 @media (max-width: 480px) {
@@ -184,4 +193,10 @@ body:has(.jir-nav--glass.jir-nav--session) .jir-auth.jir-workspace {
 
 @media (prefers-reduced-motion: reduce) {
   .jir-workspace__body .ws-page-transition { animation: none; }
+}
+
+/* La sidebar occupe une colonne complète : ses quatre coins restent droits. */
+.jir-workspace__body .dashboard-sidebar,
+.jir-workspace__body .dashboard-sidebar:not(.dashboard-sidebar--collapsed) {
+  border-radius: 0 !important;
 }
