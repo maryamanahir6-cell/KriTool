@@ -159,6 +159,25 @@
   margin-top: 8px;
   border-top: 1px solid #252d3b;
 }
+.sidebar__switch-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 39px;
+  padding: 0 11px;
+  color: #b6c0cf;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.sidebar__switch-btn:hover {
+  background: #202a39;
+  color: var(--dashboard-orange);
+}
+.sidebar__switch-btn svg { flex: 0 0 19px; }
 .sidebar__logout-btn {
   display: flex;
   align-items: center;
@@ -183,6 +202,13 @@
 .sidebar__logout-btn svg {
   flex: 0 0 19px;
 }
+.dashboard-sidebar--collapsed .sidebar__switch-label {
+  display: none;
+}
+.dashboard-sidebar--collapsed .sidebar__switch-btn {
+  justify-content: center;
+  padding-inline: 0;
+}
 .dashboard-sidebar--collapsed:not(:hover):not(:focus-within)
   .sidebar__logout-btn {
   justify-content: center;
@@ -204,6 +230,9 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+.dashboard-sidebar--collapsed .sidebar__section-title {
+  display: none;
 }
 .sidebar__section-items {
   display: grid;
@@ -272,6 +301,13 @@
     .sidebar__logout-btn {
     justify-content: flex-start;
     padding: 0 11px;
+  }
+  .dashboard-sidebar--collapsed:not(:hover):not(:focus-within) .sidebar__switch-btn {
+    justify-content: flex-start;
+    padding: 0 11px;
+  }
+  .dashboard-sidebar--mobile-open.dashboard-sidebar--collapsed .sidebar__switch-label {
+    display: block;
   }
   .sidebar__brand-name,
   .dashboard-sidebar--collapsed:not(:hover):not(:focus-within)
