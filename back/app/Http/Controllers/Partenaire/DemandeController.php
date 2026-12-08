@@ -1,0 +1,643 @@
+<?php
+namespace App\Http\Controllers\Partenaire;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+
+class DemandeController extends Controller
+{
+     //on verifier le parteneire connecte
+    private function partenaireConnecte(Request $request)
+    {
+        $user = $request->user();
+
+        abort_if(!$user || $user->role !== 'partenaire', 403,
+            'Accès réservé aux partenaires.');
+
+        return $user;
+    }
+
+    //Vérifier que la réservation appartient au partenaire
+    private function reservationDuPartenaire(int $id, int $partenaireId)
+    {
+        $reservation = DB::table('reservations as r')
+            ->join('annonces as a', 'r.annonce_id', '=', 'a.id')
+            ->join('objets as o', 'a.objet_id', '=', 'o.id')
+            ->where('r.id', $id)
+            ->where('o.partenaire_id', $partenaireId)
+            ->select(
+                'r.*',
+                'a.objet_id',
+                'a.prix_par_jour',
+                'a.ville',
+                'a.livraison_possible',
+                'a.frais_livraison',
+                'o.nom as objet_nom',
+                'o.quantite as stock_total',
+                'o.partenaire_id'
+            )
+            ->first();
+
+        abort_if(!$reservation, 404, 'Demande introuvable.');
+
+        return $reservation;
+    }
+
+
+    //3. Générer et envoyer un code 2FA
+
+    private function envoyerCodeDemande($user, int $reservationId, string $usage)
+    {
+        // Invalider les anciens codes de cette utilisation
+        DB::table('codes_2fa')
+            ->where('utilisateur_id', $user->id)
+            ->where('reservation_id', $reservationId)
+            ->where('usage_code', $usage)
+            ->where('utilise', false)
+            ->update(['utilise' => true]);
+
+        // Durée de validité depuis la table parametres
+        $minutes = (int) DB::table('parametres')
+            ->where('cle', 'duree_validite_code_2fa_min')
+            ->value('valeur');
+
+        $minutes = $minutes ?: 2;
+
+        // Générer un code à 6 chiffres
+        $code = str_pad((string) random_int(0, 999999),6,'0', STR_PAD_LEFT);
+
+        // Enregistrer uniquement le hash du code
+        DB::table('codes_2fa')->insert([
+            'utilisateur_id' => $user->id,
+            'reservation_id' => $reservationId,
+            'usage_code' => $usage,
+            'code_hash' => Hash::make($code),
+            'expire_at' => now()->addMinutes($minutes),
+            'essais' => 0,
+            'utilise' => false,
+            'created_at' => now(),
+        ]);
+
+        // Envoyer le code par email
+        Mail::raw(
+            "Bonjour {$user->prenom},\n\n"
+            . "Votre code de vérification JIR est : {$code}\n"
+            . "Il est valable {$minutes} minutes.\n\n"
+            . "Ne communiquez ce code à personne.",
+            function ($message) use ($user) {
+                $message->to($user->email)
+                    ->subject('Votre code de vérification JIR');
+            }
+        );
+    }
+
+   // Vérifier un code 2FA
+
+    private function verifierCodeDemande(
+        int $userId,
+        int $reservationId,
+        string $usage,
+        string $codeSaisi
+    ) {
+        return DB::transaction(function () use (
+            $userId,
+            $reservationId,
+            $usage,
+            $codeSaisi
+        ) {
+            $code = DB::table('codes_2fa')
+                ->where('utilisateur_id', $userId)
+                ->where('reservation_id', $reservationId)
+                ->where('usage_code', $usage)
+                ->where('utilise', false)
+                ->where('expire_at', '>', now())
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            if (!$code) {
+                return 'expire';
+            }
+
+            $essaisMax = (int) DB::table('parametres')
+                ->where('cle', 'essais_max_2fa')
+                ->value('valeur');
+
+            $essaisMax = $essaisMax ?: 3;
+
+            if ($code->essais >= $essaisMax) {
+                return 'limite';
+            }
+
+            if (!Hash::check($codeSaisi, $code->code_hash)) {
+                $nouveauxEssais = $code->essais + 1;
+
+                DB::table('codes_2fa')
+                    ->where('id', $code->id)
+                    ->update(['essais' => $nouveauxEssais]);
+
+                return $nouveauxEssais >= $essaisMax
+                    ? 'limite'
+                    : 'incorrect';
+            }
+
+            // Le code ne peut être utilisé qu'une seule fois
+            DB::table('codes_2fa')
+                ->where('id', $code->id)
+                ->update(['utilise' => true]);
+
+            return 'valide';
+        });
+    }
+
+    // 5. Afficher les demandes reçues
+    //GET /api/partenaire/demandes
+    public function listerDemandes(Request $request)
+    {
+        $user = $this->partenaireConnecte($request);
+
+        $demandes = DB::table('reservations as r')
+            ->join('annonces as a', 'r.annonce_id', '=', 'a.id')
+            ->join('objets as o', 'a.objet_id', '=', 'o.id')
+            ->join('utilisateurs as c', 'r.client_id', '=', 'c.id')
+            ->where('o.partenaire_id', $user->id)
+            ->select(
+                'r.id',
+                'r.annonce_id',
+                'r.quantite',
+                'r.date_debut',
+                'r.date_fin',
+                'r.statut',
+                'r.total_a_payer',
+                'o.nom as objet_nom',
+                'c.surnom as client_surnom'
+            )
+            ->orderByDesc('r.created_at')
+            ->get();
+
+        return response()->json($demandes);
+    }
+
+    //6. Afficher le détail d'une demande
+    
+   // GET /api/partenaire/demandes/{id}
+    public function afficherDossier(Request $request, int $id)
+    {
+        $user = $this->partenaireConnecte($request);
+
+        $reservation = $this->reservationDuPartenaire($id, $user->id);
+
+        $client = DB::table('utilisateurs')
+            ->where('id', $reservation->client_id)
+            ->select('surnom')
+            ->first();
+
+        return response()->json([
+            'reference' => 'RES-' . $reservation->id,
+            'reservation' => $reservation,
+            'client' => $client,
+        ]);
+    }
+
+
+   //7. Envoyer un code pour accepter une demande
+   // POST /api/partenaire/demandes/{id}/envoyer-code
+
+    public function envoyerCodeAcceptation(Request $request, int $id)
+    {
+        $user = $this->partenaireConnecte($request);
+
+        $reservation = $this->reservationDuPartenaire($id, $user->id);
+
+        if ($reservation->statut !== 'en_attente') {
+            return response()->json([
+                'message' => 'Cette demande ne peut plus être acceptée.'
+            ], 422);
+        }
+
+        $this->envoyerCodeDemande(
+            $user,
+            $reservation->id,
+            'confirmation_reservation'
+        );
+
+        return response()->json([
+            'message' => 'Un code de confirmation a été envoyé à votre adresse email.'
+        ]);
+    }
+
+    // | 8. Vérifier le code et accepter la demande
+     //POST /api/partenaire/demandes/{id}/accepter
+    public function accepterDemande(Request $request, int $id)
+    {
+        $user = $this->partenaireConnecte($request);
+
+        $data = $request->validate([
+            'code' => 'required|digits:6',
+        ]);
+
+        // Vérifier que la réservation appartient au partenaire
+        $reservation = $this->reservationDuPartenaire($id, $user->id);
+
+        if ($reservation->statut !== 'en_attente') {
+            return response()->json([
+                'message' => 'Cette demande n’est plus en attente.'
+            ], 422);
+        }
+
+        // Vérifier le code de confirmation
+        $resultat = $this->verifierCodeDemande(
+            $user->id,
+            $id,
+            'confirmation_reservation',
+            $data['code']
+        );
+
+        if ($resultat !== 'valide') {
+            $messages = [
+                'expire' => 'Code expiré ou introuvable. Demandez un nouveau code.',
+                'incorrect' => 'Code incorrect.',
+                'limite' => 'Nombre maximal de tentatives atteint. Demandez un nouveau code.',
+            ];
+
+            return response()->json([
+                'message' => $messages[$resultat] ?? 'Code invalide.'
+            ], $resultat === 'limite' ? 429 : 422);
+        }
+
+        // Vérifier le stock et confirmer dans une transaction
+        $confirmation = DB::transaction(function () use ($id, $user) {
+
+            $r = DB::table('reservations')
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$r || $r->statut !== 'en_attente') {
+                return [
+                    'success' => false,
+                    'message' => 'Cette demande n’est plus en attente.'
+                ];
+            }
+
+            $annonce = DB::table('annonces')
+                ->where('id', $r->annonce_id)
+                ->first();
+
+            if (!$annonce) {
+                return [
+                    'success' => false,
+                    'message' => 'Annonce introuvable.'
+                ];
+            }
+
+            $objet = DB::table('objets')
+                ->where('id', $annonce->objet_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$objet) {
+                return [
+                    'success' => false,
+                    'message' => 'Objet introuvable.'
+                ];
+            }
+
+            // Calculer la quantité déjà réservée sur la même période
+            // Seules les réservations confirmées occupent le stock
+            $quantiteReservee = DB::table('reservations as r')
+                ->join('annonces as a', 'r.annonce_id', '=', 'a.id')
+                ->where('a.objet_id', $objet->id)
+                ->where('r.statut', 'confirmee')
+                ->where('r.date_debut', '<=', $r->date_fin)
+                ->where('r.date_fin', '>=', $r->date_debut)
+                ->sum('r.quantite');
+
+            $quantiteDisponible = $objet->quantite - $quantiteReservee;
+
+            if ($quantiteDisponible < $r->quantite) {
+                return [
+                    'success' => false,
+                    'message' => 'Stock insuffisant pour cette période.'
+                ];
+            }
+
+            // Confirmer la réservation
+            DB::table('reservations')
+                ->where('id', $id)
+                ->update([
+                    'statut' => 'confirmee',
+                    'date_confirmation' => now(),
+                ]);
+
+            // Notifier le client
+            DB::table('notifications')->insert([
+                'utilisateur_id' => $r->client_id,
+                'type' => 'reservation',
+                'annonce_id' => $r->annonce_id,
+                'reservation_id' => $r->id,
+                'message' => 'Votre demande de réservation a été confirmée.',
+                'lu' => false,
+                'created_at' => now(),
+            ]);
+
+            return [
+                'success' => true,
+                'reservation' => $r,
+                'objet' => $objet,
+                'annonce' => $annonce,
+            ];
+        });
+
+        if (!$confirmation['success']) {
+            return response()->json([
+                'message' => $confirmation['message']
+            ], 422);
+        }
+
+        // Envoyer un email au partenaire avec les informations du dossier
+        $client = DB::table('utilisateurs')
+            ->where('id', $confirmation['reservation']->client_id)
+            ->first();
+
+        $r = $confirmation['reservation'];
+        $a = $confirmation['annonce'];
+        $o = $confirmation['objet'];
+        // message automatique
+        Mail::raw(
+            "Bonjour {$user->prenom},\n\n"
+            . "Vous avez confirmé une réservation.\n\n"
+            . "Référence : RES-{$r->id}\n"
+            . "Objet : {$o->nom}\n"
+            . "Quantité : {$r->quantite}\n"
+            . "Date de début : {$r->date_debut}\n"
+            . "Date de fin : {$r->date_fin}\n\n"
+            . "Informations du client :\n"
+            . "Nom : {$client->nom} {$client->prenom}\n"
+            . "Email : {$client->email}\n"
+            . "Téléphone : {$client->telephone}\n"
+            . "Adresse de livraison : "
+            . ($r->adresse_livraison ?? 'Non renseignée')
+            . "\n\n",
+            function ($message) use ($user) {
+                $message->to($user->email)
+                    ->subject('Confirmation de réservation JIR');
+            }
+        );
+
+        return response()->json([
+            'message' => 'Réservation confirmée avec succès.',
+            'reference' => 'RES-' . $id,
+            'statut' => 'confirmee',
+        ]);
+    }
+
+    //Refuser une demande
+   // PATCH /api/partenaire/demandes/{id}/refuser
+    public function refuserDemande(Request $request, int $id)
+    {
+        $user = $this->partenaireConnecte($request);
+
+        $data = $request->validate([
+            'motif_refus' => 'required|string|max:255',
+        ]);
+
+        if (trim($data['motif_refus']) === '') {
+            return response()->json([
+                'message' => 'Le motif de refus est obligatoire.'
+            ], 422);
+        }
+
+        $reservation = $this->reservationDuPartenaire($id, $user->id);
+
+        if ($reservation->statut !== 'en_attente') {
+            return response()->json([
+                'message' => 'Seules les demandes en attente peuvent être refusées.'
+            ], 422);
+        }
+
+        DB::transaction(function () use ($id, $data, $reservation) {
+
+            $r = DB::table('reservations')
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$r || $r->statut !== 'en_attente') {
+                abort(422, 'Cette demande ne peut plus être refusée.');
+            }
+
+            DB::table('reservations')
+                ->where('id', $id)
+                ->update([
+                    'statut' => 'refusee',
+                    'motif_refus' => trim($data['motif_refus']),
+                ]);
+
+            DB::table('notifications')->insert([
+                'utilisateur_id' => $reservation->client_id,
+                'type' => 'reservation',
+                'annonce_id' => $reservation->annonce_id,
+                'reservation_id' => $id,
+                'message' => 'Votre demande de réservation a été refusée. Motif : '
+                    . trim($data['motif_refus']),
+                'lu' => false,
+                'created_at' => now(),
+            ]);
+        });
+
+        return response()->json([
+            'message' => 'Demande refusée avec succès.'
+        ]);
+    }
+
+     // 10. Envoyer un code pour consulter la fiche client
+   //POST /api/partenaire/demandes/{id}/client/envoyer-code
+    public function envoyerCodeFicheClient(Request $request, int $id)
+    {
+        $user = $this->partenaireConnecte($request);
+
+        $reservation = $this->reservationDuPartenaire($id, $user->id);
+
+        $this->envoyerCodeDemande(
+            $user,
+            $reservation->id,
+            'fiche_client'
+        );
+
+        return response()->json([
+            'message' => 'Un code de vérification a été envoyé à votre email.'
+        ]);
+    }
+
+
+    /*
+    Vérifier le code pour la fiche client
+    POST /api/partenaire/demandes/{id}/client/verifier-code
+    */
+
+    public function verifierCodeFicheClient(Request $request, int $id)
+    {
+        $user = $this->partenaireConnecte($request);
+
+        $data = $request->validate([
+            'code' => 'required|digits:6',
+        ]);
+
+        $reservation = $this->reservationDuPartenaire($id, $user->id);
+
+        $resultat = $this->verifierCodeDemande(
+            $user->id,
+            $reservation->id,
+            'fiche_client',
+            $data['code']
+        );
+
+        if ($resultat !== 'valide') {
+            $messages = [
+                'expire' => 'Code expiré ou introuvable. Demandez un nouveau code.',
+                'incorrect' => 'Code incorrect.',
+                'limite' => 'Nombre maximal de tentatives atteint.',
+            ];
+
+            return response()->json([
+                'message' => $messages[$resultat] ?? 'Code invalide.'
+            ], $resultat === 'limite' ? 429 : 422);
+        }
+
+        // Créer un jeton temporaire pour accéder à cette fiche
+        $token = Str::random(60);
+
+        Cache::store('file')->put(
+            'fiche_client:' . hash('sha256', $token),
+            [
+                'partenaire_id' => $user->id,
+                'reservation_id' => $reservation->id,
+            ],
+            now()->addMinutes(2)
+        );
+
+        return response()->json([
+            'message' => 'Code vérifié. Vous pouvez consulter la fiche client.',
+            'fiche_client_token' => $token,
+            'expiration_minutes' => 2,
+        ]);
+    }
+
+
+    //  Vérifier le jeton temporaire de la fiche client
+    
+    private function verifierAccesFicheClient(Request $request, int $id, int $partenaireId)
+    {
+        $token = $request->header('X-Fiche-Client-Token');
+
+        abort_if(!$token, 403, 'Vérification nécessaire.');
+
+        $cle = 'fiche_client:' . hash('sha256', $token);
+
+        $autorisation = Cache::store('file')->get($cle);
+
+        abort_if(
+            !$autorisation
+            || $autorisation['partenaire_id'] !== $partenaireId
+            || $autorisation['reservation_id'] !== $id,
+            403,
+            'Accès expiré ou non autorisé.'
+        );
+
+        return $autorisation;
+    }
+    
+    //Afficher la fiche du client
+   
+    //GET /api/partenaire/demandes/{id}/client
+    public function afficherFicheClient(Request $request, int $id)
+    {
+        $user = $this->partenaireConnecte($request);
+
+        $reservation = $this->reservationDuPartenaire($id, $user->id);
+
+        $this->verifierAccesFicheClient($request, $id, $user->id);
+
+        $client = DB::table('utilisateurs')
+            ->where('id', $reservation->client_id)
+            ->select('id', 'surnom')
+            ->first();
+
+        $evaluations = DB::table('evaluations')
+            ->where('cible_id', $client->id)
+            ->where('type_evaluation', 'partenaire_vers_client')
+            ->where('visible', true)
+            ->whereNotNull('note_personne')
+            ->select(
+                'note_personne',
+                'commentaire',
+                'date_reponse'
+            )
+            ->orderByDesc('date_reponse')
+            ->get();
+
+        $moyenne = $evaluations->avg('note_personne');
+
+        return response()->json([
+            'client' => [
+                'surnom' => $client->surnom,
+                'note_moyenne' => $moyenne !== null
+                    ? round($moyenne, 2)
+                    : null,
+                'nombre_avis' => $evaluations->count(),
+                'avis' => $evaluations,
+            ],
+            'message' => $evaluations->isEmpty()
+                ? 'Aucun avis'
+                : null,
+        ]);
+    }
+
+
+    
+     // Historique des locations du client
+  
+    // GET /api/partenaire/demandes/{id}/client/historique
+   
+
+    public function historiqueLocationsClient(Request $request, int $id)
+    {
+        $user = $this->partenaireConnecte($request);
+
+        $reservation = $this->reservationDuPartenaire($id, $user->id);
+
+        $this->verifierAccesFicheClient($request, $id, $user->id);
+
+        $historique = DB::table('reservations as r')
+            ->join('annonces as a', 'r.annonce_id', '=', 'a.id')
+            ->join('objets as o', 'a.objet_id', '=', 'o.id')
+            ->where('r.client_id', $reservation->client_id)
+            ->where('r.statut', 'terminee')
+            ->select(
+                'r.id as reservation_id',
+                'r.date_debut',
+                'r.date_fin',
+                'o.id as objet_id',
+                'o.nom as objet_nom',
+                'o.description',
+                'o.photo',
+                'o.marque',
+                'o.modele',
+                'o.archive',
+                'a.id as annonce_id',
+                'a.statut as annonce_statut'
+            )
+            ->orderByDesc('r.date_fin')
+            ->get();
+
+        return response()->json([
+            'historique' => $historique,
+            'nombre_locations' => $historique->count(),
+        ]);
+    }
+}
