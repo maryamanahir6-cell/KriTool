@@ -1,11 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { asset } from '../../catalogue';
-import type { AnnonceRecherche, PaginationRecherche, RechercheFiltres, TriAnnonce } from '../annonces/annonces.types';
+import type {
+  AnnonceRecherche,
+  PaginationRecherche,
+  RechercheFiltres,
+  TriAnnonce,
+} from '../annonces/annonces.types';
 import { chargerCategoriesAnnonce } from '../annonces/annonces.api';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
-const initialFiltres: RechercheFiltres = { q: '', ville: '', categorieId: '', prixMax: '', tri: 'recent', page: 1 };
+const initialFiltres: RechercheFiltres = {
+  q: '',
+  ville: '',
+  categorieId: '',
+  prixMax: '',
+  tri: 'recent',
+  page: 1,
+};
 
 function readFiltresFromSearch(search: string): RechercheFiltres {
   const params = new URLSearchParams(search);
@@ -29,28 +40,99 @@ export const ETAT_LABELS: Record<string, string> = {
   use: 'État correct',
 };
 
-export function formatPrixMAD(value: number | string | null | undefined): string {
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return '—';
-  return new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD', maximumFractionDigits: 0 }).format(amount);
-}
+const fallbackPhotos: Record<string, string> = {
+  perceuses: '/kritool/drill.webp',
+  scies: '/kritool/circular-saw.webp',
+  poncage: '/kritool/orbital-sander.webp',
+  peinture: '/kritool/repair.webp',
+  mesure: '/kritool/spirit-level.webp',
+  jardin: '/kritool/garden.webp',
+  reparation: '/kritool/wrench.webp',
+};
 
 export function formatDateFR(value: string | null | undefined): string {
   if (!value) return '—';
-  const date = new Date(value);
+  const date = new Date(`${value.slice(0, 10)}T12:00:00`);
   return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('fr-FR').format(date);
 }
 
-export function resolveFallbackAsset(category: string | null | undefined): string {
-  const normalized = String(category ?? '').toLowerCase();
-  const image = normalized.includes('jardin') ? 'garden' : normalized.includes('répar') || normalized.includes('repair') ? 'wrench' : 'drill';
-  return asset(image);
+export function formatPrixMAD(value: number | string | null | undefined): string {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return '—';
+  return new Intl.NumberFormat('fr-MA', {
+    style: 'currency',
+    currency: 'MAD',
+    maximumFractionDigits: 0,
+  }).format(amount);
 }
 
-export function resolveAnnoncePhoto(photo: string | null | undefined, category?: string | null): string {
-  if (!photo) return resolveFallbackAsset(category);
-  if (/^(https?:|data:|\/)/.test(photo)) return photo;
-  return `${apiBase}/storage/${photo.replace(/^storage\//, '')}`;
+export function resolveFallbackAsset(categorie: string | null | undefined): string {
+  const normalized = (categorie ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  const key = Object.keys(fallbackPhotos).find((candidate) => normalized.includes(candidate));
+  return key ? fallbackPhotos[key] : '/kritool/wrench.webp';
+}
+
+export function resolveAnnoncePhoto(
+  photo: string | null | undefined,
+  categorie: string | null | undefined,
+): string {
+  if (!photo) return resolveFallbackAsset(categorie);
+  if (/^(https?:)?\/\//i.test(photo) || /^(data:|blob:)/i.test(photo) || photo.startsWith('/')) {
+    return photo;
+  }
+  const path = photo.replace(/^\/+/, '').replace(/^storage\//, '');
+  return `${apiBase}/storage/${path}`;
+}
+
+function isNumberOrNumericString(value: unknown): value is number | string {
+  if (typeof value === 'number') return Number.isFinite(value);
+  return typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value));
+}
+
+function isNullableNumberOrNumericString(value: unknown): value is number | string | null {
+  return value === null || isNumberOrNumericString(value);
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function isAnnonceRecherche(value: unknown): value is AnnonceRecherche {
+  if (!value || typeof value !== 'object') return false;
+  const annonce = value as Record<string, unknown>;
+
+  return typeof annonce.annonce_id === 'number'
+    && Number.isSafeInteger(annonce.annonce_id)
+    && typeof annonce.objet_id === 'number'
+    && Number.isSafeInteger(annonce.objet_id)
+    && typeof annonce.nom === 'string'
+    && (annonce.description === undefined || isNullableString(annonce.description))
+    && (annonce.photo === null || typeof annonce.photo === 'string')
+    && (annonce.marque === undefined || isNullableString(annonce.marque))
+    && (annonce.modele === undefined || isNullableString(annonce.modele))
+    && (annonce.etat === undefined || isNullableString(annonce.etat))
+    && (annonce.quantite === undefined || isNullableNumberOrNumericString(annonce.quantite))
+    && isNumberOrNumericString(annonce.caution)
+    && (annonce.valeur === undefined || isNullableNumberOrNumericString(annonce.valeur))
+    && typeof annonce.categorie_id === 'number'
+    && Number.isSafeInteger(annonce.categorie_id)
+    && typeof annonce.categorie === 'string'
+    && isNumberOrNumericString(annonce.prix_par_jour)
+    && typeof annonce.ville === 'string'
+    && isNullableNumberOrNumericString(annonce.latitude)
+    && isNullableNumberOrNumericString(annonce.longitude)
+    && typeof annonce.date_dispo_debut === 'string'
+    && typeof annonce.date_dispo_fin === 'string'
+    && (typeof annonce.livraison_possible === 'boolean' || isNumberOrNumericString(annonce.livraison_possible))
+    && isNumberOrNumericString(annonce.frais_livraison)
+    && typeof annonce.partenaire_id === 'number'
+    && Number.isSafeInteger(annonce.partenaire_id)
+    && isNullableString(annonce.partenaire)
+    && (typeof annonce.premium === 'boolean' || isNumberOrNumericString(annonce.premium))
+    && isNullableNumberOrNumericString(annonce.note_moyenne);
 }
 
 export function useRechercheAnnonces() {
@@ -93,7 +175,10 @@ export function useRechercheAnnonces() {
     if (filtres.categorieId) params.set('categorie_id', filtres.categorieId);
     if (filtres.prixMax) params.set('prix_max', filtres.prixMax);
     try {
-      const response = await fetch(`${apiBase}/recherche?${params}`, { signal, headers: { Accept: 'application/json' } });
+      const response = await fetch(`${apiBase}/recherche?${params}`, {
+        signal,
+        headers: { Accept: 'application/json' },
+      });
       if (!response.ok) throw new Error(`Recherche impossible (HTTP ${response.status}).`);
       const result = await response.json();
       if (!signal.aborted) {
@@ -102,7 +187,10 @@ export function useRechercheAnnonces() {
         setStatut('succes');
       }
     } catch (error) {
-      if (!signal.aborted) { setErreur(error instanceof Error ? error.message : 'Recherche impossible.'); setStatut('erreur'); }
+      if (!signal.aborted) {
+        setErreur(error instanceof Error ? error.message : 'Recherche impossible.');
+        setStatut('erreur');
+      }
     }
   }, [filtres]);
 
@@ -112,18 +200,62 @@ export function useRechercheAnnonces() {
     return () => controller.abort();
   }, [load]);
 
-  const updateFiltres = (next: Partial<RechercheFiltres>, options: { resetPage?: boolean } = {}) => {
-    setFiltres((current) => ({ ...current, ...next, page: options.resetPage === false ? (next.page ?? current.page) : (next.page ?? 1) }));
+  const updateFiltres = (
+    next: Partial<RechercheFiltres>,
+    options: { resetPage?: boolean } = {},
+  ) => {
+    setFiltres((current) => ({
+      ...current,
+      ...next,
+      page: options.resetPage === false ? (next.page ?? current.page) : (next.page ?? 1),
+    }));
   };
   const resetFiltres = () => setFiltres(initialFiltres);
   const retry = () => updateFiltres({ page: filtres.page }, { resetPage: false });
 
-  return { filtres, villes, categories, optionsError, statut, pagination, annonces, erreur, updateFiltres, resetFiltres, retry };
+  return {
+    filtres,
+    villes,
+    categories,
+    optionsError,
+    statut,
+    pagination,
+    annonces,
+    erreur,
+    updateFiltres,
+    resetFiltres,
+    retry,
+  };
 }
 
-export async function trouverAnnonceParId(id: number, signal?: AbortSignal): Promise<AnnonceRecherche | null> {
-  const response = await fetch(`${apiBase}/recherche?par_page=50`, { signal, headers: { Accept: 'application/json' } });
-  if (!response.ok) throw new Error('Impossible de charger la fiche objet.');
-  const result = await response.json();
-  return (result.data ?? []).find((item: AnnonceRecherche) => Number(item.annonce_id) === id) ?? null;
+export async function trouverAnnonceParId(
+  id: number,
+  signal: AbortSignal,
+): Promise<AnnonceRecherche | null> {
+  if (!Number.isSafeInteger(id) || id < 1) {
+    throw new RangeError('L’identifiant de l’annonce doit être un entier positif.');
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${apiBase}/recherche/${id}`, {
+      headers: { Accept: 'application/json' },
+      signal,
+    });
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new Error('Impossible de joindre le serveur pour charger cette annonce.');
+  }
+
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`Impossible de charger l’annonce (HTTP ${response.status}).`);
+  }
+
+  const annonce: unknown = await response.json();
+  if (!isAnnonceRecherche(annonce)) {
+    throw new Error('La réponse du serveur ne contient pas une annonce valide.');
+  }
+
+  return annonce;
 }

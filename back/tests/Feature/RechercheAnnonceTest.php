@@ -197,6 +197,76 @@ private function creerAnnonce(
         $this->assertNotContains('ObjetFiltreUniqueInactive', $noms);
     }
 
+    public function test_detail_public_retourne_une_annonce_active(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+        $this->assertNotNull($categorieId);
+
+        $annonceId = $this->creerAnnonce(
+            'ObjetDetailUnique',
+            'Tanger',
+            $categorieId
+        );
+
+        $objetId = DB::table('annonces')->where('id', $annonceId)->value('objet_id');
+        DB::table('objets')->where('id', $objetId)->update([
+            'photo' => 'objets/test/photo.jpg',
+            'marque' => 'Bosch',
+            'modele' => 'GSB',
+        ]);
+        DB::table('annonces')->where('id', $annonceId)->update([
+            'latitude' => 35.7595,
+            'longitude' => -5.834,
+            'livraison_possible' => 1,
+            'frais_livraison' => 20,
+        ]);
+
+        $this->getJson("/api/recherche/{$annonceId}")
+            ->assertOk()
+            ->assertJsonPath('annonce_id', $annonceId)
+            ->assertJsonPath('nom', 'ObjetDetailUnique')
+            ->assertJsonPath('marque', 'Bosch')
+            ->assertJsonPath('modele', 'GSB')
+            ->assertJsonPath('ville', 'Tanger')
+            ->assertJsonPath('livraison_possible', true)
+            ->assertJsonPath('frais_livraison', 20)
+            ->assertJsonPath('latitude', 35.7595)
+            ->assertJsonPath('longitude', -5.834);
+    }
+
+    public function test_detail_public_masque_les_annonces_inactives_archivees_ou_expirees(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+        $this->assertNotNull($categorieId);
+
+        $inactiveId = $this->creerAnnonce(
+            'ObjetDetailInactive',
+            'Tanger',
+            $categorieId,
+            'inactive'
+        );
+        $archivedId = $this->creerAnnonce(
+            'ObjetDetailArchive',
+            'Tanger',
+            $categorieId,
+            'archivee'
+        );
+        $expiredId = $this->creerAnnonce(
+            'ObjetDetailExpire',
+            'Tanger',
+            $categorieId,
+            'active',
+            0,
+            now()->subDay()->toDateString()
+        );
+
+        foreach ([$inactiveId, $archivedId, $expiredId] as $annonceId) {
+            $this->getJson("/api/recherche/{$annonceId}")
+                ->assertNotFound()
+                ->assertJsonPath('message', 'Annonce introuvable.');
+        }
+    }
+
     // 5. Récupération des villes
     public function test_liste_des_villes(): void
     {

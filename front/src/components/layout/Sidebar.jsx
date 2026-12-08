@@ -1,5 +1,16 @@
 import { NavLink } from "react-router-dom";
-import { LayoutGrid, CalendarDays, PackageCheck, History, Bell, AlertCircle, Settings, LogOut, Package, ClipboardList } from "lucide-react";
+import {
+  AlertCircle,
+  Bell,
+  CalendarDays,
+  ClipboardList,
+  History,
+  LayoutGrid,
+  LogOut,
+  Package,
+  PackageCheck,
+  Settings,
+} from "lucide-react";
 import { useLogout } from "../../hooks/useLogout";
 import "./Sidebar.css";
 
@@ -22,27 +33,81 @@ const PARTNER_NAV_ITEMS = [
   { to: "/partner/settings", label: "Profil", icon: Settings },
 ];
 
-export default function Sidebar({ role = "client", isCollapsed = true, isMobileOpen, onCloseMobile, onMouseEnter, onMouseLeave, onLogout, logoutBusy = false }) {
+export function getWorkspaceSection(role, pathname) {
+  const navItems = role === "partner" ? PARTNER_NAV_ITEMS : CLIENT_NAV_ITEMS;
+  const item = navItems.find(
+    ({ to }) => pathname === to || pathname.startsWith(`${to}/`),
+  );
+
+  return item?.label ?? "Vue d’ensemble";
+}
+
+export default function Sidebar({
+  role = "client",
+  isCollapsed = true,
+  isMobileOpen,
+  onCloseMobile,
+  onMouseEnter,
+  onMouseLeave,
+  onLogout,
+  logoutBusy = false,
+}) {
   const fallbackLogout = useLogout();
   const logout = onLogout ?? fallbackLogout.logout;
   const isLogoutBusy = onLogout ? logoutBusy : fallbackLogout.busy;
   const navItems = role === "partner" ? PARTNER_NAV_ITEMS : CLIENT_NAV_ITEMS;
-  const navLabel = role === "partner" ? "Navigation de l’espace partenaire" : "Navigation de l’espace client";
+  const navLabel = role === "partner"
+    ? "Navigation de l’espace partenaire"
+    : "Navigation de l’espace client";
+
+  const sidebarClassName = [
+    "dashboard-sidebar",
+    isCollapsed && "dashboard-sidebar--collapsed",
+    isMobileOpen && "dashboard-sidebar--mobile-open",
+  ].filter(Boolean).join(" ");
+
   return (
     <>
-      {isMobileOpen && <div className="sidebar-backdrop" onClick={onCloseMobile} aria-hidden="true" />}
-      <aside aria-label={navLabel} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} className={`dashboard-sidebar${isCollapsed ? " dashboard-sidebar--collapsed" : ""}${isMobileOpen ? " dashboard-sidebar--mobile-open" : ""}`}>
+      {isMobileOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        aria-label={navLabel}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+        className={sidebarClassName}
+      >
         <nav className="sidebar__nav">
-          {navItems.map(({ to, label, icon: Icon, end, badge }) => (
-            <NavLink key={to} to={to} end={end} onClick={onCloseMobile} title={isCollapsed ? label : undefined} className={({ isActive }) => `sidebar__link${isActive ? " sidebar__link--active" : ""}`}>
+          {navItems.map(({ to, label, icon: Icon, badge }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={onCloseMobile}
+              title={isCollapsed ? label : undefined}
+              className={({ isActive }) =>
+                `sidebar__link${isActive ? " sidebar__link--active" : ""}`
+              }
+            >
               <Icon size={19} strokeWidth={2} aria-hidden="true" />
               <span className="sidebar__link-label">{label}</span>
               {badge > 0 && <span className="sidebar__badge">{badge}</span>}
             </NavLink>
           ))}
         </nav>
+
         <div className="sidebar__footer">
-          <button type="button" className="sidebar__logout-btn" onClick={logout} disabled={isLogoutBusy} title={isCollapsed ? "Déconnexion" : undefined}>
+          <button
+            type="button"
+            className="sidebar__logout-btn"
+            onClick={logout}
+            disabled={isLogoutBusy}
+            title={isCollapsed ? "Déconnexion" : undefined}
+          >
             <LogOut size={19} strokeWidth={2} aria-hidden="true" />
             <span className="sidebar__logout-label">Déconnexion</span>
           </button>

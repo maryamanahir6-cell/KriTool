@@ -640,4 +640,49 @@ class DemandeController extends Controller
             'nombre_locations' => $historique->count(),
         ]);
     }
+    //pour historque des demndes termine
+    // Historique des demandes terminées du partenaire
+    //GET /api/partenaire/demandes/{id}
+public function historiqueDemandes(Request $request)
+{
+    // Vérifier que le partenaire est connecté
+    $partenaire = $this->partenaireConnecte($request);
+
+    // Récupérer uniquement les demandes terminées
+    $demandes = DB::table('reservations as r')
+        ->join('annonces as a', 'r.annonce_id', '=', 'a.id')
+        ->join('objets as o', 'a.objet_id', '=', 'o.id')
+        ->join('utilisateurs as u', 'r.client_id', '=', 'u.id')
+
+        ->where('o.partenaire_id', $partenaire->id)
+        ->where('r.statut', 'terminee')
+
+        ->select(
+            'r.id',
+            'r.quantite',
+            'r.date_debut',
+            'r.date_fin',
+            'r.statut',
+            'r.prix_total',
+            // Informations sur l'équipement
+            'o.id as objet_id',
+            'o.nom as nom_objet',
+            'o.photo as photo_objet',
+
+            // Informations sur le client
+            'u.id as client_id',
+            'u.nom as nom_client',
+            'u.prenom as prenom_client',
+            'u.surnom as surnom_client'
+        )
+
+        ->orderByDesc('r.date_fin')
+        ->get();
+
+    return response()->json([
+        'message' => 'Historique des demandes récupéré avec succès.',
+        'total' => $demandes->count(),
+        'demandes' => $demandes
+    ], 200);
+}
 }
