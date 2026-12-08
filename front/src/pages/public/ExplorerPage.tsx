@@ -11,7 +11,9 @@ const PRICE_PRESETS = ['50', '100', '150', '250'];
 
 export default function ExplorerPage() {
   const navigate = useNavigate();
-  const { hash } = useLocation();
+  const location = useLocation();
+  const { hash } = location;
+  const focusAnnonce = (location.state as { focusAnnonce?: AnnonceRecherche } | null)?.focusAnnonce ?? null;
   const {
     filtres,
     villes,
@@ -31,6 +33,10 @@ export default function ExplorerPage() {
   const [selectedAnnonceId, setSelectedAnnonceId] = useState<number | null>(null);
   const [hoveredAnnonceId, setHoveredAnnonceId] = useState<number | null>(null);
   const [isMapExpanded, setIsMapExpanded] = useState(false);
+  const [focusMapOnly, setFocusMapOnly] = useState(Boolean(focusAnnonce));
+
+  const initialFiltresRef = useRef(filtres);
+  const mapAnnonces = focusMapOnly && focusAnnonce ? [focusAnnonce] : annonces;
 
   const resultsRef = useRef<HTMLElement | null>(null);
   const mapWrapRef = useRef<HTMLDivElement | null>(null);
@@ -42,6 +48,17 @@ export default function ExplorerPage() {
   useEffect(() => {
     setPrixMaxInput(filtres.prixMax);
   }, [filtres.prixMax]);
+
+  useEffect(() => {
+    const initial = initialFiltresRef.current;
+    const filtersChanged = initial.q !== filtres.q
+      || initial.ville !== filtres.ville
+      || initial.categorieId !== filtres.categorieId
+      || initial.prixMax !== filtres.prixMax
+      || initial.tri !== filtres.tri
+      || initial.page !== filtres.page;
+    if (filtersChanged) setFocusMapOnly(false);
+  }, [filtres]);
 
   // Mise à jour automatique de la recherche et de la carte lors de la saisie texte / prix max
   useEffect(() => {
@@ -73,6 +90,13 @@ export default function ExplorerPage() {
       resultsRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
   }, [hash]);
+
+  useEffect(() => {
+    if (!focusAnnonce) return;
+    setSelectedAnnonceId(focusAnnonce.annonce_id);
+    const timer = window.setTimeout(() => mapWrapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    return () => window.clearTimeout(timer);
+  }, [focusAnnonce]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -272,7 +296,7 @@ export default function ExplorerPage() {
         {/* Carte Leaflet affichant tous les objets retournés par la recherche */}
         <div ref={mapWrapRef} className="kt-explorer-map-block">
           <CarteAnnoncesLeaflet
-            annonces={annonces}
+            annonces={mapAnnonces}
             selectedAnnonceId={selectedAnnonceId}
             hoveredAnnonceId={hoveredAnnonceId}
             onSelectAnnonce={(annonce) => setSelectedAnnonceId(annonce.annonce_id)}

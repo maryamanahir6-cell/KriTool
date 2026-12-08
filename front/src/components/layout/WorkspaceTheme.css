@@ -152,6 +152,20 @@ html[data-theme="dark"] .dashboard-shell .overview-page {
 .ws-status--pending { background: #fff1e1; color: #824011; }
 .ws-status--active { background: #e5f2ff; color: #215c8a; }
 .ws-status--negative { background: #fce7e4; color: #8c332b; }
+.ws-client-rentals-table { min-width: 760px; }
+.ws-bookings-table td:has(.ws-payment) { display: none; }
+.ws-payment { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; font-weight: 750; white-space: nowrap; }
+.ws-payment--done { color: #1f7a51; }
+.ws-payment--pending { color: #a45313; }
+.ws-text-button { padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; }
+.ws-text-button:hover { background: transparent; transform: none; text-decoration: underline; }
+.ws-payment-progress { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; color: var(--dashboard-muted); font-size: .8rem; font-weight: 700; }
+.ws-payment-progress i { width: 28px; height: 2px; background: var(--dashboard-line); }
+.ws-payment-progress span.is-current { color: #a74613; }
+.ws-payment-progress span.is-done { color: #1f7a51; }
+.ws-payment-success { display: flex; align-items: flex-start; gap: 10px; padding: 13px; border-radius: 10px; background: #e7f5ee; color: #175d3e; }
+.ws-payment-success p { margin: 4px 0 0; color: #376a54; font-size: .86rem; }
+.ws-payment-form { margin: 0; }
 .ws-empty { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--ws-subtle); border-radius: 10px; color: var(--dashboard-muted); padding: 14px; }
 .ws-empty p { margin: 0; }
 .ws-form { display: grid; gap: 13px; max-width: 760px; }

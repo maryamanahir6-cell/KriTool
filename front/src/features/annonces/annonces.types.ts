@@ -6,6 +6,7 @@ export type AnnonceRecherche = {
   nom: string;
   description?: string | null;
   photo: string | null;
+  photos?: string[] | null;
   marque?: string | null;
   modele?: string | null;
   etat?: string | null;
