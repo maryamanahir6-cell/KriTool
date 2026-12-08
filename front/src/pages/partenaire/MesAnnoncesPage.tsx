@@ -8,10 +8,9 @@ import {
 } from '../../features/annonces/annonces.api';
 
 import FormulairePremium from '../../features/premium/FormulairePremium';
-import type { useWorkspaceDemo } from '../../features/workspace/useWorkspaceDemo';
 import './MesAnnoncesPage.css';
 
-type PartenaireContext = { base: string; demo: ReturnType<typeof useWorkspaceDemo> };
+type PartenaireContext = { base: string };
 type Onglet = 'active' | 'archivee';
 
 const argent = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' });
@@ -24,7 +23,7 @@ function PhotoAnnonce({ url, nom }: { url: string | null; nom: string }) {
 }
 
 export default function MesAnnoncesPage() {
-  const { base, demo } = useOutletContext<PartenaireContext>();
+  const { base } = useOutletContext<PartenaireContext>();
   const location = useLocation();
   const [annonces, setAnnonces] = useState<AnnoncePartenaire[]>([]);
   const [onglet, setOnglet] = useState<Onglet>('active');
@@ -156,7 +155,7 @@ export default function MesAnnoncesPage() {
                     <>
                       <Link className="ws-btn" to={`${base}/annonces/${annonce.annonce_id}/modifier`}>Modifier</Link>
                       <button type="button" className="ws-btn" onClick={() => setAnnoncePremium(annonce.annonce_id)}>
-                        <Sparkles size={16} aria-hidden="true" /> Premium 
+                        <Sparkles size={16} aria-hidden="true" /> Premium
                       </button>
                       <button className="ws-btn" type="button" disabled={annonceEnCours !== null} onClick={() => {
                         setActionErreur('');
@@ -220,13 +219,9 @@ export default function MesAnnoncesPage() {
       )}
       {annonceChoisie && <FormulairePremium
         key={annonceChoisie.annonce_id}
+        annonceId={annonceChoisie.annonce_id}
         nomAnnonce={annonceChoisie.nom}
-        demande={demo.snapshot.demandesPremium[annonceChoisie.annonce_id]}
         onClose={() => setAnnoncePremium(null)}
-        onConfirm={forfait => demo.update(data => ({
-          ...data,
-          demandesPremium: { ...data.demandesPremium, [annonceChoisie.annonce_id]: forfait },
-        }))}
       />}
     </div>
   );
