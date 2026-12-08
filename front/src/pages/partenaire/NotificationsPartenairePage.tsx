@@ -8,6 +8,7 @@ import { workspacePreview } from '../../features/workspace/demoConfig';
 import '../client/Notifications.css';
 
 const evenements = {
+  reservation: { titre: 'Réservation', filtre: 'reservation', categorie: 'reservation' },
   demande_recue: { titre: 'Nouvelle demande', filtre: 'reservation', categorie: 'reservation' },
   reservation_annulee: { titre: 'Réservation annulée', filtre: 'reservation', categorie: 'reservation' },
   retour_prevu: { titre: 'Retour prévu', filtre: 'return', categorie: 'reservation' },
@@ -29,6 +30,42 @@ type Notification = {
   reservation_id?: number | null;
   annonce_id?: number | null;
 };
+
+function estObjet(valeur: unknown): valeur is Record<string, unknown> {
+  return valeur !== null && typeof valeur === 'object' && !Array.isArray(valeur);
+}
+
+function lireNotifications(reponse: unknown): Notification[] {
+  const enveloppe = estObjet(reponse) ? reponse.data ?? reponse : reponse;
+  const lignes = estObjet(enveloppe)
+    ? enveloppe.notifications ?? enveloppe.items ?? enveloppe.data
+    : enveloppe;
+
+  if (!Array.isArray(lignes)) {
+    throw new Error('L’API des notifications doit renvoyer une liste JSON.');
+  }
+
+  return lignes.flatMap(ligne => {
+    if (!estObjet(ligne)) return [];
+    const { id, type, message, created_at, reservation_id, annonce_id } = ligne;
+    if (
+      (typeof id !== 'number' && typeof id !== 'string')
+      || typeof type !== 'string' || !Object.hasOwn(evenements, type)
+      || typeof message !== 'string'
+    ) return [];
+
+    const lu = ligne.lu ?? ligne.read;
+    return [{
+      id,
+      type: type as Notification['type'],
+      message,
+      lu: lu === true || lu === 1 || lu === '1',
+      created_at: typeof created_at === 'string' ? created_at : '',
+      reservation_id: typeof reservation_id === 'number' ? reservation_id : null,
+      annonce_id: typeof annonce_id === 'number' ? annonce_id : null,
+    }];
+  });
+}
 
 const dateDemo = (jours: number) => new Date(Date.now() - jours * 86_400_000).toISOString();
 
@@ -104,13 +141,10 @@ export default function NotificationsPartenairePage() {
     if (workspacePreview) return;
     const controller = new AbortController();
 
-    requetePartenaire<{ data: Notification[] }>(api, { signal: controller.signal })
+    requetePartenaire<unknown>(api, { signal: controller.signal })
       .then(reponse => {
         if (controller.signal.aborted) return;
-        if (!Array.isArray(reponse?.data)) {
-          throw new Error('La réponse des notifications est invalide.');
-        }
-        setNotifications(reponse.data.filter(item => Object.hasOwn(evenements, item.type)));
+        setNotifications(lireNotifications(reponse));
       })
       .catch(cause => {
         if (!controller.signal.aborted) setErreurChargement(erreurDemande(cause));

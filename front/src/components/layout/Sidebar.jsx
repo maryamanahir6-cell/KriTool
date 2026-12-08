@@ -11,7 +11,11 @@ import {
   Star,
   AlertCircle,
   Settings,
+  LogOut,
 } from "lucide-react";
+import { useLogout } from "../../hooks/useLogout";
+import "./Sidebar.css";
+import "./WorkspaceSidebarFix.css";
 
 const NAV_ITEMS = [
   { to: "/dashboard/overview", label: "Vue d’ensemble", icon: LayoutGrid, end: true },
@@ -87,6 +91,7 @@ export default function Sidebar({
   const busy = onLogout ? logoutBusy : fallbackLogout.busy;
   const className = [
     "dashboard-sidebar",
+    role === "partner" && "dashboard-sidebar--partner",
     collapsed && "dashboard-sidebar--collapsed",
     mobileOpen && "dashboard-sidebar--mobile-open",
   ].filter(Boolean).join(" ");

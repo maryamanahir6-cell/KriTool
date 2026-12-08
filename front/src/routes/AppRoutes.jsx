@@ -56,9 +56,7 @@ export default function AppRoutes() {
     const role = clientOpen ? "client" : "partenaire";
     const renderWorkspace = profile => <Routes location={location} returnTo={remembered} profile={profile} />;
     return workspacePreview ? renderWorkspace() : (
-      <RequireRole key={role} role={role}>
-        {renderWorkspace}
-      </RequireRole>
+      <RequireRole key={role} role={role} render={renderWorkspace} />
     );
   }
 
