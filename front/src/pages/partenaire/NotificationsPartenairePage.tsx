@@ -8,7 +8,19 @@ import { workspacePreview } from '../../features/workspace/demoConfig';
 import '../client/Notifications.css';
 
 const evenements = {
-  reservation: { titre: 'Réservation', filtre: 'reservation', categorie: 'reservation' },
+  annonce: { titre: 'Nouvelle annonce', filtre: 'premium', categorie: 'announcement' },
+  demande_reservation: { titre: 'Nouvelle demande', filtre: 'reservation', categorie: 'reservation' },
+  reservation: { titre: 'Réservation confirmée', filtre: 'reservation', categorie: 'reservation' },
+  annulation: { titre: 'Réservation annulée', filtre: 'reservation', categorie: 'reservation' },
+  retour: { titre: 'Retour prévu', filtre: 'return', categorie: 'reservation' },
+  caution: { titre: 'Mise à jour de la caution', filtre: 'payment', categorie: 'reservation' },
+  evaluation: { titre: 'Avis du client publié', filtre: 'review', categorie: 'comment' },
+  reclamation: { titre: 'Nouvelle réclamation', filtre: 'review', categorie: 'comment' },
+  compte: { titre: 'Mise à jour du compte', filtre: 'premium', categorie: 'comment' },
+  paiement: { titre: 'Paiement reçu', filtre: 'payment', categorie: 'reservation' },
+  email_evaluation: { titre: 'E-mail d’évaluation envoyé', filtre: 'email', categorie: 'reservation' },
+  email_confirmation: { titre: 'E-mail de confirmation envoyé', filtre: 'email', categorie: 'reservation' },
+  premium: { titre: 'Mise à jour Premium', filtre: 'premium', categorie: 'announcement' },
   demande_recue: { titre: 'Nouvelle demande', filtre: 'reservation', categorie: 'reservation' },
   reservation_annulee: { titre: 'Réservation annulée', filtre: 'reservation', categorie: 'reservation' },
   retour_prevu: { titre: 'Retour prévu', filtre: 'return', categorie: 'reservation' },
@@ -141,10 +153,14 @@ export default function NotificationsPartenairePage() {
     if (workspacePreview) return;
     const controller = new AbortController();
 
-    requetePartenaire<unknown>(api, { signal: controller.signal })
+    requetePartenaire<{ notifications?: { data?: Notification[] } }>(api, { signal: controller.signal })
       .then(reponse => {
         if (controller.signal.aborted) return;
-        setNotifications(lireNotifications(reponse));
+        const donnees = reponse?.notifications?.data;
+        if (!Array.isArray(donnees)) {
+          throw new Error('La réponse des notifications est invalide.');
+        }
+        setNotifications(donnees.filter(item => Object.hasOwn(evenements, item.type)));
       })
       .catch(cause => {
         if (!controller.signal.aborted) setErreurChargement(erreurDemande(cause));
@@ -161,8 +177,8 @@ export default function NotificationsPartenairePage() {
     try {
       if (!workspacePreview && !notification?.lu) {
         const suffixe = notification
-          ? `/${encodeURIComponent(notification.id)}/lue`
-          : '/toutes-lues';
+          ? `/${encodeURIComponent(notification.id)}/lire`
+          : '/lire-toutes';
         await requetePartenaire(api + suffixe, { method: 'PATCH' });
       }
 
