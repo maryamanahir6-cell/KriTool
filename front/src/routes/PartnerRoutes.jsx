@@ -13,7 +13,7 @@ import DetailDemandePage from "../pages/partenaire/DetailDemandePage";
 import HistoriquePartenairePage from "../pages/partenaire/HistoriquePartenairePage";
 import FicheClientPage from "../pages/partenaire/FicheClientPage";
 import { workspacePreview } from "../features/workspace/demoConfig";
-import Notifications from "../pages/client/Notifications";
+import NotificationsPartenairePage from "../pages/partenaire/NotificationsPartenairePage";
 
 export default function PartnerRoutes({ location, returnTo, profile }) {
   return (
@@ -29,7 +29,7 @@ export default function PartnerRoutes({ location, returnTo, profile }) {
         <Route path="demandes/:rentalId/client" element={workspacePreview ? <ClientProfilePage /> : <FicheClientPage />} />
         <Route path="active-rentals" element={<Navigate to="/partner/demandes?statut=en_cours" replace />} />
         <Route path="history" element={workspacePreview ? <RentalsPage section="history" /> : <HistoriquePartenairePage />} />
-        <Route path="notifications" element={<Notifications />} />
+        <Route path="notifications" element={<NotificationsPartenairePage />} />
         <Route path="claims" element={<ClaimsPage />} />
         <Route path="premium" element={<Navigate to="/partner/annonces" replace />} />
         <Route path="settings" element={<SettingsPage />} />
