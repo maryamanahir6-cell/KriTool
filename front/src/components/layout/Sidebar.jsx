@@ -66,27 +66,72 @@ const sections = {
   "/partner/notifications": "Compte et assistance",
 };
 
-export default function Sidebar({ role, open, onSelect }) {
+export default function Sidebar({
+  role = "client",
+  open,
+  onSelect,
+  isCollapsed,
+  isMobileOpen,
+  onCloseMobile,
+  onMouseEnter,
+  onMouseLeave,
+  onLogout,
+  logoutBusy = false,
+}) {
+  const fallbackLogout = useLogout();
   const items = role === "partner" ? PARTNER_NAV : NAV_ITEMS;
+  const mobileOpen = isMobileOpen ?? open ?? false;
+  const collapsed = isCollapsed ?? (open === undefined);
+  const closeMobile = onCloseMobile ?? onSelect;
+  const logout = onLogout ?? fallbackLogout.logout;
+  const busy = onLogout ? logoutBusy : fallbackLogout.busy;
+  const className = [
+    "dashboard-sidebar",
+    collapsed && "dashboard-sidebar--collapsed",
+    mobileOpen && "dashboard-sidebar--mobile-open",
+  ].filter(Boolean).join(" ");
 
   return (
-    <nav id="workspace-sidebar" className={"dashboard-sidebar" + (open ? " dashboard-sidebar--mobile-open" : "")} aria-label="Rubriques de mon espace">
-      <div className="sidebar__nav">
-        {items.map(({ to, label, icon: Icon, end }) => (
-          <Fragment key={to}>
-          {sections[to] && <p className="atelier-nav-label">{sections[to]}</p>}
-          <NavLink
-            onClick={onSelect}
-            to={to}
-            end={end}
-            className={({ isActive }) => isActive ? "sidebar__link sidebar__link--active" : "sidebar__link"}
-          >
-            <Icon size={19} strokeWidth={2} aria-hidden="true" />
-            <span className="sidebar__link-label">{label}</span>
-          </NavLink>
-          </Fragment>
-        ))}
-      </div>
-    </nav>
+    <>
+      {mobileOpen && isMobileOpen !== undefined && (
+        <div className="sidebar-backdrop" onClick={closeMobile} aria-hidden="true" />
+      )}
+      <aside
+        id="workspace-sidebar"
+        className={className}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+      >
+        <nav className="sidebar__nav" aria-label="Rubriques de mon espace">
+          {items.map(({ to, label, icon: Icon, end, badge }) => (
+            <Fragment key={to}>
+              {sections[to] && <p className="atelier-nav-label">{sections[to]}</p>}
+              <NavLink
+                to={to}
+                end={end}
+                onClick={closeMobile}
+                title={collapsed ? label : undefined}
+                className={({ isActive }) =>
+                  isActive ? "sidebar__link sidebar__link--active" : "sidebar__link"
+                }
+              >
+                <Icon size={19} strokeWidth={2} aria-hidden="true" />
+                <span className="sidebar__link-label">{label}</span>
+                {badge > 0 && <span className="sidebar__badge">{badge}</span>}
+              </NavLink>
+            </Fragment>
+          ))}
+        </nav>
+        {(onLogout || isCollapsed !== undefined) && (
+          <div className="sidebar__footer">
+            <button type="button" className="sidebar__logout-btn" onClick={logout}
+              disabled={busy} title={collapsed ? "Déconnexion" : undefined}>
+              <LogOut size={19} aria-hidden="true" />
+              <span className="sidebar__logout-label">Déconnexion</span>
+            </button>
+          </div>
+        )}
+      </aside>
+    </>
   );
 }
