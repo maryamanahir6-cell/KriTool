@@ -8,7 +8,6 @@ import {
   LayoutGrid,
   LogOut,
   Package,
-  PackageCheck,
   Settings,
 } from "lucide-react";
 import { useLogout } from "../../hooks/useLogout";
@@ -17,8 +16,6 @@ import "./Sidebar.css";
 const CLIENT_NAV_ITEMS = [
   { to: "/dashboard/overview", label: "Vue d’ensemble", icon: LayoutGrid },
   { to: "/dashboard/reservations", label: "Mes réservations", icon: CalendarDays },
-  { to: "/dashboard/active-rentals", label: "Locations en cours", icon: PackageCheck },
-  { to: "/dashboard/history", label: "Historique", icon: History },
   { to: "/dashboard/notifications", label: "Notifications", icon: Bell },
   { to: "/dashboard/claims", label: "Réclamations", icon: AlertCircle, badge: 1 },
   { to: "/dashboard/settings", label: "Profil", icon: Settings },

@@ -218,6 +218,18 @@
   display: none;
 }
 
+/* En mode réduit, seuls les pictogrammes restent visibles. */
+.dashboard-sidebar.dashboard-sidebar--collapsed .sidebar__link-label,
+.dashboard-sidebar.dashboard-sidebar--collapsed .sidebar__logout-label {
+  display: none;
+}
+.dashboard-sidebar.dashboard-sidebar--collapsed .sidebar__link,
+.dashboard-sidebar.dashboard-sidebar--collapsed .sidebar__logout-btn {
+  justify-content: center;
+  gap: 0;
+  padding-inline: 0;
+}
+
 @media (max-width: 760px) {
   .dashboard-sidebar,
   .dashboard-sidebar--collapsed,
@@ -279,5 +291,18 @@
   .dashboard-sidebar,
   .dashboard-sidebar--collapsed {
     transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard-sidebar.dashboard-sidebar--mobile-open.dashboard-sidebar--collapsed .sidebar__link,
+  .dashboard-sidebar.dashboard-sidebar--mobile-open.dashboard-sidebar--collapsed .sidebar__logout-btn {
+    justify-content: flex-start;
+    gap: 10px;
+    padding-inline: 11px;
+  }
+  .dashboard-sidebar.dashboard-sidebar--mobile-open.dashboard-sidebar--collapsed .sidebar__link-label,
+  .dashboard-sidebar.dashboard-sidebar--mobile-open.dashboard-sidebar--collapsed .sidebar__logout-label {
+    display: block;
   }
 }
