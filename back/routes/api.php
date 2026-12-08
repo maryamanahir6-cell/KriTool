@@ -5,6 +5,8 @@ use App\Http\Controllers\RechercheController;
 use App\Http\Controllers\Client\DashboardController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Partenaire\PremiumController;
+use App\Http\Controllers\Partenaire\DemandeController;
+
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion',[AuthController::class,'connexion'])->middleware('throttle:10,1');
 Route::post('/2fa/verifier',[AuthController::class,'verifierCode'])->middleware('throttle:10,1');
@@ -42,6 +44,36 @@ Route::middleware('auth:sanctum')->group(function(){
     Route::get('/profile',[AuthController::class ,'profile']);
      // Dashboard client
     Route::get('/client/dashboard', [DashboardController::class, 'index']);
+    });
+//les demande de paretanie
+
+Route::middleware('auth:sanctum')
+    ->prefix('partenaire/demandes')
+    ->group(function () {
+        Route::get('/', [DemandeController::class,'listerDemandes']);
+        //  Afficher le détail d'une demande
+        Route::get('/{id}', [DemandeController::class,'afficherDossier']);
+        //  Envoyer le code 2FA pour accepter une demande
+        Route::post('/{id}/envoyer-code', [ DemandeController::class,'envoyerCodeAcceptation']);
+        //  Vérifier le code et accepter la demande
+        Route::post('/{id}/accepter', [DemandeController::class,'accepterDemande']);
+        //  Refuser une demande
+        Route::patch('/{id}/refuser', [ DemandeController::class,'refuserDemande']);
+        //  Envoyer le code pour consulter la fiche du client
+        Route::post('/{id}/client/envoyer-code', [
+            DemandeController::class,
+            'envoyerCodeFicheClient'
+        ]);
+        //  Vérifier le code de la fiche client
+        Route::post('/{id}/client/verifier-code', [ DemandeController::class,'verifierCodeFicheClient'
+        ]);
+        //  Afficher la fiche du client
+        Route::get('/{id}/client', [DemandeController::class,'afficherFicheClient'
+        ]);
+
+        //  Afficher l'historique des locations du client
+        Route::get('/{id}/client/historique', [DemandeController::class,'historiqueLocationsClient']);
+
     });
 ?>
 
