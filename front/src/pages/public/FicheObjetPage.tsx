@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { AnnonceRecherche } from '../../features/annonces/annonces.types';
+import CarteAnnonceDetail from '../../features/catalogue/CarteAnnonceDetail';
 import {
   ETAT_LABELS,
   formatDateFR,
@@ -144,9 +145,17 @@ export default function FicheObjetPage() {
   useEffect(() => {
     if (!annonce) return undefined;
     const controller = new AbortController();
-    fetch(`${apiBase}/recherche?categorie_id=${annonce.categorie_id}&par_page=4&tri=recent`, { headers: { Accept: 'application/json' }, signal: controller.signal })
-      .then((response) => response.json())
-      .then((result) => setPropositions((result.data ?? []).filter((item: AnnonceRecherche) => item.annonce_id !== annonce.annonce_id).slice(0, 3)))
+    const options = { headers: { Accept: 'application/json' }, signal: controller.signal };
+    Promise.all([
+      fetch(`${apiBase}/recherche?categorie_id=${annonce.categorie_id}&par_page=8&tri=recent`, options).then((response) => response.json()),
+      fetch(`${apiBase}/recherche?ville=${encodeURIComponent(annonce.ville)}&par_page=8&tri=recent`, options).then((response) => response.json()),
+    ])
+      .then(([categoryResult, cityResult]) => {
+        const merged = [...(categoryResult.data ?? []), ...(cityResult.data ?? [])]
+          .filter((item: AnnonceRecherche) => item.annonce_id !== annonce.annonce_id)
+          .filter((item: AnnonceRecherche, index: number, list: AnnonceRecherche[]) => list.findIndex((candidate) => candidate.annonce_id === item.annonce_id) === index);
+        setPropositions(merged.slice(0, 3));
+      })
       .catch(() => { if (!controller.signal.aborted) setPropositions([]); });
     return () => controller.abort();
   }, [annonce]);
@@ -380,7 +389,7 @@ export default function FicheObjetPage() {
             {retour && <p className="kt-fiche__feedback" role="status">{retour}</p>}
           </section>
       </div>
-      <section className="kt-proposals" aria-labelledby="proposals-title"><div className="kt-proposals__head"><div><span className="kt-eyebrow">Vous pourriez aussi aimer</span><h2 id="proposals-title">Propositions à louer</h2></div><Link to={`/explorer?categorie_id=${annonce.categorie_id}`}>Voir la catégorie <ChevronRight size={16} /></Link></div>{propositions.length > 0 ? <div className="kt-proposals__grid">{propositions.map((item) => <Link to={`/equipement/${item.annonce_id}`} state={{ annonce: item }} className="kt-proposal" key={item.annonce_id}><img src={resolveAnnoncePhoto(item.photo, item.categorie)} alt={item.nom} /><div><strong>{item.nom}</strong><span>{formatPrixMAD(item.prix_par_jour)} / jour</span></div></Link>)}</div> : <p>Découvrez d’autres outils similaires dans la même catégorie.</p>}</section>
+      <section className="kt-proposals" aria-labelledby="proposals-title"><div className="kt-proposals__head"><div><span className="kt-eyebrow">Vous pourriez aussi aimer</span><h2 id="proposals-title">Propositions à louer</h2></div><Link to={`/explorer?categorie_id=${annonce.categorie_id}`}>Voir la catégorie <ChevronRight size={16} /></Link></div>{propositions.length > 0 ? <div className="kt-proposals__grid">{propositions.map((item) => <CarteAnnonceDetail annonce={item} key={item.annonce_id} />)}</div> : <p>Découvrez d’autres outils similaires dans la même catégorie.</p>}</section>
     </div>
   );
 }

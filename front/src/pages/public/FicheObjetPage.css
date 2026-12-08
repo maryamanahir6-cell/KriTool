@@ -813,6 +813,13 @@
 .kt-proposal span {
   font-size: 11px;
 }
+.kt-proposals__grid .kt-result-card { min-height: 0; }
+.kt-proposals__grid .kt-result-card__media { height: 78px; }
+.kt-proposals__grid .kt-result-card__body { gap: 4px; padding: 7px 8px; }
+.kt-proposals__grid .kt-result-card__details { padding: 6px 8px; font-size: 11px; }
+.kt-proposals__grid .kt-result-card__partner { font-size: 11px; }
+.kt-proposals__grid .kt-result-card__price strong { font-size: 15px; }
+.kt-proposals__grid .kt-result-card__link { min-height: 30px; padding: 5px 8px; font-size: 11px; }
 .kt-fiche__image-wrap {
   aspect-ratio: 16 / 6.5;
   max-height: 380px;
