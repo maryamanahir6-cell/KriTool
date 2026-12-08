@@ -52,7 +52,7 @@ type AnnoncePubliee = {
   photos: string[];
 };
 
-async function requetePartenaire<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function requetePartenaire<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('token');
   if (!token) throw new Error('Connecte-toi avec ton compte partenaire.');
 
@@ -77,7 +77,10 @@ async function requetePartenaire<T>(path: string, init: RequestInit = {}): Promi
 
     const body = result as { errors?: Record<string, string[]>; message?: string } | null;
     const errors = body?.errors ? Object.values(body.errors).flat() : [];
-    throw new Error(errors.join(' ') || body?.message || `La requête a échoué (HTTP ${response.status}).`);
+    throw Object.assign(
+      new Error(errors.join(' ') || body?.message || `La requête a échoué (HTTP ${response.status}).`),
+      { status: response.status },
+    );
   }
 
   return result as T;

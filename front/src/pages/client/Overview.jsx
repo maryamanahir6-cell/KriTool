@@ -103,7 +103,11 @@ export default function Overview() {
   };
 
   return (
-    <div className="overview-page">
+    <div className="overview-page atelier-overview">
+          <WelcomeBanner
+            userName={userName}
+            onNewReservation={() => navigate("/explorer")}
+          />
       {normalizedQuery && (
         <div className="overview-filter" role="status">
           <span>
@@ -119,11 +123,6 @@ export default function Overview() {
 
       <div className="overview-layout">
         <div className="overview-main">
-          <WelcomeBanner
-            userName={userName}
-            onNewReservation={() => navigate("/")}
-          />
-
           <section className="overview-top-grid" aria-label="Aperçu du compte">
             <article
               className="overview-panel"
@@ -138,7 +137,7 @@ export default function Overview() {
                   Tout consulter <ArrowUpRight size={15} />
                 </Link>
               </div>
-              <div className="stats-grid">
+              <div className="stats-grid atelier-stats">
                 {stats.slice(0, 4).map((stat, index) => {
                   const visual = STAT_VISUALS[index];
                   return (
@@ -158,7 +157,7 @@ export default function Overview() {
             <ReturnCalendar rentals={filteredRentals} />
           </section>
 
-          <DashboardAnimation onNewReservation={() => navigate("/")} />
+          <DashboardAnimation onNewReservation={() => navigate("/explorer")} />
         </div>
 
         <aside className="overview-side" aria-label="Messages et favoris">

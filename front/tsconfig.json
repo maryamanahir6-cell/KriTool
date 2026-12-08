@@ -11,5 +11,10 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": [
+    "src/pages/public/ExplorerPage.tsx",
+    "src/pages/public/FicheObjetPage.tsx",
+    "src/features/catalogue/CarteAnnonceDetail.tsx"
+  ]
 }

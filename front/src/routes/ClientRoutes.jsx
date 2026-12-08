@@ -7,10 +7,11 @@ import {
 import Overview from "../pages/client/Overview";
 import Notifications from "../pages/client/Notifications";
 
-export default function ClientRoutes({ location }) {
+export default function ClientRoutes({ location, returnTo, profile }) {
   return (
     <Routes location={location}>
-      <Route path="/dashboard" element={<DashboardLayout />}>
+      <Route path="/dashboard" element={<DashboardLayout returnTo={returnTo} profile={profile} />}>
+        <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<Overview />} />
         <Route path="reservations" element={<RentalsPage section="reservations" />} />
         <Route path="reservations/:rentalId" element={<RentalPage />} />
