@@ -78,31 +78,29 @@ Route::middleware('auth:sanctum')
         Route::get('/historique', [DemandeController::class, 'historiqueDemandes']);
 
     });
-    //notification
-    Route::middleware('auth:sanctum')->prefix('notifications')
-    ->group(function () {
-        // Afficher et filtrer les notifications
-        Route::get('/', [NotificationController::class, 'index']);
-        // Compter les notifications non lues
-        Route::get('/count-non-lues', [ NotificationController::class,
-            'compterNonLues'
-        ]);
-        // Marquer toutes comme lues
-        Route::patch('/lire-toutes', [ NotificationController::class,
-            'marquerToutesCommeLues'
-     
-        ]);
-        // Marquer une notification comme lue
-        Route::patch('/{id}/lire', [
-            NotificationController::class,
-            'marquerCommeLue'
-        ]);
-
-        // Supprimer une notification
-        Route::delete('/{id}', [
-            NotificationController::class,
-            'supprimer'
-        ]);
+    // Notifications partenaire (l'ancien préfixe reste disponible).
+    Route::middleware('auth:sanctum')->group(function () {
+        foreach (['notifications', 'partenaire/notifications'] as $prefix) {
+            Route::prefix($prefix)->group(function () {
+                Route::get('/', [NotificationController::class, 'index']);
+                Route::get('/count-non-lues', [
+                    NotificationController::class,
+                    'compterNonLues'
+                ]);
+                Route::patch('/lire-toutes', [
+                    NotificationController::class,
+                    'marquerToutesCommeLues'
+                ]);
+                Route::patch('/{id}/lire', [
+                    NotificationController::class,
+                    'marquerCommeLue'
+                ]);
+                Route::delete('/{id}', [
+                    NotificationController::class,
+                    'supprimer'
+                ]);
+            });
+        }
     });
 ?>
 
