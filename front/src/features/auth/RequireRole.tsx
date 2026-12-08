@@ -1,9 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 
+type WorkspaceProfile = {
+  name?: string;
+  firstName?: string;
+  surnom?: string;
+  nom?: string;
+  prenom?: string;
+  role: string;
+};
+
 type Props = {
   role: 'client' | 'partenaire';
-  children: ReactNode;
+  children: ReactNode | ((profile: WorkspaceProfile) => ReactNode);
 };
 
 type Status = 'loading' | 'allowed' | 'login' | 'forbidden' | 'error';
@@ -14,13 +23,14 @@ const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api')
 export default function RequireRole({ role, children }: Props) {
   const token = localStorage.getItem('token');
   const [status, setStatus] = useState<Status>('loading');
+  const [authorized, setAuthorized] = useState<{ token: string; profile: WorkspaceProfile } | null>(null);
 
   useEffect(() => {
     if (!token) return;
 
     const controller = new AbortController();
 
-    async function checkProfile() {
+    async function checkProfile(token: string) {
       try {
         const response = await fetch(`${apiBase}/profile`, {
           signal: controller.signal,
@@ -54,14 +64,20 @@ export default function RequireRole({ role, children }: Props) {
         const profile = body.user ?? body.utilisateur ?? body.data ?? body;
 
         if (!controller.signal.aborted) {
-          setStatus(profile.role === role ? 'allowed' : 'forbidden');
+          if (profile?.role === role) {
+            setAuthorized({ token, profile });
+            setStatus('allowed');
+          } else {
+            setAuthorized(null);
+            setStatus('forbidden');
+          }
         }
       } catch {
         if (!controller.signal.aborted) setStatus('error');
       }
     }
 
-    void checkProfile();
+    void checkProfile(token);
     return () => controller.abort();
   }, [token, role]);
 
@@ -73,5 +89,8 @@ export default function RequireRole({ role, children }: Props) {
   if (status === 'forbidden') return <p role="alert">Accès refusé à cet espace.</p>;
   if (status === 'error') return <p role="alert">Profil indisponible. Recharge la page pour réessayer.</p>;
 
-  return <>{children}</>;
+  if (authorized?.token !== token || authorized?.profile.role !== role) {
+    return <p role="status">Vérification du compte…</p>;
+  }
+  return <>{typeof children === 'function' ? children(authorized.profile) : children}</>;
 }

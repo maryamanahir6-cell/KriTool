@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import {
-  ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, ClipboardList,
+  ArrowRight, ArrowUpRight, CalendarDays, ClipboardList,
   Heart, Package, Plus, Search, Settings, ShieldCheck, Sparkles, Star,
 } from "lucide-react";
 
+import { chargerAnnoncesPartenaire } from "../annonces/annonces.api";
+import { workspacePreview } from "./demoConfig";
 import StateCard from "../../components/dashboard/StateCard";
 import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
 import drill from "../../assets/drill.webp";
@@ -98,49 +100,61 @@ function RentalList({ rentals, workspace }) {
 
 export function PartnerOverview() {
   const workspace = useWorkspace();
-  const { snapshot, base } = workspace;
+  const { snapshot, base, userName } = workspace;
   const navigate = useNavigate();
-  const count = (status) => snapshot.rentals.filter((rental) => rental.status === status).length;
+  const [catalogue, setCatalogue] = useState({ data: [], loading: !workspacePreview, error: "" });
+
+  useEffect(() => {
+    if (workspacePreview) return;
+    const controller = new AbortController();
+    chargerAnnoncesPartenaire(controller.signal).then(data => {
+      if (!controller.signal.aborted) setCatalogue({ data, loading: false, error: "" });
+    }).catch(error => {
+      if (!controller.signal.aborted) setCatalogue({ data: [], loading: false, error: error.message });
+    });
+    return () => controller.abort();
+  }, []);
+
+  const listings = workspacePreview
+    ? snapshot.listings.filter(item => !item.archived).map(item => ({
+        annonce_id: item.id, nom: item.name, ville: item.city,
+        prix_par_jour: item.price, photo_url: pictures[item.image],
+      }))
+    : catalogue.data.filter(item => item.statut === "active");
+  const count = status => workspacePreview ? snapshot.rentals.filter(rental => rental.status === status).length : "—";
   const stats = [
-    ["Annonces actives", snapshot.listings.filter((item) => !item.archived).length, "Dans votre catalogue", Package, "slate"],
-    ["Demandes en attente", count("En attente"), "À traiter", ClipboardList, "orange"],
-    ["Locations en cours", count("En cours"), "Matériel en circulation", CalendarDays, "blue"],
-    ["Locations terminées", count("Terminée"), "Historique des retours", ShieldCheck, "green"],
-  ];
-  const links = [
-    ["Gérer les annonces", "annonces", Package], ["Répondre aux demandes", "demandes", ClipboardList],
-    ["Suivre les locations", "active-rentals", CalendarDays], ["Mettre en avant un outil", "premium", Sparkles],
+    ["Annonces actives", catalogue.loading || catalogue.error ? "—" : listings.length, Package, "green"],
+    ["Demandes en attente", count("En attente"), ClipboardList, "orange"],
+    ["Locations en cours", count("En cours"), CalendarDays, "blue"],
+    ["Locations terminées", count("Terminée"), ShieldCheck, "slate"],
   ];
 
   return (
-    <div className="overview-page ws-partner-overview">
-      <WelcomeBanner heading="Bonjour, Atelier du Nord" actionLabel="Ajouter un équipement"
-        description="Retrouvez vos annonces, vos demandes et vos locations au même endroit."
+    <div className="overview-page atelier-overview">
+      <WelcomeBanner heading={`Bonjour, ${userName}`} actionLabel="Ajouter un équipement"
+        description="Retrouvez vos annonces et suivez vos demandes de location."
         onNewReservation={() => navigate(`${base}/ajouter-annonce`)} />
-      <div className="overview-layout">
-        <div className="overview-main">
-          <div className="overview-panel">
-            <header className="overview-panel__header"><h2>Aperçu de mon compte</h2></header>
-            <div className="stats-grid">{stats.map(([title, value, subtitle, icon, variant]) =>
-              <StateCard key={title} {...{ title, value, subtitle, icon, variant }} />)}</div>
-          </div>
-          <Panel title="Demandes récentes" action={<Link className="ws-inline" to={`${base}/demandes`}>Tout consulter <ArrowUpRight size={15} /></Link>}>
-            <RentalList rentals={snapshot.rentals.slice(0, 2)} workspace={workspace} />
-          </Panel>
-        </div>
-        <aside className="overview-side">
-          <Panel title="Accès rapides">
-            <nav className="ws-quick-links" aria-label="Accès rapides partenaire">
-              {links.map(([text, route, Icon]) => <Link key={route} to={`${base}/${route}`}><Icon size={18} aria-hidden="true" /><span>{text}</span><ArrowRight size={15} aria-hidden="true" /></Link>)}
-            </nav>
-          </Panel>
-          <Panel title="Prochain retour">
-            {count("En cours") ? <p className="ws-muted">Consultez le dossier de location pour préparer le retour et la restitution de la caution.</p> : <Empty>Aucun retour planifié.</Empty>}
-            <WorkspaceButton to={`${base}/active-rentals`}>Voir les locations <ArrowDownRight size={16} aria-hidden="true" /></WorkspaceButton>
-          </Panel>
-        </aside>
+      <div className="stats-grid atelier-stats">{stats.map(([title, value, icon, variant]) =>
+        <StateCard key={title} {...{ title, value, icon, variant }} />)}</div>
+      <div className="atelier-summary-grid">
+        <Panel title="Demandes récentes" action={<Link className="ws-inline" to={`${base}/demandes`}>Voir les demandes <ArrowRight size={16} /></Link>}>
+          {workspacePreview
+            ? <RentalList rentals={snapshot.rentals.slice(0, 2)} workspace={workspace} />
+            : <Empty>Les données de demandes et de locations ne sont pas encore reliées à ce tableau de bord.</Empty>}
+        </Panel>
+        <Panel title="Annonces actives" action={<Link className="ws-inline" to={`${base}/annonces`}>Voir toutes <ArrowRight size={16} /></Link>}>
+          {catalogue.loading ? <p role="status">Chargement des annonces…</p>
+            : catalogue.error ? <p role="alert">{catalogue.error}</p>
+            : listings.length === 0 ? <Empty>Aucune annonce active.</Empty>
+            : <ul className="atelier-listing-summary">{listings.slice(0, 4).map(item => (
+                <li key={item.annonce_id}>
+                  <span className="atelier-thumb">{item.photo_url ? <img src={item.photo_url} alt="" loading="lazy" /> : <Package size={24} aria-hidden="true" />}</span>
+                  <div><strong>{item.nom}</strong><small>{item.ville} · {money.format(item.prix_par_jour)} / jour</small></div>
+                </li>
+              ))}</ul>}
+        </Panel>
       </div>
-      <DemoNote />
+      {workspacePreview && <DemoNote />}
     </div>
   );
 }

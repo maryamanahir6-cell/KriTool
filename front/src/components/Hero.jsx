@@ -1,3 +1,4 @@
+import { MapPin, Package } from "lucide-react";
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CreditCard } from 'lucide-react';
@@ -269,11 +270,14 @@ export default function Hero({ explorer = false, categoriesPage = false }) {
                             <div className="hero-results-grid">
                                 {pagination.data.map((annonce) => (
                                     <article key={annonce.annonce_id} className="hero-result-card">
-                                        <h3>{annonce.nom}</h3>
-                                        <p>{annonce.ville} · {annonce.categorie}</p>
-                                        <strong>
-                                            {prixMAD.format(annonce.prix_par_jour)} / jour
-                                        </strong>
+                                        <div className="hero-result-photo">
+                                            {annonce.photo_url ? <img src={annonce.photo_url} alt="" loading="lazy" /> : <Package size={36} aria-hidden="true" />}
+                                        </div>
+                                        <div className="hero-result-body">
+                                            <p><MapPin size={15} aria-hidden="true" /> {annonce.ville} · {annonce.categorie}</p>
+                                            <h3>{annonce.nom}</h3>
+                                            <strong>{prixMAD.format(annonce.prix_par_jour)} / jour</strong>
+                                        </div>
                                     </article>
                                 ))}
                             </div>

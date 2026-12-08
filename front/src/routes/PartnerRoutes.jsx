@@ -10,10 +10,10 @@ import {
 } from "../features/workspace/WorkspacePages";
 import Notifications from "../pages/client/Notifications";
 
-export default function PartnerRoutes({ location }) {
+export default function PartnerRoutes({ location, returnTo, profile }) {
   return (
     <Routes location={location}>
-      <Route path="/partner" element={<DashboardLayout role="partner" />}>
+      <Route path="/partner" element={<DashboardLayout role="partner" returnTo={returnTo} profile={profile} />}>
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<PartnerOverview />} />
         <Route path="ajouter-annonce" element={<AjouterAnnonce />} />
