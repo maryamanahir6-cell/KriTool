@@ -1,32 +1,28 @@
+import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import {
   LayoutGrid,
   CalendarDays,
-  MessageSquare,
   PackageCheck,
   History,
-  Heart,
   Bell,
-  Star,
   AlertCircle,
   Settings,
   LogOut,
   ChevronLeft,
   ChevronRight,
+  Package,
+  ClipboardList,
 } from "lucide-react";
-import logoKritool from "../../assets/logoKritool.webp";
+import { useLogout } from "../../hooks/useLogout";
+import "./Sidebar.css";
 
-const NAV_ITEMS = [
-  { to: "/dashboard", label: "Vue d’ensemble", icon: LayoutGrid, end: true },
+const CLIENT_NAV_ITEMS = [
+  { to: "/dashboard/overview", label: "Vue d’ensemble", icon: LayoutGrid },
   {
     to: "/dashboard/reservations",
     label: "Mes réservations",
     icon: CalendarDays,
-  },
-  {
-    to: "/dashboard/messages",
-    label: "Messages",
-    icon: MessageSquare,
   },
   {
     to: "/dashboard/active-rentals",
@@ -34,19 +30,33 @@ const NAV_ITEMS = [
     icon: PackageCheck,
   },
   { to: "/dashboard/history", label: "Historique", icon: History },
-  { to: "/dashboard/favorites", label: "Favoris", icon: Heart },
   { to: "/dashboard/notifications", label: "Notifications", icon: Bell },
-  { to: "/dashboard/reviews", label: "Mes avis", icon: Star },
   {
     to: "/dashboard/claims",
     label: "Réclamations",
     icon: AlertCircle,
     badge: 1,
   },
-  { to: "/dashboard/settings", label: "Paramètres", icon: Settings },
+  { to: "/dashboard/settings", label: "Profil", icon: Settings },
+];
+
+const PARTNER_NAV_ITEMS = [
+  { to: "/partner/overview", label: "Vue d’ensemble", icon: LayoutGrid },
+  { to: "/partner/annonces", label: "Mes annonces", icon: Package },
+  { to: "/partner/demandes", label: "Demandes reçues", icon: ClipboardList },
+  {
+    to: "/partner/active-rentals",
+    label: "Locations en cours",
+    icon: PackageCheck,
+  },
+  { to: "/partner/history", label: "Historique", icon: History },
+  { to: "/partner/notifications", label: "Notifications", icon: Bell },
+  { to: "/partner/claims", label: "Réclamations", icon: AlertCircle },
+  { to: "/partner/settings", label: "Profil", icon: Settings },
 ];
 
 export default function Sidebar({
+  role = "client",
   isCollapsed,
   onToggleCollapse,
   isMobileOpen,
@@ -54,6 +64,19 @@ export default function Sidebar({
   onLogout,
   logoutBusy = false,
 }) {
+  const [localCollapsed, setLocalCollapsed] = useState(false);
+  const fallbackLogout = useLogout();
+  const collapsed = isCollapsed ?? localCollapsed;
+  const toggleCollapse =
+    onToggleCollapse ?? (() => setLocalCollapsed((value) => !value));
+  const logout = onLogout ?? fallbackLogout.logout;
+  const isLogoutBusy = onLogout ? logoutBusy : fallbackLogout.busy;
+  const navItems = role === "partner" ? PARTNER_NAV_ITEMS : CLIENT_NAV_ITEMS;
+  const navLabel =
+    role === "partner"
+      ? "Navigation de l’espace partenaire"
+      : "Navigation de l’espace client";
+
   return (
     <>
       {isMobileOpen && (
@@ -65,47 +88,34 @@ export default function Sidebar({
       )}
 
       <aside
-        aria-label="Navigation de l’espace client"
+        aria-label={navLabel}
         className={`dashboard-sidebar ${
-          isCollapsed ? "dashboard-sidebar--collapsed" : ""
+          collapsed ? "dashboard-sidebar--collapsed" : ""
         } ${isMobileOpen ? "dashboard-sidebar--mobile-open" : ""}`}
       >
         <div className="sidebar__header">
-          <NavLink
-            to="/"
-            className="sidebar__brand"
-            aria-label="Retour à l’accueil KriTool"
-          >
-            <span className="sidebar__logo-wrap">
-              <img src={logoKritool} alt="" className="sidebar__logo" />
-            </span>
-            <span className="sidebar__brand-name">KriTool</span>
-          </NavLink>
+          {!collapsed && <span className="sidebar__menu-label">Menu</span>}
 
           <button
             type="button"
             className="sidebar__collapse-btn"
-            onClick={onToggleCollapse}
-            aria-expanded={!isCollapsed}
-            aria-label={isCollapsed ? "Déplier le menu" : "Replier le menu"}
-            title={isCollapsed ? "Déplier le menu" : "Replier le menu"}
+            onClick={toggleCollapse}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? "Déplier le menu" : "Replier le menu"}
+            title={collapsed ? "Déplier le menu" : "Replier le menu"}
           >
-            {isCollapsed ? (
-              <ChevronRight size={16} />
-            ) : (
-              <ChevronLeft size={16} />
-            )}
+            {collapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
           </button>
         </div>
 
         <nav className="sidebar__nav">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end, badge }) => (
+          {navItems.map(({ to, label, icon: Icon, end, badge }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               onClick={onCloseMobile}
-              title={isCollapsed ? label : undefined}
+              title={collapsed ? label : undefined}
               className={({ isActive }) =>
                 `sidebar__link ${isActive ? "sidebar__link--active" : ""}`
               }
@@ -121,9 +131,9 @@ export default function Sidebar({
           <button
             type="button"
             className="sidebar__logout-btn"
-            onClick={onLogout}
-            disabled={logoutBusy}
-            title={isCollapsed ? "Déconnexion" : undefined}
+            onClick={logout}
+            disabled={isLogoutBusy}
+            title={collapsed ? "Déconnexion" : undefined}
           >
             <LogOut size={19} strokeWidth={2} aria-hidden="true" />
             <span className="sidebar__logout-label">Déconnexion</span>

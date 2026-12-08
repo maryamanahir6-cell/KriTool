@@ -64,6 +64,17 @@ function WorkspaceLayout({ role, dashboard }) {
     location.pathname.replace(/\/+$/, "").toLowerCase() !== base;
   const [readNotificationIds, setReadNotificationIds] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const currentPath = location.pathname.replace(/\/+$/, "").toLowerCase();
+    if (currentPath === base) {
+      navigate(`${base}/overview`, { replace: true });
+      return;
+    }
+    scrollContainer.current?.scrollTo({ top: 0 });
+  }, [base, location.pathname, navigate]);
   const user = dashboard.data?.user;
   const userName = user?.name || user?.firstName || user?.surnom || "Client";
   const notificationItems = dashboard.data?.notifications?.items;
@@ -90,24 +101,38 @@ function WorkspaceLayout({ role, dashboard }) {
 
   return (
     <div
-      className={`dashboard-shell${showContent ? " dashboard-shell--with-content" : ""}`}
+      className={`dashboard-shell${showContent ? " dashboard-shell--with-content" : ""}${
+        isSidebarCollapsed ? "" : " dashboard-shell--expanded"
+      }`}
     >
-      <Sidebar role={role} />
+      {showContent && (
+        <Topbar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onOpenMobileMenu={() => setIsMobileMenuOpen((open) => !open)}
+          mobileMenuOpen={isMobileMenuOpen}
+          notifications={notifications}
+          unreadCount={notifications.filter((item) => !item.read).length}
+          onMarkAllNotificationsRead={markAllNotificationsRead}
+          onNotificationSelect={handleNotificationSelect}
+          onViewAllNotifications={() => navigate(`${base}/notifications`)}
+          profileTo={`${base}/settings`}
+          userName={userName}
+          userRole={isPartner ? "Partenaire" : "Client"}
+          userInitials={user?.initials || userName.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
+        />
+      )}
+
+      <Sidebar
+        role={role}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((value) => !value)}
+        isMobileOpen={isMobileMenuOpen}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
+      />
 
       {showContent && (
         <div className="dashboard-main-wrapper" ref={scrollContainer}>
-          <Topbar
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            notifications={notifications}
-            unreadCount={notifications.filter((item) => !item.read).length}
-            onMarkAllNotificationsRead={markAllNotificationsRead}
-            onNotificationSelect={handleNotificationSelect}
-            onViewAllNotifications={() => navigate(`${base}/notifications`)}
-            profileTo={`${base}/settings`}
-            userName={userName}
-            userInitials={user?.initials || userName.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
-          />
           <main className="dashboard-content">
             {workspacePreview && (
               <p className="ws-demo-note">

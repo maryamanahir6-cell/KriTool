@@ -17,7 +17,7 @@
 
 .dashboard-shell .sidebar__header,
 .dashboard-shell .sidebar__footer {
-  border-color: var(--dashboard-line);
+  border-color: #252d3b;
 }
 
 .dashboard-shell .sidebar__brand-name { color: #fff; }

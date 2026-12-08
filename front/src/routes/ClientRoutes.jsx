@@ -11,6 +11,7 @@ export default function ClientRoutes({ location }) {
   return (
     <Routes location={location}>
       <Route path="/dashboard" element={<DashboardLayout />}>
+        <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<Overview />} />
         <Route path="reservations" element={<RentalsPage section="reservations" />} />
         <Route path="reservations/:rentalId" element={<RentalPage />} />
@@ -21,6 +22,7 @@ export default function ClientRoutes({ location }) {
         <Route path="notifications" element={<Notifications />} />
         <Route path="reviews" element={<ReviewsPage />} />
         <Route path="claims" element={<ClaimsPage />} />
+        <Route path="profile" element={<Navigate to="/dashboard/settings" replace />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<WorkspaceNotFound />} />
       </Route>
