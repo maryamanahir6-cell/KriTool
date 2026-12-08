@@ -1,0 +1,33 @@
+.demandes-cartes, .demandes-equipements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.demande-carte { display: grid; gap: 9px; align-content: start; min-width: 0; }
+.demande-carte h2, .demande-carte h3 { margin: 0; overflow-wrap: anywhere; }
+.demande-carte p { margin: 0; }
+.demande-carte .ws-btn { justify-self: start; }
+.demande-liste-entete { margin-block-end: 13px; }
+.demande-dialog {
+  width: min(calc(100% - 28px), 485px);
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: clamp(16px, 4vw, 24px);
+  overflow: auto;
+  border: 1px solid var(--dashboard-line, #dbe3ef);
+  border-radius: 20px;
+  background: var(--ws-surface, #fff);
+  color: var(--dashboard-ink, #20375e);
+  box-shadow: 0 24px 65px rgb(24 43 74 / 23%);
+}
+.demande-dialog::backdrop { background: rgb(19 34 61 / 44%); }
+.demande-dialog h2 { margin: 0 0 14px; font-size: 1.22rem; }
+.demande-verification { margin-block-start: 10px; }
+.demandes-avis { padding-inline-start: 18px; }
+.demandes-avis li + li { margin-block-start: 10px; }
+@media (max-width: 650px) {
+  .demandes-detail-grille { grid-template-columns: 1fr; }
+}

@@ -47,7 +47,6 @@ const PARTNER_NAV = [
   { to: "/partner/annonces", label: "Mes annonces", icon: Package },
   { to: "/partner/ajouter-annonce", label: "Ajouter un équipement", icon: Plus },
   { to: "/partner/demandes", label: "Demandes reçues", icon: ClipboardList },
-  { to: "/partner/active-rentals", label: "Locations en cours", icon: PackageCheck },
   { to: "/partner/history", label: "Historique", icon: History },
   { to: "/partner/messages", label: "Messages", icon: MessageSquare },
   { to: "/partner/notifications", label: "Notifications", icon: Bell },
