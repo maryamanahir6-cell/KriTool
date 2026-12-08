@@ -76,7 +76,6 @@ private function envoyerCode(Utilisateur $user):void{
     fn ($m)=>$m->to($user->email)->subject('Votre code de vérification de'));
     
 }
-
 //verifier le code POST/API/VERIFIER
 public function verifierCode(Request $request ){
     $data=$request->validate(['email'=>'required|email',
