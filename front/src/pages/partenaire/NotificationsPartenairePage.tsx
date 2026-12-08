@@ -43,6 +43,42 @@ type Notification = {
   annonce_id?: number | null;
 };
 
+function estObjet(valeur: unknown): valeur is Record<string, unknown> {
+  return valeur !== null && typeof valeur === 'object' && !Array.isArray(valeur);
+}
+
+function lireNotifications(reponse: unknown): Notification[] {
+  const enveloppe = estObjet(reponse) ? reponse.data ?? reponse : reponse;
+  const lignes = estObjet(enveloppe)
+    ? enveloppe.notifications ?? enveloppe.items ?? enveloppe.data
+    : enveloppe;
+
+  if (!Array.isArray(lignes)) {
+    throw new Error('L’API des notifications doit renvoyer une liste JSON.');
+  }
+
+  return lignes.flatMap(ligne => {
+    if (!estObjet(ligne)) return [];
+    const { id, type, message, created_at, reservation_id, annonce_id } = ligne;
+    if (
+      (typeof id !== 'number' && typeof id !== 'string')
+      || typeof type !== 'string' || !Object.hasOwn(evenements, type)
+      || typeof message !== 'string'
+    ) return [];
+
+    const lu = ligne.lu ?? ligne.read;
+    return [{
+      id,
+      type: type as Notification['type'],
+      message,
+      lu: lu === true || lu === 1 || lu === '1',
+      created_at: typeof created_at === 'string' ? created_at : '',
+      reservation_id: typeof reservation_id === 'number' ? reservation_id : null,
+      annonce_id: typeof annonce_id === 'number' ? annonce_id : null,
+    }];
+  });
+}
+
 const dateDemo = (jours: number) => new Date(Date.now() - jours * 86_400_000).toISOString();
 
 const demo: Notification[] = [

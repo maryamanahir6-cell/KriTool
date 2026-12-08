@@ -1,0 +1,47 @@
+#workspace-sidebar .sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+#workspace-sidebar .sidebar__link {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  width: 100%;
+  padding: 8px 11px;
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+#workspace-sidebar .sidebar__link > svg {
+  flex: 0 0 19px;
+}
+
+#workspace-sidebar .atelier-nav-label {
+  margin: 10px 0 3px;
+  padding-inline: 11px;
+  color: var(--dashboard-muted, #aebfd2);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+@media (min-width: 961px) {
+  .dashboard-shell:not(.atelier, .desk):has(#workspace-sidebar.dashboard-sidebar--partner) {
+    padding-inline-end: min(220px, 22vw);
+  }
+
+  .dashboard-shell:not(.atelier, .desk) #workspace-sidebar.dashboard-sidebar--partner {
+    position: fixed;
+    inset: var(--dashboard-topbar-height, 70px) 0 0 auto;
+    width: min(220px, 22vw);
+    height: auto;
+    box-sizing: border-box;
+    padding: 12px 8px;
+    overflow: auto;
+  }
+}
