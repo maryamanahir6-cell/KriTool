@@ -1,7 +1,9 @@
 import { Link, NavLink } from "react-router-dom";
 import {
-  AlertCircle,
-  Bell,
+  LayoutGrid,
+  Package,
+  Plus,
+  ClipboardList,
   CalendarDays,
   ClipboardList,
   CreditCard,
@@ -10,9 +12,11 @@ import {
   LogOut,
   Package,
   Settings,
+  LogOut,
 } from "lucide-react";
 import { useLogout } from "../../hooks/useLogout";
 import "./Sidebar.css";
+import "./WorkspaceSidebarFix.css";
 
 const CLIENT_NAV_SECTIONS = [
   {
@@ -51,6 +55,11 @@ const CLIENT_NAV_ITEMS = CLIENT_NAV_SECTIONS.flatMap(({ items }) => items);
 const PARTNER_NAV_ITEMS = [
   { to: "/partner/overview", label: "Vue d’ensemble", icon: LayoutGrid },
   { to: "/partner/annonces", label: "Mes annonces", icon: Package },
+  {
+    to: "/partner/ajouter-annonce",
+    label: "Ajouter un équipement",
+    icon: Plus,
+  },
   { to: "/partner/demandes", label: "Demandes reçues", icon: ClipboardList },
   { to: "/partner/notifications", label: "Notifications", icon: Bell },
   { to: "/partner/claims", label: "Réclamations", icon: AlertCircle },
@@ -58,13 +67,21 @@ const PARTNER_NAV_ITEMS = [
 ];
 
 export function getWorkspaceSection(role, pathname) {
-  const navItems = role === "partner" ? PARTNER_NAV_ITEMS : CLIENT_NAV_ITEMS;
-  const item = navItems.find(
-    ({ to }) => pathname === to || pathname.startsWith(`${to}/`),
+  const items = role === "partner" ? PARTNER_NAV : NAV_ITEMS;
+  return (
+    items.find(
+      (item) => pathname === item.to || pathname.startsWith(item.to + "/"),
+    )?.label || "Vue d’ensemble"
   );
-
-  return item?.label ?? "Vue d’ensemble";
 }
+
+const sections = {
+  "/dashboard/reservations": "Locations",
+  "/dashboard/messages": "Compte et assistance",
+  "/partner/annonces": "Catalogue",
+  "/partner/demandes": "Locations",
+  "/partner/notifications": "Compte et assistance",
+};
 
 export default function Sidebar({
   role = "client",
@@ -78,6 +95,10 @@ export default function Sidebar({
   logoutBusy = false,
 }) {
   const fallbackLogout = useLogout();
+  const items = role === "partner" ? PARTNER_NAV : NAV_ITEMS;
+  const mobileOpen = isMobileOpen ?? open ?? false;
+  const collapsed = isCollapsed ?? open === undefined;
+  const closeMobile = onCloseMobile ?? onSelect;
   const logout = onLogout ?? fallbackLogout.logout;
   const isLogoutBusy = onLogout ? logoutBusy : fallbackLogout.busy;
   const navItems = role === "partner" ? PARTNER_NAV_ITEMS : CLIENT_NAV_ITEMS;
@@ -85,6 +106,7 @@ export default function Sidebar({
 
   const sidebarClassName = [
     "dashboard-sidebar",
+    role === "partner" && "dashboard-sidebar--partner",
     isCollapsed && "dashboard-sidebar--collapsed",
     isMobileOpen && "dashboard-sidebar--mobile-open",
   ]
@@ -93,19 +115,18 @@ export default function Sidebar({
 
   return (
     <>
-      {isMobileOpen && (
+      {mobileOpen && isMobileOpen !== undefined && (
         <div
           className="sidebar-backdrop"
-          onClick={onCloseMobile}
+          onClick={closeMobile}
           aria-hidden="true"
         />
       )}
-
       <aside
-        aria-label={navLabel}
+        id="workspace-sidebar"
+        className={sidebarClassName}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
-        className={sidebarClassName}
       >
         <nav className="sidebar__nav">
           {role === "partner" ? (

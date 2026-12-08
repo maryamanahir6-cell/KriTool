@@ -5,12 +5,13 @@ import MesAnnoncesPage from "../pages/partenaire/MesAnnoncesPage";
 import ModifierAnnoncePage from "../pages/partenaire/ModifierAnnoncePage";
 import {
   ClaimsPage, ClientProfilePage,
-  PartnerOverview, RentalPage, RentalsPage, SettingsPage,
+  PartnerOverview, RentalPage, RentalsPage,
   WorkspaceNotFound,
 } from "../features/workspace/WorkspacePages";
 import DemandesRecuesPage from "../pages/partenaire/DemandesRecuesPage";
 import DetailDemandePage from "../pages/partenaire/DetailDemandePage";
 import HistoriquePartenairePage from "../pages/partenaire/HistoriquePartenairePage";
+import ProfilPartenairePage from "../pages/partenaire/ProfilPartenairePage";
 import FicheClientPage from "../pages/partenaire/FicheClientPage";
 import { workspacePreview } from "../features/workspace/demoConfig";
 import NotificationsPartenairePage from "../pages/partenaire/NotificationsPartenairePage";
@@ -32,7 +33,7 @@ export default function PartnerRoutes({ location, returnTo, profile }) {
         <Route path="notifications" element={<NotificationsPartenairePage />} />
         <Route path="claims" element={<ClaimsPage />} />
         <Route path="premium" element={<Navigate to="/partner/annonces" replace />} />
-        <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings" element={<ProfilPartenairePage />} />
         <Route path="*" element={<WorkspaceNotFound />} />
       </Route>
     </Routes>
