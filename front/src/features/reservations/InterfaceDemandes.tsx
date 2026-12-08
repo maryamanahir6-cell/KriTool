@@ -23,6 +23,9 @@ export const dateDemande = (iso: string) => {
   return Number.isNaN(valeur.getTime()) ? iso : calendrier.format(valeur);
 };
 
+const argent = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' });
+export const montantDemande = (montant: number | string) => argent.format(Number(montant));
+
 export function Statut({ value }: { value: StatutDemande }) {
   return <span className={`ws-status ws-status--${tons[value] ?? 'active'}`}>{statutLibelles[value] ?? value}</span>;
 }
@@ -83,10 +86,10 @@ export function FenetreDemande({ titre, occupe, fermer, children }: {
 }
 
 export function VerificationDemande({ id, action, confirmer, annuler, fenetre = true }: {
-  id: string; action: ActionVerifiee; confirmer: (verificationId: string, code: string) => Promise<void>;
+  id: string; action: ActionVerifiee; confirmer: (code: string) => Promise<void>;
   annuler: () => void; fenetre?: boolean;
 }) {
-  const [verificationId, setVerificationId] = useState('');
+  const [codeEnvoye, setCodeEnvoye] = useState(false);
   const [code, setCode] = useState('');
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);
@@ -109,16 +112,16 @@ export function VerificationDemande({ id, action, confirmer, annuler, fenetre = 
   }
 
   async function envoyerCode() {
-    const resultat = await demanderCode(id, action);
+    await demanderCode(id, action);
     setCode('');
-    setVerificationId(resultat.verification_id);
+    setCodeEnvoye(true);
   }
 
   const formulaire = <form className="ws-form demande-verification" aria-busy={enCours} onSubmit={event => {
     event.preventDefault();
-    if (verificationId) void executer(() => confirmer(verificationId, code));
+    if (codeEnvoye && /^[0-9]{6}$/.test(code)) void executer(() => confirmer(code));
   }}>
-    {verificationId ? <>
+    {codeEnvoye ? <>
       <p role="status">Code envoyé à l’adresse e-mail de votre compte partenaire.</p>
       <label>Code de vérification
         <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}
@@ -128,8 +131,8 @@ export function VerificationDemande({ id, action, confirmer, annuler, fenetre = 
     {erreur && <p className="ws-error" role="alert">{erreur}</p>}
     <div className="ws-actions">
       <button className="ws-btn" type="button" disabled={enCours} onClick={annuler}>Annuler</button>
-      {verificationId && <button className="ws-btn" type="button" disabled={enCours} onClick={() => void executer(envoyerCode)}>Renvoyer le code</button>}
-      {verificationId
+      {codeEnvoye && <button className="ws-btn" type="button" disabled={enCours} onClick={() => void executer(envoyerCode)}>Renvoyer le code</button>}
+      {codeEnvoye
         ? <button className="ws-btn ws-btn--primary" type="submit" disabled={enCours}>Vérifier le code</button>
         : <button className="ws-btn ws-btn--primary" type="button" disabled={enCours}
             onClick={() => void executer(envoyerCode)}>Envoyer un code</button>}
