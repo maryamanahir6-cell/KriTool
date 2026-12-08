@@ -14,7 +14,7 @@ export default function WelcomeBanner({
     <section className="welcome-banner" aria-labelledby="welcome-heading">
       <div className="welcome-banner__content">
         <h1 id="welcome-heading" className="welcome-banner__title">
-          <span aria-hidden="true">👋</span> {heading ?? `Bonjour, ${firstName}`}
+          {heading ?? `Bonjour, ${firstName}`}
         </h1>
         <p className="welcome-banner__subtitle">
           {description}

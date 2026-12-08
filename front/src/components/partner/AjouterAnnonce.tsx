@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, CloudUpload, X } from 'lucide-react';
-import { Link, useOutletContext } from 'react-router-dom';
-import { workspacePreview } from '../../features/workspace/demoConfig';
+import { Link } from 'react-router-dom';
 import { cities } from '../../catalogue';
 import { clearAnnonceDraft, readAnnonceDraft, saveAnnonceDraft, type AnnonceFields } from '../../data/annonceDraft';
 import { chargerCategoriesAnnonce, publierAnnonce, type CategorieAnnonce } from '../../features/annonces/annonces.api';
@@ -32,11 +31,6 @@ const initialFields: AnnonceFields = {
   fin: '',
 };
 
-const previewCategories: CategorieAnnonce[] = [
-  { id: 8, nom: 'Bricolage' },
-  { id: 9, nom: 'Jardinage' },
-  { id: 10, nom: 'Réparation' },
-];
 function Photo({ file, alt }: { file: File; alt: string }) {
   const [url, setUrl] = useState('');
 
@@ -54,9 +48,6 @@ function photoKey(file: File) {
 }
 
 export default function AjouterAnnonce() {
-  const { demo } = useOutletContext<{ demo: {
-    publishDemo: (fields: AnnonceFields) => { annonce_id: string };
-  } }>();
   const [fields, setFields] = useState(initialFields);
   const [photos, setPhotos] = useState<File[]>([]);
   const [loading, setLoading] = useState(true);
@@ -105,11 +96,6 @@ export default function AjouterAnnonce() {
   }, []);
 
   useEffect(() => {
-    if (workspacePreview) {
-      setCategories(previewCategories);
-      setLoadingCategories(false);
-      return;
-    }
     const controller = new AbortController();
     async function loadCategories() {
       try {
@@ -209,9 +195,7 @@ export default function AjouterAnnonce() {
     setPublishError('');
 
     try {
-      const annonce = workspacePreview
-        ? demo.publishDemo({ ...fields, categorie: categories.find((item) => String(item.id) === fields.categorie)?.nom ?? fields.categorie })
-        : await publierAnnonce(fields, photos);
+      const annonce = await publierAnnonce(fields, photos);
       preview.current?.close();
       setFields(initialFields);
       setPhotos([]);

@@ -12,7 +12,6 @@ import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
 import DashboardAnimation from "../../components/dashboard/DashboardAnimation";
 import ReturnCalendar from "../../components/dashboard/ReturnCalendar";
 import AvailableFavoritesCard from "../../components/dashboard/AvailableFavoritesCard";
-import ChatList from "../../components/dashboard/ChatList";
 import "./Overview.css";
 
 const STAT_VISUALS = [
@@ -44,20 +43,6 @@ export default function Overview() {
         .toLowerCase().includes(normalizedQuery),
     );
   }, [rawRentals, normalizedQuery]);
-
-  const rawContacts =
-    Array.isArray(data?.chatContacts)
-      ? data.chatContacts
-      : EMPTY_LIST;
-
-  const filteredContacts = useMemo(() => {
-    if (!normalizedQuery) return rawContacts;
-    return rawContacts.filter((contact) =>
-      `${contact.name ?? ""} ${contact.subject ?? ""}`
-        .toLowerCase()
-        .includes(normalizedQuery),
-    );
-  }, [rawContacts, normalizedQuery]);
 
   if (loading)
     return (
@@ -97,13 +82,12 @@ export default function Overview() {
       ];
   const { userName } = outletContext;
 
-  const handleOpenChat = (contact) => {
-    const query = contact.rentalId ? `?rental=${encodeURIComponent(contact.rentalId)}` : "";
-    navigate(`/dashboard/messages${query}`);
-  };
-
   return (
-    <div className="overview-page">
+    <div className="overview-page atelier-overview">
+          <WelcomeBanner
+            userName={userName}
+            onNewReservation={() => navigate("/explorer")}
+          />
       {normalizedQuery && (
         <div className="overview-filter" role="status">
           <span>
@@ -119,11 +103,6 @@ export default function Overview() {
 
       <div className="overview-layout">
         <div className="overview-main">
-          <WelcomeBanner
-            userName={userName}
-            onNewReservation={() => navigate("/")}
-          />
-
           <section className="overview-top-grid" aria-label="Aperçu du compte">
             <article
               className="overview-panel"
@@ -138,7 +117,7 @@ export default function Overview() {
                   Tout consulter <ArrowUpRight size={15} />
                 </Link>
               </div>
-              <div className="stats-grid">
+              <div className="stats-grid atelier-stats">
                 {stats.slice(0, 4).map((stat, index) => {
                   const visual = STAT_VISUALS[index];
                   return (
@@ -158,11 +137,10 @@ export default function Overview() {
             <ReturnCalendar rentals={filteredRentals} />
           </section>
 
-          <DashboardAnimation onNewReservation={() => navigate("/")} />
+          <DashboardAnimation onNewReservation={() => navigate("/explorer")} />
         </div>
 
-        <aside className="overview-side" aria-label="Messages et favoris">
-          <ChatList contacts={filteredContacts} onOpenChat={handleOpenChat} />
+        <aside className="overview-side" aria-label="Favoris disponibles">
           <AvailableFavoritesCard
             favoriteIds={data?.availableFavoriteIds ?? []}
           />

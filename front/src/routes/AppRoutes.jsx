@@ -5,7 +5,6 @@ import { AUTH_PATHS } from "./authPaths";
 import ClientRoutes from "./ClientRoutes";
 import PartnerRoutes from "./PartnerRoutes";
 import PublicRoutes from "./PublicRoutes";
-import WorkspacePanel from "../components/layout/WorkspacePanel";
 import { workspacePreview } from "../features/workspace/demoConfig";
 import RequireRole from "../features/auth/RequireRole";
 
@@ -52,28 +51,21 @@ export default function AppRoutes() {
     });
   }
 
-  function closeWorkspace() {
-    navigate(remembered, { replace: true, preventScrollReset: true });
+  if (workspaceOpen) {
+    const Routes = clientOpen ? ClientRoutes : PartnerRoutes;
+    const role = clientOpen ? "client" : "partenaire";
+    const renderWorkspace = profile => <Routes location={location} returnTo={remembered} profile={profile} />;
+    return workspacePreview ? renderWorkspace() : (
+      <RequireRole key={role} role={role}>
+        {renderWorkspace}
+      </RequireRole>
+    );
   }
 
-  const workspaceRoutes = clientOpen
-    ? <ClientRoutes location={location} />
-    : <PartnerRoutes location={location} />;
   return (
     <>
-      <PublicRoutes location={background} authOpen={authOpen} workspaceOpen={workspaceOpen} onCloseWorkspace={closeWorkspace} />
-      {workspaceOpen && (
-        <WorkspacePanel label={clientOpen ? "Espace client" : "Espace partenaire"} onClose={closeWorkspace}>
-          {workspacePreview ? workspaceRoutes : (
-            <RequireRole key={clientOpen ? "client" : "partenaire"} role={clientOpen ? "client" : "partenaire"}>
-              {workspaceRoutes}
-            </RequireRole>
-          )}
-        </WorkspacePanel>
-      )}
-      {authOpen && (
-        <AuthRoutes location={location} background={background} onClose={closeAuth} />
-      )}
+      <PublicRoutes location={background} authOpen={authOpen} />
+      {authOpen && <AuthRoutes location={location} background={background} onClose={closeAuth} />}
     </>
   );
 }
