@@ -23,7 +23,6 @@ const CLIENT_NAV_ITEMS = [
   { to: "/dashboard/claims", label: "Réclamations", icon: AlertCircle, badge: 1 },
   { to: "/dashboard/settings", label: "Profil", icon: Settings },
 ];
-
 const PARTNER_NAV_ITEMS = [
   { to: "/partner/overview", label: "Vue d’ensemble", icon: LayoutGrid },
   { to: "/partner/annonces", label: "Mes annonces", icon: Package },

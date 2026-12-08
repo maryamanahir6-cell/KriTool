@@ -6,6 +6,7 @@ use App\Http\Controllers\Client\DashboardController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Partenaire\PremiumController;
 use App\Http\Controllers\Partenaire\DemandeController;
+use App\Http\Controllers\Partenaire\NotificationController;
 
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion',[AuthController::class,'connexion'])->middleware('throttle:10,1');
@@ -76,6 +77,32 @@ Route::middleware('auth:sanctum')
         Route::get('/{id}/client/historique', [DemandeController::class,'historiqueLocationsClient']);
         Route::get('/historique', [DemandeController::class, 'historiqueDemandes']);
 
+    });
+    //notification
+    Route::middleware('auth:sanctum')->prefix('notifications')
+    ->group(function () {
+        // Afficher et filtrer les notifications
+        Route::get('/', [NotificationController::class, 'index']);
+        // Compter les notifications non lues
+        Route::get('/count-non-lues', [ NotificationController::class,
+            'compterNonLues'
+        ]);
+        // Marquer toutes comme lues
+        Route::patch('/lire-toutes', [ NotificationController::class,
+            'marquerToutesCommeLues'
+     
+        ]);
+        // Marquer une notification comme lue
+        Route::patch('/{id}/lire', [
+            NotificationController::class,
+            'marquerCommeLue'
+        ]);
+
+        // Supprimer une notification
+        Route::delete('/{id}', [
+            NotificationController::class,
+            'supprimer'
+        ]);
     });
 ?>
 
