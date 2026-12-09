@@ -202,6 +202,7 @@ public function refuserDemandePremium(Request $request, $id)
             ->where('id', $id)
             ->update([
                 'statut_demande' => 'refusee',
+                 'statut_paiement' => 'annule',
                 'motif_refus' => $data['motif_refus'],
                 'date_traitement' => now(),
                 'updated_at' => now()

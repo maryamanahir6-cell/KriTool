@@ -232,7 +232,7 @@ class PremiumController extends Controller
                 'montant' => $forfait->prix,
 
                 'statut_demande' => 'en_attente',
-                'statut_paiement' => 'autorise',
+                'statut_paiement' => 'en_attente',
 
                 'date_demande' => now(),
 
