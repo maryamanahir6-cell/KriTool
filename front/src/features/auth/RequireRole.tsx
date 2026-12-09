@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 
 type WorkspaceProfile = {
   name?: string;
@@ -23,6 +23,7 @@ const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api')
 
 export default function RequireRole({ role, children, render }: Props) {
   const token = localStorage.getItem('token');
+  const location = useLocation();
   const [status, setStatus] = useState<Status>('loading');
   const [authorized, setAuthorized] = useState<{ token: string; profile: WorkspaceProfile } | null>(null);
 
@@ -83,7 +84,7 @@ export default function RequireRole({ role, children, render }: Props) {
   }, [token, role]);
 
   if (!token || status === 'login') {
-    return <Navigate to="/connexion" replace state={{ authBackground: '/' }} />;
+    return <Navigate to="/connexion" replace state={{ authBackground: `${location.pathname}${location.search}` }} />;
   }
 
   if (status === 'loading') return <p role="status">Vérification du compte…</p>;

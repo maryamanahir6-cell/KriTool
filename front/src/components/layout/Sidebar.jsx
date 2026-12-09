@@ -30,7 +30,7 @@ const CLIENT_NAV_SECTIONS = [
   {
     title: "Paiements",
     items: [
-      { to: "/dashboard/payments", label: "Mes paiements", icon: CreditCard },
+      { to: "/dashboard/payments", label: "Paiements", icon: CreditCard },
     ],
   },
   {
@@ -38,7 +38,7 @@ const CLIENT_NAV_SECTIONS = [
     items: [
       {
         to: "/dashboard/notifications",
-        label: "Mes notifications",
+        label: "Notifications",
         icon: Bell,
       },
     ],
@@ -75,7 +75,6 @@ export function getWorkspaceSection(role, pathname) {
 
 const sections = {
   "/dashboard/reservations": "Locations",
-  "/dashboard/messages": "Compte et assistance",
   "/partner/annonces": "Catalogue",
   "/partner/demandes": "Locations",
   "/partner/notifications": "Compte et assistance",
