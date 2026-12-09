@@ -237,6 +237,11 @@
   color: #267348;
   font-weight: 800;
 }
+.kt-calendar__days span.is-unavailable {
+  background: #fce8e7;
+  color: #a33d38;
+  font-weight: 800;
+}
 .kt-calendar__legend {
   display: flex;
   align-items: center;
@@ -250,6 +255,9 @@
   height: 8px;
   border-radius: 50%;
   background: #60b982;
+}
+.kt-calendar__legend i.is-unavailable {
+  background: #d66b65;
 }
 
 .kt-fiche__badge-premium,

@@ -211,6 +211,20 @@ export default function CarteAnnoncesLeaflet({
   }, [selectedAnnonceId, hoveredAnnonceId]);
 
   useEffect(() => {
+    if (!selectedAnnonceId) return;
+    const map = mapRef.current;
+    const marker = markersRef.current.get(selectedAnnonceId);
+    if (!map || !marker) return;
+
+    const timer = window.setTimeout(() => {
+      map.invalidateSize();
+      map.setView(marker.getLatLng(), 14, { animate: true });
+      marker.openPopup();
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [selectedAnnonceId, annonces]);
+
+  useEffect(() => {
     const map = mapRef.current;
     if (!map) return undefined;
     const timer = window.setTimeout(() => map.invalidateSize(), 180);

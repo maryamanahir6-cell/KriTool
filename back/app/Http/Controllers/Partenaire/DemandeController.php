@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Partenaire;
 use App\Http\Controllers\Controller;
+use App\Services\DisponibiliteAnnonce;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -307,19 +308,19 @@ class DemandeController extends Controller
                 ];
             }
 
-            // Calculer la quantité déjà réservée sur la même période
-            // Seules les réservations confirmées occupent le stock
-            $quantiteReservee = DB::table('reservations as r')
-                ->join('annonces as a', 'r.annonce_id', '=', 'a.id')
-                ->where('a.objet_id', $objet->id)
-                ->where('r.statut', 'confirmee')
-                ->where('r.date_debut', '<=', $r->date_fin)
-                ->where('r.date_fin', '>=', $r->date_debut)
-                ->sum('r.quantite');
+            $reservationsConfirmees = DisponibiliteAnnonce::reservationsConfirmees(
+                (int) $objet->id,
+                (string) $r->date_debut,
+                (string) $r->date_fin
+            );
 
-            $quantiteDisponible = $objet->quantite - $quantiteReservee;
-
-            if ($quantiteDisponible < $r->quantite) {
+            if (!DisponibiliteAnnonce::peutReserver(
+                (int) $objet->quantite,
+                (string) $r->date_debut,
+                (string) $r->date_fin,
+                (int) $r->quantite,
+                $reservationsConfirmees
+            )) {
                 return [
                     'success' => false,
                     'message' => 'Stock insuffisant pour cette période.'

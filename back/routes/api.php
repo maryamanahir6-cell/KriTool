@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Partenaire\PremiumController;
 use App\Http\Controllers\Partenaire\DemandeController;
 use App\Http\Controllers\Partenaire\NotificationController;
-use App\Http\Controllers\ProfilPartenaireController;
+use App\Http\Controllers\Partenaire\ProfilPartenaireController;
+use App\Http\Controllers\Client\ReservationController;
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion',[AuthController::class,'connexion'])->middleware('throttle:10,1');
 Route::post('/2fa/verifier',[AuthController::class,'verifierCode'])->middleware('throttle:10,1');
@@ -39,7 +40,9 @@ Route::post('/annonces/{id}/premium',[PremiumController::class, 'creerDemandePre
 Route::get('/recherche',            [RechercheController::class, 'rechercher']);
 Route::get('/recherche/villes',     [RechercheController::class, 'villes']);
 Route::get('/recherche/categories', [RechercheController::class, 'categories']);
+Route::get('/recherche/{id}/disponibilites', [RechercheController::class, 'disponibilites'])->whereNumber('id');
 Route::get('/recherche/{id}',       [RechercheController::class, 'afficher'])->whereNumber('id');
+Route::post('/reservations', [ReservationController::class, 'creer'])->middleware(['auth:sanctum', 'throttle:10,1']);
 // les routes prives
 Route::middleware('auth:sanctum')->group(function(){
     Route::post('/deconnexion',[AuthController::class,'deconnexion']);
