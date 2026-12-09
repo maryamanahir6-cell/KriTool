@@ -32,6 +32,12 @@ export default function AuthRoutes({ location, background, onClose }) {
     const body = await response.json();
     const profile = body.user ?? body.utilisateur ?? body.data ?? body;
 
+    if (profile.role === "admin" || profile.role === "administrateur") {
+      localStorage.setItem("token", token);
+      navigate("/admin/overview", { replace: true });
+      return;
+    }
+
     if (profile.role !== "client" && profile.role !== "partenaire") {
       throw new Error("Aucun espace configuré pour le rôle de ce compte.");
     }
