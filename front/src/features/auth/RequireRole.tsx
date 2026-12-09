@@ -67,7 +67,8 @@ export default function RequireRole({ role, children, render }: Props) {
 
         if (!controller.signal.aborted) {
           const normalizedRole = profile?.role === 'administrateur' ? 'admin' : profile?.role;
-          if (normalizedRole === role) {
+          const roles = Array.isArray(profile?.roles) ? profile.roles : [];
+          if (normalizedRole === role || roles.includes(role)) {
             setAuthorized({ token, profile: { ...profile, role: normalizedRole } });
             setStatus('allowed');
           } else {
