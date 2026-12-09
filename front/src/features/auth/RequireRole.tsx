@@ -11,7 +11,7 @@ type WorkspaceProfile = {
 };
 
 type Props = {
-  role: 'client' | 'partenaire';
+  role: 'client' | 'partenaire' | 'admin';
   children?: ReactNode | ((profile: WorkspaceProfile) => ReactNode);
   render?: (profile: WorkspaceProfile) => ReactNode;
 };
@@ -66,8 +66,9 @@ export default function RequireRole({ role, children, render }: Props) {
         const profile = body.user ?? body.utilisateur ?? body.data ?? body;
 
         if (!controller.signal.aborted) {
-          if (profile?.role === role) {
-            setAuthorized({ token, profile });
+          const normalizedRole = profile?.role === 'administrateur' ? 'admin' : profile?.role;
+          if (normalizedRole === role) {
+            setAuthorized({ token, profile: { ...profile, role: normalizedRole } });
             setStatus('allowed');
           } else {
             setAuthorized(null);

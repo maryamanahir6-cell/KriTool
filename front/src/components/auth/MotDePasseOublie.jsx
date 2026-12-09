@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import './MotDePasseOublie.css';
 
+const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
+
 function MotDePasseOublie({ onConnexion }) {
     const { setEmailSending } = useOutletContext();
 
@@ -21,7 +23,7 @@ function MotDePasseOublie({ onConnexion }) {
 
     const inputsRef = useRef([]);
 
-    const API = 'http://127.0.0.1:8000/api/mot-de-passe';
+    const API = apiBase + '/mot-de-passe';
 
     const codeExpire = tempsRestant === 0;
     const limiteAtteinte = tentatives >= 3;

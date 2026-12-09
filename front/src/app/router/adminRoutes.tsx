@@ -1,9 +1,9 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import AdminLayout from '../layouts/AdminLayout';
 import DemandesPremiumPage from '../../pages/admin/DemandesPremiumPage';
-import {
-  ReclamationsAdminPage, RevenusAdminPage, TableauBordAdminPage,
-} from '../../pages/admin/EcransDemoAdmin';
+import TableauBordAdminPage from '../../pages/admin/TableauBordAdminPage';
+import ReclamationsAdminPage from '../../pages/admin/ReclamationsAdminPage';
+import RevenusAdminPage from '../../pages/admin/RevenusAdminPage';
 
 export default function AdminRoutes() {
   return (

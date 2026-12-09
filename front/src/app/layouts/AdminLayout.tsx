@@ -1,5 +1,7 @@
 import { ClipboardList, LayoutGrid, Sparkles, Wallet } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import logo from '../../assets/logoKritool.webp';
+import { useLogout } from '../../hooks/useLogout';
 import './AdminLayout.css';
 
 const liens = [
@@ -10,13 +12,18 @@ const liens = [
 ] as const;
 
 export default function AdminLayout() {
+  const { logout, busy, error } = useLogout();
   return (
     <div className="k-admin">
       <a className="k-admin-skip" href="#admin-contenu">Aller au contenu</a>
       <header className="k-admin-top">
-        <Link to="/admin/overview" className="k-admin-brand">Kri<span>Tool</span><small>Administration</small></Link>
-        <Link to="/" className="k-admin-return">Retour au site ↗</Link>
+        <Link to="/admin/overview" className="k-admin-brand" aria-label="KriTool · Tableau de bord"><img src={logo} alt="" width="38" height="38" /><b>Kri<span>Tool</span></b><small>Administration</small></Link>
+        <div className="k-admin-actions">
+          <Link to="/" className="k-admin-return">Retour au site ↗</Link>
+          <button className="k-admin-button" disabled={busy} onClick={logout}>Déconnexion</button>
+        </div>
       </header>
+      {error && <p role="alert" className="k-admin-error">{error}</p>}
       <div className="k-admin-frame">
         <nav className="k-admin-nav" aria-label="Navigation administration">
           {liens.map(([to, label, Icon]) => (
