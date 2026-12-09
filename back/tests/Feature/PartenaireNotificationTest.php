@@ -35,15 +35,69 @@ class PartenaireNotificationTest extends TestCase
     private function creerNotification(
         int $utilisateurId,
         string $type = 'demande_reservation',
-        bool $lu = false
+        bool $lu = false,
+        ?int $reclamationId = null
     ): int {
         return DB::table('notifications')->insertGetId([
             'utilisateur_id' => $utilisateurId,
             'type' => $type,
+            'reclamation_id' => $reclamationId,
             'message' => 'Notification de test',
             'lu' => $lu ? 1 : 0,
             'created_at' => now(),
         ]);
+    }
+
+    public function test_notification_de_reclamation_est_visible_seulement_auteur_et_admin(): void
+    {
+        $reclamation = DB::table('reclamations')->orderBy('id')->first();
+        $this->assertNotNull($reclamation);
+
+        $auteur = Utilisateur::findOrFail($reclamation->auteur_id);
+        $cible = Utilisateur::findOrFail($reclamation->cible_id);
+        $notificationCibleId = $this->creerNotification(
+            $cible->id,
+            'reclamation',
+            false,
+            $reclamation->id
+        );
+        $notificationsNonLues = DB::table('notifications')
+            ->where('utilisateur_id', $cible->id)
+            ->where('lu', 0)
+            ->where('type', '!=', 'reclamation')
+            ->count();
+
+        Sanctum::actingAs($cible);
+
+        $reponseCible = $this->getJson('/api/notifications')->assertOk();
+        $idsCible = array_column($reponseCible->json('notifications.data'), 'id');
+        $this->assertNotContains($notificationCibleId, $idsCible);
+
+        $this->getJson('/api/notifications/count-non-lues')
+            ->assertOk()
+            ->assertJsonPath('total_non_lues', $notificationsNonLues);
+
+        $this->patchJson('/api/notifications/lire-toutes')->assertOk();
+        $this->assertDatabaseHas('notifications', [
+            'id' => $notificationCibleId,
+            'lu' => 0,
+        ]);
+
+        $notificationAuteurId = $this->creerNotification(
+            $auteur->id,
+            'reclamation',
+            false,
+            $reclamation->id
+        );
+
+        Sanctum::actingAs($auteur);
+
+        $this->getJson('/api/notifications')
+            ->assertOk()
+            ->assertJsonFragment([
+                'id' => $notificationAuteurId,
+                'type' => 'reclamation',
+            ]);
     }
 
     public function test_partenaire_recupere_ses_notifications_et_le_nombre_non_lues(): void

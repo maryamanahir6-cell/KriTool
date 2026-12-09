@@ -34,6 +34,26 @@ class NotificationController extends Controller
         ]
     ];
 
+    private function notificationsVisiblesPour($user)
+    {
+        $query = DB::table('notifications')
+            ->where('utilisateur_id', $user->id);
+
+        if ($user->role !== 'admin') {
+            $query->where(function ($query) use ($user) {
+                $query->where('type', '!=', 'reclamation')
+                    ->orWhereExists(function ($subquery) use ($user) {
+                        $subquery->selectRaw('1')
+                            ->from('reclamations as reclamation_auteur')
+                            ->whereColumn('reclamation_auteur.id', 'notifications.reclamation_id')
+                            ->where('reclamation_auteur.auteur_id', $user->id);
+                    });
+            });
+        }
+
+        return $query;
+    }
+
     // Afficher les notifications avec les filtres
     public function index(Request $request)
     {
@@ -45,8 +65,7 @@ class NotificationController extends Controller
             'periode' => 'nullable|in:toutes,aujourd_hui,7_jours'
         ]);
 
-        $query = DB::table('notifications')
-            ->where('utilisateur_id', $user->id);
+        $query = $this->notificationsVisiblesPour($user);
 
         // 1. Filtrer par catégorie
         $categorie = $request->input('categorie', 'toutes');
@@ -96,8 +115,7 @@ class NotificationController extends Controller
         return response()->json([
             'message' => 'Notifications récupérées avec succès.',
             'total' => $notifications->total(),
-            'non_lues' => DB::table('notifications')
-                ->where('utilisateur_id', $user->id)
+            'non_lues' => $this->notificationsVisiblesPour($user)
                 ->where('lu', 0)
                 ->count(),
             'notifications' => $notifications
@@ -119,8 +137,7 @@ class NotificationController extends Controller
     // Compter les notifications non lues
     public function compterNonLues(Request $request)
     {
-        $total = DB::table('notifications')
-            ->where('utilisateur_id', $request->user()->id)
+        $total = $this->notificationsVisiblesPour($request->user())
             ->where('lu', 0)
             ->count();
 
@@ -132,9 +149,9 @@ class NotificationController extends Controller
     // Marquer une notification comme lue
     public function marquerCommeLue(Request $request, int $id)
     {
-        $notification = DB::table('notifications')
+        $user = $request->user();
+        $notification = $this->notificationsVisiblesPour($user)
             ->where('id', $id)
-            ->where('utilisateur_id', $request->user()->id)
             ->first();
 
         if (!$notification) {
@@ -143,9 +160,8 @@ class NotificationController extends Controller
             ], 404);
         }
 
-        DB::table('notifications')
+        $this->notificationsVisiblesPour($user)
             ->where('id', $id)
-            ->where('utilisateur_id', $request->user()->id)
             ->update(['lu' => 1]);
 
         return response()->json([
@@ -156,8 +172,7 @@ class NotificationController extends Controller
     // Marquer toutes les notifications comme lues
     public function marquerToutesCommeLues(Request $request)
     {
-        DB::table('notifications')
-            ->where('utilisateur_id', $request->user()->id)
+        $this->notificationsVisiblesPour($request->user())
             ->where('lu', 0)
             ->update(['lu' => 1]);
 
@@ -169,9 +184,8 @@ class NotificationController extends Controller
     // Supprimer une notification
     public function supprimer(Request $request, int $id)
     {
-        $deleted = DB::table('notifications')
+        $deleted = $this->notificationsVisiblesPour($request->user())
             ->where('id', $id)
-            ->where('utilisateur_id', $request->user()->id)
             ->delete();
 
         if (!$deleted) {

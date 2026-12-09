@@ -375,6 +375,8 @@ CREATE TABLE `reclamations` (
   `sujet` varchar(150) NOT NULL,
   `description` text NOT NULL,
   `piece_jointe` varchar(255) DEFAULT NULL,
+  `statut` enum('en_cours','resolue') NOT NULL DEFAULT 'en_cours',
+  `resolue_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp()
 ) ;
 

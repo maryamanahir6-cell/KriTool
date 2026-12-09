@@ -176,7 +176,16 @@ class DashboardController extends Controller
         ];
 
         $notifications = DB::table('notifications')
-            ->where('utilisateur_id', $user->id);
+            ->where('utilisateur_id', $user->id)
+            ->where(function ($query) use ($user) {
+                $query->where('type', '!=', 'reclamation')
+                    ->orWhereExists(function ($subquery) use ($user) {
+                        $subquery->selectRaw('1')
+                            ->from('reclamations as reclamation_auteur')
+                            ->whereColumn('reclamation_auteur.id', 'notifications.reclamation_id')
+                            ->where('reclamation_auteur.auteur_id', $user->id);
+                    });
+            });
 
         $nonLues = (clone $notifications)->where('lu', 0)->count();
         $dernieres = $notifications->orderByDesc('created_at')->orderByDesc('id')->limit(3)
