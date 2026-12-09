@@ -11,17 +11,17 @@ import "./WorkspaceTheme.css";
 
 const partnerDashboard = { data: { user: { name: "Atelier du Nord", initials: "AN" }, notifications: { items: [] } }, loading: false, error: null };
 
-function ClientDashboardLayout() {
-  return <WorkspaceLayout role="client" dashboard={useDashboardData()} />;
+function ClientDashboardLayout({ profile }) {
+  return <WorkspaceLayout role="client" profile={profile} dashboard={useDashboardData()} />;
 }
 
-export default function DashboardLayout({ role = "client" }) {
-  if (role === "partner") return <WorkspaceLayout role="partner" dashboard={partnerDashboard} />;
-  if (workspacePreview) return <WorkspaceLayout role="client" dashboard={{ data: mockDashboard, loading: false, error: null }} />;
-  return <ClientDashboardLayout />;
+export default function DashboardLayout({ role = "client", profile }) {
+  if (role === "partner") return <WorkspaceLayout role="partner" profile={profile} dashboard={partnerDashboard} />;
+  if (workspacePreview) return <WorkspaceLayout role="client" profile={profile} dashboard={{ data: mockDashboard, loading: false, error: null }} />;
+  return <ClientDashboardLayout profile={profile} />;
 }
 
-function WorkspaceLayout({ role, dashboard }) {
+function WorkspaceLayout({ role, profile, dashboard }) {
   const navigate = useNavigate();
   const location = useLocation();
   const scrollContainer = useRef(null);
@@ -54,7 +54,7 @@ function WorkspaceLayout({ role, dashboard }) {
   return (
     <div className={`dashboard-shell${showContent ? " dashboard-shell--with-content" : ""}${isSidebarCollapsed ? "" : " dashboard-shell--expanded"}`}>
       {showContent && <Topbar searchQuery={searchQuery} onSearchChange={setSearchQuery} onOpenMobileMenu={() => setIsMobileMenuOpen((open) => !open)} mobileMenuOpen={isMobileMenuOpen} notifications={notifications} unreadCount={notifications.filter((item) => !item.read).length} onMarkAllNotificationsRead={markAllNotificationsRead} onNotificationSelect={handleNotificationSelect} onViewAllNotifications={() => navigate(`${base}/notifications`)} profileTo={`${base}/settings`} userName={userName} userRole={isPartner ? "Partenaire" : "Client"} userInitials={user?.initials || userName.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()} />}
-      <Sidebar role={role} isCollapsed={isSidebarCollapsed} isMobileOpen={isMobileMenuOpen} onCloseMobile={() => setIsMobileMenuOpen(false)} onMouseEnter={() => setIsSidebarCollapsed(false)} onMouseLeave={() => setIsSidebarCollapsed(true)} />
+      <Sidebar role={role} profile={profile} isCollapsed={isSidebarCollapsed} isMobileOpen={isMobileMenuOpen} onCloseMobile={() => setIsMobileMenuOpen(false)} onMouseEnter={() => setIsSidebarCollapsed(false)} onMouseLeave={() => setIsSidebarCollapsed(true)} />
       {showContent && <div className="dashboard-main-wrapper" ref={scrollContainer}><main className="dashboard-content">{workspacePreview && <p className="ws-demo-note">Mode maquette · Données et actions locales</p>}<div className="ws-page-transition" key={location.pathname}><Outlet context={{ dashboard, role, base, demo, userName, searchQuery, setSearchQuery, notifications, markAllNotificationsRead, onNotificationSelect: handleNotificationSelect }} /></div></main></div>}
     </div>
   );

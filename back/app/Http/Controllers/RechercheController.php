@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Services\DisponibiliteAnnonce;
 class RechercheController extends Controller{
 private function requeteAnnoncesDisponibles()
 {
@@ -119,11 +120,65 @@ public function afficher(int $id)
     $annonce->note_moyenne = $annonce->note_moyenne !== null
         ? (float) $annonce->note_moyenne
         : null;
-    $annonce->photo = $annonce->photo
-        ? asset('storage/' . ltrim($annonce->photo, '/'))
+    $evaluationPartenaire = DB::table('evaluations')
+        ->where('cible_id', $annonce->partenaire_id)
+        ->where('type_evaluation', 'client_vers_partenaire')
+        ->where('visible', 1)
+        ->whereNotNull('note_personne')
+        ->selectRaw('AVG(note_personne) as moyenne, COUNT(*) as nombre')
+        ->first();
+    $annonce->note_partenaire_moyenne = $evaluationPartenaire->moyenne !== null
+        ? round((float) $evaluationPartenaire->moyenne, 2)
         : null;
+    $annonce->nombre_avis_partenaire = (int) $evaluationPartenaire->nombre;
+    $annonce->photo = $annonce->photo
+        ? '/storage/' . ltrim($annonce->photo, '/')
+        : null;
+    $annonce->photos = DB::table('photos_objets')
+        ->where('objet_id', $annonce->objet_id)
+        ->orderBy('ordre')
+        ->orderBy('id')
+        ->pluck('chemin')
+        ->map(fn ($chemin) => '/storage/' . ltrim($chemin, '/'))
+        ->all();
 
     return response()->json($annonce);
+}
+
+public function disponibilites(int $id)
+{
+    $annonce = DB::table('annonces as a')
+        ->join('objets as o', 'o.id', '=', 'a.objet_id')
+        ->where('a.id', $id)
+        ->where('a.statut', 'active')
+        ->where('o.archive', 0)
+        ->whereDate('a.date_dispo_fin', '>=', now()->toDateString())
+        ->first([
+            'a.id as annonce_id',
+            'o.id as objet_id',
+            'o.quantite',
+            'a.date_dispo_debut',
+            'a.date_dispo_fin',
+        ]);
+
+    if (! $annonce) {
+        return response()->json(['message' => 'Annonce introuvable.'], 404);
+    }
+
+    $reservations = DisponibiliteAnnonce::reservationsConfirmees(
+        (int) $annonce->objet_id,
+        substr((string) $annonce->date_dispo_debut, 0, 10),
+        substr((string) $annonce->date_dispo_fin, 0, 10)
+    )->map(fn ($reservation) => [
+        'date_debut' => substr((string) $reservation->date_debut, 0, 10),
+        'date_fin' => substr((string) $reservation->date_fin, 0, 10),
+        'quantite' => (int) $reservation->quantite,
+    ])->values();
+
+    return response()->json([
+        'quantite_totale' => (int) $annonce->quantite,
+        'reservations' => $reservations,
+    ]);
 }
 
 public function villes()

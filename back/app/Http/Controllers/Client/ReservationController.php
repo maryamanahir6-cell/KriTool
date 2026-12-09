@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Http\Controllers\Client;
+
+use App\Http\Controllers\Controller;
+use App\Services\DisponibiliteAnnonce;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class ReservationController extends Controller
+{
+    public function creer(Request $request)
+    {
+        $client = $request->user();
+        abort_if($client->role !== 'client', 403, 'Cette action est réservée aux clients.');
+
+        $data = $request->validate([
+            'annonce_id' => 'required|integer|min:1',
+            'quantite' => 'required|integer|min:1|max:999',
+            'date_debut' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'date_fin' => 'required|date_format:Y-m-d|after_or_equal:date_debut',
+            'mode_recuperation' => 'required|in:main,livraison',
+            'mode_retour' => 'required|in:main,livraison',
+            'adresse_livraison' => 'nullable|string|max:255',
+        ]);
+
+        $reservation = DB::transaction(function () use ($data, $client) {
+            $annonce = DB::table('annonces')
+                ->where('id', $data['annonce_id'])
+                ->lockForUpdate()
+                ->first();
+
+            abort_if(!$annonce || $annonce->statut !== 'active', 404, 'Annonce introuvable ou inactive.');
+
+            $objet = DB::table('objets')
+                ->where('id', $annonce->objet_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_if(!$objet || (bool) $objet->archive, 404, 'Objet introuvable.');
+
+            if (
+                $data['date_debut'] < substr((string) $annonce->date_dispo_debut, 0, 10)
+                || $data['date_fin'] > substr((string) $annonce->date_dispo_fin, 0, 10)
+            ) {
+                throw ValidationException::withMessages([
+                    'date_debut' => ['Les dates demandées sont en dehors de la période de disponibilité de l’annonce.'],
+                ]);
+            }
+
+            $livraisonAller = $data['mode_recuperation'] === 'livraison';
+            $livraisonRetour = $data['mode_retour'] === 'livraison';
+
+            if (($livraisonAller || $livraisonRetour) && !(bool) $annonce->livraison_possible) {
+                throw ValidationException::withMessages([
+                    'mode_recuperation' => ['La livraison n’est pas proposée pour cette annonce.'],
+                ]);
+            }
+
+            $reservations = DisponibiliteAnnonce::reservationsConfirmees(
+                (int) $objet->id,
+                $data['date_debut'],
+                $data['date_fin']
+            );
+
+            if (!DisponibiliteAnnonce::peutReserver(
+                (int) $objet->quantite,
+                $data['date_debut'],
+                $data['date_fin'],
+                (int) $data['quantite'],
+                $reservations
+            )) {
+                throw ValidationException::withMessages([
+                    'date_debut' => ['Le stock est insuffisant pour les dates et la quantité demandées.'],
+                ]);
+            }
+
+            $jours = (int) CarbonImmutable::parse($data['date_debut'], 'UTC')
+                ->diffInDays(CarbonImmutable::parse($data['date_fin'], 'UTC')) + 1;
+            $prixTotal = $jours * (float) $annonce->prix_par_jour * (int) $data['quantite'];
+            $fraisLivraison = ((int) $livraisonAller + (int) $livraisonRetour)
+                * (float) $annonce->frais_livraison;
+            $caution = (float) $objet->caution * (int) $data['quantite'];
+
+            $reservationId = DB::table('reservations')->insertGetId([
+                'annonce_id' => $annonce->id,
+                'client_id' => $client->id,
+                'quantite' => $data['quantite'],
+                'date_debut' => $data['date_debut'],
+                'date_fin' => $data['date_fin'],
+                'prix_total' => $prixTotal,
+                'livraison_aller' => $livraisonAller ? 1 : 0,
+                'livraison_retour' => $livraisonRetour ? 1 : 0,
+                'adresse_livraison' => $data['adresse_livraison'] ?? null,
+                'frais_livraison' => $fraisLivraison,
+                'caution_montant' => $caution,
+                'statut' => 'en_attente',
+                'created_at' => now(),
+            ]);
+
+            DB::table('notifications')->insert([
+                'utilisateur_id' => $objet->partenaire_id,
+                'type' => 'demande_reservation',
+                'annonce_id' => $annonce->id,
+                'reservation_id' => $reservationId,
+                'message' => 'Vous avez reçu une nouvelle demande de réservation.',
+                'lu' => 0,
+                'created_at' => now(),
+            ]);
+
+            return [
+                'id' => $reservationId,
+                'prix_total' => $prixTotal,
+                'frais_livraison' => $fraisLivraison,
+                'caution_montant' => $caution,
+            ];
+        });
+
+        return response()->json([
+            'message' => 'Votre demande de réservation a bien été envoyée.',
+            'reservation' => [
+                'reservation_id' => $reservation['id'],
+                'statut' => 'en_attente',
+                'prix_total' => $reservation['prix_total'],
+                'frais_livraison' => $reservation['frais_livraison'],
+                'caution_montant' => $reservation['caution_montant'],
+            ],
+        ], 201);
+    }
+}

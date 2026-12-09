@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Partenaire;
 use App\Http\Controllers\Controller;
+use App\Services\DisponibiliteAnnonce;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -307,19 +308,19 @@ class DemandeController extends Controller
                 ];
             }
 
-            // Calculer la quantité déjà réservée sur la même période
-            // Seules les réservations confirmées occupent le stock
-            $quantiteReservee = DB::table('reservations as r')
-                ->join('annonces as a', 'r.annonce_id', '=', 'a.id')
-                ->where('a.objet_id', $objet->id)
-                ->where('r.statut', 'confirmee')
-                ->where('r.date_debut', '<=', $r->date_fin)
-                ->where('r.date_fin', '>=', $r->date_debut)
-                ->sum('r.quantite');
+            $reservationsConfirmees = DisponibiliteAnnonce::reservationsConfirmees(
+                (int) $objet->id,
+                (string) $r->date_debut,
+                (string) $r->date_fin
+            );
 
-            $quantiteDisponible = $objet->quantite - $quantiteReservee;
-
-            if ($quantiteDisponible < $r->quantite) {
+            if (!DisponibiliteAnnonce::peutReserver(
+                (int) $objet->quantite,
+                (string) $r->date_debut,
+                (string) $r->date_fin,
+                (int) $r->quantite,
+                $reservationsConfirmees
+            )) {
                 return [
                     'success' => false,
                     'message' => 'Stock insuffisant pour cette période.'
@@ -359,7 +360,7 @@ class DemandeController extends Controller
             ], 422);
         }
 
-        // Envoyer un email au partenaire avec les informations du dossier
+        // Envoyer au client le lien de paiement de sa réservation confirmée
         $client = DB::table('utilisateurs')
             ->where('id', $confirmation['reservation']->client_id)
             ->first();
@@ -367,10 +368,12 @@ class DemandeController extends Controller
         $r = $confirmation['reservation'];
         $a = $confirmation['annonce'];
         $o = $confirmation['objet'];
+        $frontendUrl = rtrim((string) env('FRONTEND_URL', 'http://127.0.0.1:5174'), '/');
+        $paymentUrl = $frontendUrl . '/dashboard/payments?reservation=' . $r->id;
         // message automatique
         Mail::raw(
-            "Bonjour {$user->prenom},\n\n"
-            . "Vous avez confirmé une réservation.\n\n"
+            "Bonjour {$client->prenom},\n\n"
+            . "Le partenaire a confirmé votre réservation.\n\n"
             . "Référence : RES-{$r->id}\n"
             . "Objet : {$o->nom}\n"
             . "Quantité : {$r->quantite}\n"
@@ -382,10 +385,12 @@ class DemandeController extends Controller
             . "Téléphone : {$client->telephone}\n"
             . "Adresse de livraison : "
             . ($r->adresse_livraison ?? 'Non renseignée')
-            . "\n\n",
-            function ($message) use ($user) {
-                $message->to($user->email)
-                    ->subject('Confirmation de réservation JIR');
+            . "\n\n"
+            . "Pour effectuer votre paiement en ligne, ouvrez ce lien :\n"
+            . $paymentUrl . "\n",
+            function ($message) use ($client) {
+                $message->to($client->email)
+                    ->subject('Paiement de votre réservation JIR');
             }
         );
 

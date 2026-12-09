@@ -19,8 +19,6 @@ export default function ClientRoutes({ location, returnTo, profile }) {
         <Route path="reservations" element={<RentalsPage section="reservations" />} />
         <Route path="reservations/:rentalId" element={<RentalPage />} />
         <Route path="payments" element={<PaymentPage />} />
-        <Route path="active-rentals" element={<RentalsPage section="active" />} />
-        <Route path="history" element={<RentalsPage section="history" />} />
         <Route path="favorites" element={<FavoritesPage />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="reviews" element={<ReviewsPage />} />
