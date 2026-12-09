@@ -6,6 +6,9 @@ import {
 } from "../features/workspace/WorkspacePages";
 import Overview from "../pages/client/Overview";
 import Notifications from "../pages/client/Notifications";
+import ReclamationsPage from "../pages/compte/ReclamationsPage";
+import { workspacePreview } from "../features/workspace/demoConfig";
+
 
 export default function ClientRoutes({ location, returnTo, profile }) {
   return (
@@ -21,7 +24,7 @@ export default function ClientRoutes({ location, returnTo, profile }) {
         <Route path="favorites" element={<FavoritesPage />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="reviews" element={<ReviewsPage />} />
-        <Route path="claims" element={<ClaimsPage />} />
+        <Route path="claims" element={workspacePreview ? <ClaimsPage /> : <ReclamationsPage />} />
         <Route path="profile" element={<Navigate to="/dashboard/settings" replace />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<WorkspaceNotFound />} />

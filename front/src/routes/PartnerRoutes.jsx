@@ -15,6 +15,7 @@ import ProfilPartenairePage from "../pages/partenaire/ProfilPartenairePage";
 import FicheClientPage from "../pages/partenaire/FicheClientPage";
 import { workspacePreview } from "../features/workspace/demoConfig";
 import NotificationsPartenairePage from "../pages/partenaire/NotificationsPartenairePage";
+import ReclamationsPage from "../pages/compte/ReclamationsPage";
 
 export default function PartnerRoutes({ location, returnTo, profile }) {
   return (
