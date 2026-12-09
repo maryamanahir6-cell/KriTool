@@ -8,6 +8,7 @@ use App\Http\Controllers\Partenaire\PremiumController;
 use App\Http\Controllers\Partenaire\DemandeController;
 use App\Http\Controllers\Partenaire\NotificationController;
 use App\Http\Controllers\Partenaire\ProfilPartenaireController;
+use App\Http\Controllers\ReclamationController;
 use App\Http\Controllers\Client\ReservationController;
 use App\Http\Controllers\Admin\PremiumAdminController;
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
@@ -102,6 +103,17 @@ Route::post('/envoyer-code', [ ProfilPartenaireController::class,'envoyerCode'])
 Route::post('/verifier-code', [ ProfilPartenaireController::class,'verifierCode'])->middleware('throttle:5,1');
 // Consulter le profil
 Route::get('/', [ProfilPartenaireController::class,'afficherProfil']);});
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::prefix('reclamations')->group(function () {
+        Route::get('/', [ReclamationController::class, 'index']);
+        Route::post('/', [ReclamationController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('/reservations', [ReclamationController::class, 'reservationsReclamables']);
+        Route::get('/{id}', [ReclamationController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/piece-jointe', [ReclamationController::class, 'pieceJointe'])->whereNumber('id');
+    });
+    Route::get('/admin/reclamations/comptes', [ReclamationController::class, 'compteurs']);
+});
 ?>
 
 
