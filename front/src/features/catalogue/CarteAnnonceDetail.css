@@ -242,3 +242,9 @@
   background: #e96c32;
   color: #fff;
 }
+
+/* Cartes catalogue compactes et cohérentes dans l'explorer et les propositions. */
+.kt-result-card__media { height: 96px; }
+.kt-result-card__body { gap: 5px; padding: 8px 9px; }
+.kt-result-card__details { padding: 8px 10px; }
+.kt-result-card__footer { padding-top: 8px; }

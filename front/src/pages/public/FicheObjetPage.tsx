@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { AnnonceRecherche } from '../../features/annonces/annonces.types';
+import CarteAnnonceDetail from '../../features/catalogue/CarteAnnonceDetail';
 import {
   ETAT_LABELS,
   formatDateFR,
@@ -142,6 +143,7 @@ export default function FicheObjetPage() {
   const [quantite, setQuantite] = useState(1);
   const [modeRecuperation, setModeRecuperation] = useState<'main' | 'livraison'>('main');
   const [modeRetour, setModeRetour] = useState<'main' | 'livraison'>('main');
+  const [modePaiement, setModePaiement] = useState<'main' | 'en_ligne'>('main');
   const [envoi, setEnvoi] = useState(false);
   const [retour, setRetour] = useState('');
   const [alerteActivee, setAlerteActivee] = useState(false);
@@ -230,9 +232,17 @@ export default function FicheObjetPage() {
   useEffect(() => {
     if (!annonce) return undefined;
     const controller = new AbortController();
-    fetch(`${apiBase}/recherche?categorie_id=${annonce.categorie_id}&par_page=4&tri=recent`, { headers: { Accept: 'application/json' }, signal: controller.signal })
-      .then((response) => response.json())
-      .then((result) => setPropositions((result.data ?? []).filter((item: AnnonceRecherche) => item.annonce_id !== annonce.annonce_id).slice(0, 3)))
+    const options = { headers: { Accept: 'application/json' }, signal: controller.signal };
+    Promise.all([
+      fetch(`${apiBase}/recherche?categorie_id=${annonce.categorie_id}&par_page=8&tri=recent`, options).then((response) => response.json()),
+      fetch(`${apiBase}/recherche?ville=${encodeURIComponent(annonce.ville)}&par_page=8&tri=recent`, options).then((response) => response.json()),
+    ])
+      .then(([categoryResult, cityResult]) => {
+        const merged = [...(categoryResult.data ?? []), ...(cityResult.data ?? [])]
+          .filter((item: AnnonceRecherche) => item.annonce_id !== annonce.annonce_id)
+          .filter((item: AnnonceRecherche, index: number, list: AnnonceRecherche[]) => list.findIndex((candidate) => candidate.annonce_id === item.annonce_id) === index);
+        setPropositions(merged.slice(0, 3));
+      })
       .catch(() => { if (!controller.signal.aborted) setPropositions([]); });
     return () => controller.abort();
   }, [annonce]);
@@ -310,7 +320,7 @@ export default function FicheObjetPage() {
     setRetour('');
     setEnvoi(true);
     try {
-      await envoyerReservation({ annonce_id: annonce.annonce_id, quantite, date_debut: dateDebut, date_fin: dateFin, mode_recuperation: modeRecuperation, mode_retour: modeRetour });
+      await envoyerReservation({ annonce_id: annonce.annonce_id, quantite, date_debut: dateDebut, date_fin: dateFin, mode_recuperation: modeRecuperation, mode_retour: modeRetour, mode_paiement: modePaiement });
       setRetour('Votre demande a bien été envoyée au partenaire.');
     } catch (error) {
       setRetour(error instanceof Error ? error.message : "Impossible d'envoyer la demande.");
@@ -320,6 +330,16 @@ export default function FicheObjetPage() {
   const notifier = async () => {
     try { await creerAlerte(annonce.annonce_id); setAlerteActivee(true); setRetour('Vous serez prévenu dès que cet objet sera disponible.'); }
     catch (error) { setRetour(error instanceof Error ? error.message : "Impossible d'activer l'alerte."); }
+  };
+
+  const ouvrirCarteObjet = () => {
+    const params = new URLSearchParams({
+      q: annonce.nom,
+      ville: annonce.ville,
+      categorie_id: String(annonce.categorie_id),
+      prix_max: String(prixJour),
+    });
+    navigate(`/explorer?${params.toString()}`, { state: { focusAnnonceId: annonce.annonce_id, focusAnnonce: annonce } });
   };
 
   return (
@@ -368,7 +388,7 @@ export default function FicheObjetPage() {
             {photos.map((photo, index) => <button type="button" key={photo} className={index === photoActive ? 'is-active' : ''} onClick={() => setPhotoActive(index)}><img src={resolveAnnoncePhoto(photo, annonce.categorie)} alt={`${annonce.nom}, vue ${index + 1}`} /></button>)}
           </div>}
 
-          <button type="button" className="kt-map-button" onClick={() => navigate('/explorer', { state: { focusAnnonceId: annonce.annonce_id } })}><MapPin size={16} /> Voir dans la map</button>
+          <button type="button" className="kt-map-button" onClick={ouvrirCarteObjet}><MapPin size={16} /> Voir dans la map</button>
 
           <section className="kt-equipment-card" aria-labelledby="equipment-title">
             <div className="kt-fiche__description"><span className="kt-eyebrow">Fiche équipement</span><h2 id="equipment-title">À propos de l’objet</h2><p>{annonce.description || 'Un équipement fiable, proposé par un partenaire de la communauté.'}</p></div>
@@ -433,6 +453,8 @@ export default function FicheObjetPage() {
               <label><span>Retour</span><select value={modeRetour} onChange={(event) => setModeRetour(event.target.value as 'main' | 'livraison')}><option value="main">Par main propre (0 MAD)</option><option value="livraison">Par livraison ({libelleLivraison})</option></select></label>
             </div>
 
+            <label className="kt-payment-choice"><span>Mode de paiement</span><select value={modePaiement} onChange={(event) => setModePaiement(event.target.value as 'main' | 'en_ligne')}><option value="main">Paiement en main propre</option><option value="en_ligne">Paiement en ligne</option></select></label>
+
             <div className="kt-fiche__summary" aria-live="polite">
               <div>
                 <span>Durée</span>
@@ -461,7 +483,7 @@ export default function FicheObjetPage() {
             {retour && <p className="kt-fiche__feedback" role="status">{retour}</p>}
           </section>
       </div>
-      <section className="kt-proposals" aria-labelledby="proposals-title"><div className="kt-proposals__head"><div><span className="kt-eyebrow">Vous pourriez aussi aimer</span><h2 id="proposals-title">Propositions à louer</h2></div><Link to={`/explorer?categorie_id=${annonce.categorie_id}`}>Voir la catégorie <ChevronRight size={16} /></Link></div>{propositions.length > 0 ? <div className="kt-proposals__grid">{propositions.map((item) => <Link to={`/equipement/${item.annonce_id}`} state={{ annonce: item }} className="kt-proposal" key={item.annonce_id}><img src={resolveAnnoncePhoto(item.photo, item.categorie)} alt={item.nom} /><div><strong>{item.nom}</strong><span>{formatPrixMAD(item.prix_par_jour)} / jour</span></div></Link>)}</div> : <p>Découvrez d’autres outils similaires dans la même catégorie.</p>}</section>
+      <section className="kt-proposals" aria-labelledby="proposals-title"><div className="kt-proposals__head"><div><span className="kt-eyebrow">Vous pourriez aussi aimer</span><h2 id="proposals-title">Propositions à louer</h2></div><Link to={`/explorer?categorie_id=${annonce.categorie_id}`}>Voir la catégorie <ChevronRight size={16} /></Link></div>{propositions.length > 0 ? <div className="kt-proposals__grid">{propositions.map((item) => <CarteAnnonceDetail annonce={item} key={item.annonce_id} />)}</div> : <p>Découvrez d’autres outils similaires dans la même catégorie.</p>}</section>
     </div>
   );
 }

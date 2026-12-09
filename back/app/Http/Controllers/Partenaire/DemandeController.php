@@ -360,7 +360,7 @@ class DemandeController extends Controller
             ], 422);
         }
 
-        // Envoyer un email au partenaire avec les informations du dossier
+        // Envoyer au client le lien de paiement de sa réservation confirmée
         $client = DB::table('utilisateurs')
             ->where('id', $confirmation['reservation']->client_id)
             ->first();
@@ -368,10 +368,12 @@ class DemandeController extends Controller
         $r = $confirmation['reservation'];
         $a = $confirmation['annonce'];
         $o = $confirmation['objet'];
+        $frontendUrl = rtrim((string) env('FRONTEND_URL', 'http://127.0.0.1:5174'), '/');
+        $paymentUrl = $frontendUrl . '/dashboard/payments?reservation=' . $r->id;
         // message automatique
         Mail::raw(
-            "Bonjour {$user->prenom},\n\n"
-            . "Vous avez confirmé une réservation.\n\n"
+            "Bonjour {$client->prenom},\n\n"
+            . "Le partenaire a confirmé votre réservation.\n\n"
             . "Référence : RES-{$r->id}\n"
             . "Objet : {$o->nom}\n"
             . "Quantité : {$r->quantite}\n"
@@ -383,10 +385,12 @@ class DemandeController extends Controller
             . "Téléphone : {$client->telephone}\n"
             . "Adresse de livraison : "
             . ($r->adresse_livraison ?? 'Non renseignée')
-            . "\n\n",
-            function ($message) use ($user) {
-                $message->to($user->email)
-                    ->subject('Confirmation de réservation JIR');
+            . "\n\n"
+            . "Pour effectuer votre paiement en ligne, ouvrez ce lien :\n"
+            . $paymentUrl . "\n",
+            function ($message) use ($client) {
+                $message->to($client->email)
+                    ->subject('Paiement de votre réservation JIR');
             }
         );
 
