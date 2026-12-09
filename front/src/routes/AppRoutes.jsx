@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import AdminRoutes from "../app/router/adminRoutes";
 import AuthRoutes from "./AuthRoutes";
 import { AUTH_PATHS } from "./authPaths";
 import ClientRoutes from "./ClientRoutes";
@@ -50,6 +51,8 @@ export default function AppRoutes() {
       preventScrollReset: true,
     });
   }
+
+  if (path === "/admin" || path.startsWith("/admin/")) return <AdminRoutes />;
 
   if (workspaceOpen) {
     const Routes = clientOpen ? ClientRoutes : PartnerRoutes;
