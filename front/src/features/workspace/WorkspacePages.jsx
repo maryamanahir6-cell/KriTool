@@ -31,6 +31,9 @@ import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
 import drill from "../../assets/drill.webp";
 import saw from "../../assets/circular-saw.webp";
 import sander from "../../assets/orbital-sander.webp";
+import visaLogo from "../../assets/visa-logo.svg";
+import mastercardLogo from "../../assets/Mastercard-logo.svg";
+import paypalLogo from "../../assets/Paypal_2014_logo.png";
 
 const pictures = { drill, saw, sander };
 const money = new Intl.NumberFormat("fr-MA", {
@@ -1517,65 +1520,85 @@ export function ClaimsPage() {
 }
 export function PaymentPage() {
   const workspace = useWorkspace();
-  const { snapshot, base } = workspace;
-  const rentals = snapshot.rentals.map((item) => ({
-    ...item,
-    equipment: snapshot.listings.find((listing) => listing.id === item.listing),
-  }));
+  const { snapshot } = workspace;
+  const [params] = useSearchParams();
+  const reservationId = params.get("reservation");
+  const rental = snapshot.rentals.find((item) => String(item.id) === String(reservationId))
+    ?? snapshot.rentals.find((item) => item.status === "Confirmée")
+    ?? snapshot.rentals[0];
+  const equipment = snapshot.listings.find((listing) => listing.id === rental?.listing);
+  const [paid, setPaid] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("visa");
+  const [cardNumber, setCardNumber] = useState("");
+  const [expiry, setExpiry] = useState("");
+  const [securityCode, setSecurityCode] = useState("");
+  const [cardName, setCardName] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const amount = rental?.total ?? equipment?.price ?? 0;
+
+  function submit(event) {
+    event.preventDefault();
+    setPaid(true);
+  }
+
+  if (!rental) {
+    return <Page title="Paiement" description="Aucune réservation à payer pour le moment."><Empty>Aucune réservation confirmée n’est disponible.</Empty></Page>;
+  }
+
   return (
     <Page
-      title="Paiements"
-      description="Suivez le paiement de vos locations et le retour de vos cautions."
+      title="Paiement de votre location"
+      description="Finalisez le paiement de la réservation confirmée par le partenaire."
     >
-      <Panel title="Suivi des paiements">
-        <div className="ws-table">
-          <table className="ws-client-rentals-table">
-            <thead>
-              <tr>
-                <th>Réservation</th>
-                <th>Montant</th>
-                <th>Statut</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rentals.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <strong>{item.equipment?.name ?? "Équipement"}</strong>
-                    <small>
-                      #{item.id} · {item.owner}
-                    </small>
-                  </td>
-                  <td>
-                    {money.format(item.total ?? item.equipment?.price ?? 0)}
-                  </td>
-                  <td>
-                    <span
-                      className={`ws-payment ws-payment--${item.payment === "Effectué" ? "done" : "pending"}`}
-                    >
-                      {item.payment === "Effectué" ? (
-                        <CheckCircle2 size={15} />
-                      ) : (
-                        <Circle size={15} />
-                      )}
-                      {item.payment ?? "À effectuer"}
-                    </span>
-                  </td>
-                  <td>
-                    <Link
-                      className="ws-inline"
-                      to={`${base}/reservations/${item.id}`}
-                    >
-                      Ouvrir <ArrowUpRight size={15} />
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
+      <div className="ws-checkout">
+        <form className="ws-checkout__form" onSubmit={submit}>
+          <div className="ws-checkout__section">
+            <div className="ws-checkout__heading"><span className="ws-checkout__heading-icon"><CreditCard size={24} /></span><div><h2>Informations de paiement</h2><p>Entrez vos informations de paiement pour valider votre location.</p></div></div>
+            {paid ? (
+              <div className="ws-payment-success"><CheckCircle2 size={22} /><div><strong>Paiement confirmé</strong><p>Votre réservation #{rental.id} est prête.</p></div></div>
+            ) : (
+              <>
+                <div className="ws-checkout__methods" role="radiogroup" aria-label="Moyen de paiement">
+                  {[
+                    ["visa", "Visa"],
+                    ["mastercard", "Mastercard"],
+                    ["paypal", "PayPal"],
+                  ].map(([value, label]) => (
+                    <label className={`ws-checkout__method${paymentMethod === value ? " ws-checkout__method--selected" : ""}`} key={value} title={label} aria-label={label}>
+                      <input type="radio" name="payment-method" value={value} checked={paymentMethod === value} onChange={(event) => setPaymentMethod(event.target.value)} />
+                      <span className={`ws-checkout__method-logo ws-checkout__method-logo--${value}`} aria-hidden="true"><img src={value === "visa" ? visaLogo : value === "mastercard" ? mastercardLogo : paypalLogo} alt="" /></span>
+                    </label>
+                  ))}
+                </div>
+                {paymentMethod === "paypal" ? (
+                  <div className="ws-checkout__provider-note">Vous serez redirigé vers PayPal pour terminer votre paiement.</div>
+                ) : (
+                  <div className="ws-checkout__card">
+                    <label>Nom sur la carte<input value={cardName} onChange={(event) => setCardName(event.target.value)} placeholder="Entrez le nom du porteur de la carte" required /></label>
+                    <label className="ws-checkout__card-fields-label">Informations de votre carte
+                      <span className="ws-checkout__card-fields">
+                        <span className="ws-checkout__card-number"><img className="ws-checkout__card-brand" src={paymentMethod === "mastercard" ? mastercardLogo : visaLogo} alt={paymentMethod === "mastercard" ? "Mastercard" : "Visa"} /><input value={cardNumber} onChange={(event) => setCardNumber(event.target.value)} placeholder="1234 1234 1234 1234" inputMode="numeric" required /></span>
+                        <span className="ws-checkout__card-row"><input value={expiry} onChange={(event) => setExpiry(event.target.value)} placeholder="MM / AA" required /><input value={securityCode} onChange={(event) => setSecurityCode(event.target.value)} placeholder="CVC" inputMode="numeric" required /></span>
+                      </span>
+                    </label>
+                  </div>
+                )}
+                <label className="ws-checkout__terms"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required /> J’ai lu et j’accepte les <a href="/conditions" target="_blank" rel="noreferrer">conditions d’utilisation</a>.</label>
+              </>
+            )}
+          </div>
+          {!paid && <button className="ws-btn ws-btn--primary ws-checkout__submit" type="submit" disabled={!termsAccepted}><span aria-hidden="true">✓</span> Payer {money.format(amount)}</button>}
+          {!paid && <p className="ws-checkout__privacy"><ShieldCheck size={16} /> Toutes vos données personnelles sont chiffrées et sécurisées</p>}
+        </form>
+
+        <aside className="ws-checkout__summary">
+          <div className="ws-checkout__product"><div className="ws-checkout__product-image">{equipment?.imageUrl || pictures[equipment?.image] ? <img src={equipment.imageUrl ?? pictures[equipment.image]} alt="" /> : <Package size={30} />}</div><div><strong>{equipment?.name ?? "Équipement réservé"}</strong><small>Réservation #{rental.id} · {rental.owner}</small></div></div>
+          <div className="ws-checkout__line"><span>Location</span><strong>{money.format(amount)}</strong></div>
+          <div className="ws-checkout__line"><span>Livraison</span><strong>Inclus</strong></div>
+          <div className="ws-checkout__total"><span>Total</span><strong>{money.format(amount)}</strong></div>
+          <p className="ws-checkout__secure"><ShieldCheck size={16} /> Paiement sécurisé</p>
+        </aside>
+      </div>
     </Page>
   );
 }
