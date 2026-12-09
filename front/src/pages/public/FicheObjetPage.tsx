@@ -27,6 +27,35 @@ import './FicheObjetPage.css';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 
+type ReservationConfirmee = {
+  date_debut: string;
+  date_fin: string;
+  quantite: number;
+};
+
+type DisponibilitesAnnonce = {
+  quantite_totale: number;
+  reservations: ReservationConfirmee[];
+};
+
+function estDisponibiliteAnnonce(value: unknown): value is DisponibilitesAnnonce {
+  if (!value || typeof value !== 'object') return false;
+  const data = value as Record<string, unknown>;
+  return typeof data.quantite_totale === 'number'
+    && Number.isSafeInteger(data.quantite_totale)
+    && data.quantite_totale >= 0
+    && Array.isArray(data.reservations)
+    && data.reservations.every((reservation) => {
+      if (!reservation || typeof reservation !== 'object') return false;
+      const item = reservation as Record<string, unknown>;
+      return typeof item.date_debut === 'string'
+        && typeof item.date_fin === 'string'
+        && typeof item.quantite === 'number'
+        && Number.isSafeInteger(item.quantite)
+        && item.quantite >= 0;
+    });
+}
+
 async function envoyerReservation(payload: Record<string, unknown>) {
   const token = localStorage.getItem('token');
   const response = await fetch(`${apiBase}/reservations`, {
@@ -51,18 +80,37 @@ async function creerAlerte(annonceId: number) {
   return result;
 }
 
-function CalendrierLectureSeule({ debut, fin }: { debut: string; fin: string }) {
+function CalendrierLectureSeule({
+  debut,
+  fin,
+  stock,
+  reservations,
+  chargement,
+  erreur,
+}: {
+  debut: string;
+  fin: string;
+  stock: number;
+  reservations: ReservationConfirmee[];
+  chargement: boolean;
+  erreur: string;
+}) {
   const [mois, setMois] = useState(() => new Date(`${debut.slice(0, 7)}-01T12:00:00`));
   const premierJour = new Date(mois.getFullYear(), mois.getMonth(), 1).getDay();
   const decalage = premierJour === 0 ? 6 : premierJour - 1;
   const jours = new Date(mois.getFullYear(), mois.getMonth() + 1, 0).getDate();
   const debutDate = debut.slice(0, 10);
   const finDate = fin.slice(0, 10);
+  const aujourdHui = todayIso();
   return <section className="kt-calendar" aria-labelledby="availability-title">
     <div className="kt-calendar__head"><div><span className="kt-eyebrow">Disponibilité</span><h2 id="availability-title">Voir le calendrier</h2></div><div className="kt-calendar__nav"><button type="button" aria-label="Mois précédent" onClick={() => setMois(new Date(mois.getFullYear(), mois.getMonth() - 1, 1))}><ChevronLeft size={16} /></button><strong>{new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(mois)}</strong><button type="button" aria-label="Mois suivant" onClick={() => setMois(new Date(mois.getFullYear(), mois.getMonth() + 1, 1))}><ChevronRight size={16} /></button></div></div>
     <div className="kt-calendar__weekdays">{['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((day) => <span key={day}>{day}</span>)}</div>
-    <div className="kt-calendar__days">{Array.from({ length: decalage + jours }, (_, index) => { const day = index - decalage + 1; if (day < 1) return <span key={index} />; const iso = `${mois.getFullYear()}-${String(mois.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`; const disponible = iso >= debutDate && iso <= finDate; return <span key={iso} className={disponible ? 'is-available' : ''}>{day}</span>; })}</div>
-    <p className="kt-calendar__legend"><i /> Disponible du {formatDateFR(debut)} au {formatDateFR(fin)}</p>
+    <div className="kt-calendar__days">{Array.from({ length: decalage + jours }, (_, index) => { const day = index - decalage + 1; if (day < 1) return <span key={index} />; const iso = `${mois.getFullYear()}-${String(mois.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`; const dansPeriode = iso >= debutDate && iso <= finDate && iso >= aujourdHui; const quantiteReservee = reservations.reduce((total, reservation) => total + (iso >= reservation.date_debut.slice(0, 10) && iso <= reservation.date_fin.slice(0, 10) ? reservation.quantite : 0), 0); const disponible = !chargement && !erreur && dansPeriode && quantiteReservee < stock; const complet = !chargement && !erreur && dansPeriode && !disponible; return <span key={iso} className={disponible ? 'is-available' : complet ? 'is-unavailable' : ''}>{day}</span>; })}</div>
+    {chargement
+      ? <p className="kt-calendar__legend" role="status">Chargement des disponibilités…</p>
+      : erreur
+        ? <p className="kt-calendar__legend" role="alert">{erreur}</p>
+        : <p className="kt-calendar__legend"><i /> Disponible <i className="is-unavailable" /> Complet · du {formatDateFR(debut)} au {formatDateFR(fin)}</p>}
   </section>;
 }
 
@@ -102,6 +150,9 @@ export default function FicheObjetPage() {
   const [preuveAcceptee, setPreuveAcceptee] = useState(false);
   const [photoActive, setPhotoActive] = useState(0);
   const [propositions, setPropositions] = useState<AnnonceRecherche[]>([]);
+  const [disponibilites, setDisponibilites] = useState<DisponibilitesAnnonce | null>(null);
+  const [etatDisponibilites, setEtatDisponibilites] = useState<'chargement' | 'succes' | 'erreur'>('chargement');
+  const [erreurDisponibilites, setErreurDisponibilites] = useState('');
 
   useEffect(() => {
     if (matchingState) {
@@ -141,6 +192,42 @@ export default function FicheObjetPage() {
 
     return () => controller.abort();
   }, [numericId, matchingState]);
+
+  useEffect(() => {
+    if (!annonce) return undefined;
+    const controller = new AbortController();
+    setEtatDisponibilites('chargement');
+    setErreurDisponibilites('');
+
+    fetch(`${apiBase}/recherche/${annonce.annonce_id}/disponibilites`, {
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const result: unknown = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(`Impossible de charger les disponibilités (HTTP ${response.status}).`);
+        }
+        if (!estDisponibiliteAnnonce(result)) {
+          throw new Error('La réponse des disponibilités est invalide.');
+        }
+        return result;
+      })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setDisponibilites(result);
+        setEtatDisponibilites('succes');
+      })
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        setEtatDisponibilites('erreur');
+        setErreurDisponibilites(
+          cause instanceof Error ? cause.message : 'Impossible de charger les disponibilités.',
+        );
+      });
+
+    return () => controller.abort();
+  }, [annonce?.annonce_id]);
 
   useEffect(() => {
     if (!annonce) return undefined;
@@ -317,7 +404,14 @@ export default function FicheObjetPage() {
             {marqueModele && <p className="kt-fiche__brand">{marqueModele}</p>}
             <div className="kt-fiche__price-box"><div><span className="kt-fiche__price-value">{formatPrixMAD(prixJour)}</span><span className="kt-fiche__price-unit"> / jour</span></div><span className="kt-fiche__caution"><ShieldCheck size={16} aria-hidden="true" /> Caution : {formatPrixMAD(caution)}</span></div>
           </div>
-          <CalendrierLectureSeule debut={annonce.date_dispo_debut} fin={annonce.date_dispo_fin} />
+          <CalendrierLectureSeule
+            debut={annonce.date_dispo_debut}
+            fin={annonce.date_dispo_fin}
+            stock={disponibilites?.quantite_totale ?? 0}
+            reservations={disponibilites?.reservations ?? []}
+            chargement={etatDisponibilites === 'chargement'}
+            erreur={etatDisponibilites === 'erreur' ? erreurDisponibilites : ''}
+          />
         </div>
 
           <section className="kt-fiche__estimator" aria-labelledby="estimator-title">

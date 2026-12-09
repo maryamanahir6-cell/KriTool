@@ -84,7 +84,8 @@ export function resolveAnnoncePhoto(
     return photo;
   }
   const path = photo.replace(/^\/+/, '').replace(/^storage\//, '');
-  return `${apiBase}/storage/${path}`;
+  const origineApi = /^https?:\/\//i.test(apiBase) ? new URL(apiBase).origin : '';
+  return `${origineApi}/storage/${path}`;
 }
 
 function isNumberOrNumericString(value: unknown): value is number | string {
@@ -109,6 +110,9 @@ function isAnnonceRecherche(value: unknown): value is AnnonceRecherche {
     && typeof annonce.objet_id === 'number'
     && Number.isSafeInteger(annonce.objet_id)
     && typeof annonce.nom === 'string'
+    && (annonce.photos === undefined || annonce.photos === null || (
+      Array.isArray(annonce.photos) && annonce.photos.every((photo) => typeof photo === 'string')
+    ))
     && (annonce.description === undefined || isNullableString(annonce.description))
     && (annonce.photo === null || typeof annonce.photo === 'string')
     && (annonce.marque === undefined || isNullableString(annonce.marque))
