@@ -9,6 +9,7 @@ use App\Http\Controllers\Partenaire\DemandeController;
 use App\Http\Controllers\Partenaire\NotificationController;
 use App\Http\Controllers\Partenaire\ProfilPartenaireController;
 use App\Http\Controllers\Client\ReservationController;
+use App\Http\Controllers\Admin\PremiumAdminController;
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion',[AuthController::class,'connexion'])->middleware('throttle:10,1');
 Route::post('/2fa/verifier',[AuthController::class,'verifierCode'])->middleware('throttle:10,1');
@@ -35,6 +36,16 @@ Route::middleware('auth:sanctum')
         );
 Route::post('/annonces/{id}/premium',[PremiumController::class, 'creerDemandePremium']
         );
+    });
+//pour les demandes premium cote admin 
+
+Route::middleware('auth:sanctum')
+    ->prefix('admin/premium/demandes')
+    ->group(function () {
+        Route::get('/', [PremiumAdminController::class, 'listerDemandesPremium']);
+        Route::get('/{id}', [PremiumAdminController::class, 'afficherDemandePremium']);
+        Route::post('/{id}/accepter', [PremiumAdminController::class, 'accepterDemandePremium']);
+        Route::post('/{id}/refuser', [PremiumAdminController::class, 'refuserDemandePremium']);
     });
 //pour la recherche
 Route::get('/recherche',            [RechercheController::class, 'rechercher']);
