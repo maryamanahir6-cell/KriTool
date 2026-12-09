@@ -14,6 +14,7 @@ export type DemandePremium = {
   duree_semaines: number;
   montant: number;
   statut_demande: string;
+  statut_paiement: string;
 };
 
 export type OptionsPremium = {
@@ -25,6 +26,7 @@ export type OptionsPremium = {
     premium_fin: string | null;
   };
   forfaits: ForfaitPremium[];
+  demande_a_payer?: DemandePremium | null;
   demande_en_cours: DemandePremium | null;
 };
 
@@ -49,4 +51,15 @@ export async function creerDemandePremium(annonceId: number, forfaitId: number) 
     throw new Error('La réponse de la demande Premium est invalide. Rouvrez la fenêtre pour vérifier son statut.');
   }
   return reponse.data;
+}
+
+export async function creerSessionPaiementPremium(id: number) {
+  const resultat = await requetePartenaire<{ checkoutUrl?: string }>(
+    `/partenaire/demandes-premium/${id}/paiement`,
+    { method: 'POST' },
+  );
+  if (!resultat?.checkoutUrl || !resultat.checkoutUrl.startsWith('https://')) {
+    throw new Error('Le lien de paiement sécurisé est indisponible.');
+  }
+  return resultat.checkoutUrl;
 }

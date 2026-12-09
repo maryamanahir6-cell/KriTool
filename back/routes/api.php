@@ -10,6 +10,7 @@ use App\Http\Controllers\Partenaire\NotificationController;
 use App\Http\Controllers\Partenaire\ProfilPartenaireController;
 use App\Http\Controllers\Client\ReservationController;
 use App\Http\Controllers\Admin\PremiumAdminController;
+use App\Http\Controllers\Partenaire\PaiementPremiumController;
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion',[AuthController::class,'connexion'])->middleware('throttle:10,1');
 Route::post('/2fa/verifier',[AuthController::class,'verifierCode'])->middleware('throttle:10,1');
@@ -102,6 +103,12 @@ Route::post('/envoyer-code', [ ProfilPartenaireController::class,'envoyerCode'])
 Route::post('/verifier-code', [ ProfilPartenaireController::class,'verifierCode'])->middleware('throttle:5,1');
 // Consulter le profil
 Route::get('/', [ProfilPartenaireController::class,'afficherProfil']);});
+Route::post(
+    '/partenaire/demandes-premium/{id}/paiement',
+    [PaiementPremiumController::class, 'creerSession']
+)
+    ->middleware(['auth:sanctum', 'throttle:10,1'])
+    ->whereNumber('id');
 ?>
 
 

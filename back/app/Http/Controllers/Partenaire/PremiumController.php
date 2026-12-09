@@ -148,6 +148,14 @@ class PremiumController extends Controller
             ->where('d.statut_demande', 'en_attente')
             ->first();
 
+        $aPayer = $this->requeteDemandes()
+    ->where('d.annonce_id', $id)
+    ->where('d.partenaire_id', $user->id)
+    ->where('d.statut_demande', 'acceptee')
+    ->whereIn('d.statut_paiement', ['en_attente', 'autorise'])
+    ->orderByDesc('d.id')
+    ->first();
+
         return response()->json([
             'data' => [
                 'annonce' => [
@@ -162,6 +170,9 @@ class PremiumController extends Controller
                 'demande_en_cours' => $enCours
                     ? $this->formaterDemande($enCours)
                     : null,
+                'demande_a_payer' => $aPayer
+    ? $this->formaterDemande($aPayer)
+    : null,
             ]
         ]);
     }
