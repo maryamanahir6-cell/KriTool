@@ -20,6 +20,9 @@ async function requete(path: string, init: RequestInit = {}): Promise<Response> 
   }
 
   if (!response.ok) {
+    if (response.status >= 500) {
+      throw new Error('Le serveur rencontre un problème. Réessaie plus tard.');
+    }
     const body = await response.json().catch(() => null) as
       { errors?: Record<string, string[]>; message?: string } | null;
     if (response.status === 401) throw new Error('Ta session a expiré. Reconnecte-toi.');

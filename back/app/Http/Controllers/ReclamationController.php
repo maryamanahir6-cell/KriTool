@@ -267,7 +267,7 @@ class ReclamationController extends Controller
         ], 201);
     }
 
-    /** Notifications : admin(s) + cible (message neutre) + alerte de seuil. */
+    /** Notifications aux administrateurs et alerte administrative au seuil. */
     private function avertirApresDepot(int $reclamationId): void
     {
         $rc = DB::table('reclamations')->where('id', $reclamationId)->first();
@@ -280,10 +280,6 @@ class ReclamationController extends Controller
             $this->notifier($adminId, 'reclamation',
                 "Nouvelle réclamation déposée à examiner ({$reference}).", $rc->reservation_id, $rc->id);
         }
-
-        // La cible est prévenue sans connaître le contenu (confidentialité).
-        $this->notifier($rc->cible_id, 'reclamation',
-            "Une réclamation a été déposée concernant la réservation {$reference}.", $rc->reservation_id, $rc->id);
 
         $seuil = $this->seuilSuspension();
         $nombre = DB::table('reclamations')->where('cible_id', $rc->cible_id)->count();

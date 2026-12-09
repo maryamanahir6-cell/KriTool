@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import FormulaireReclamation from '../../features/reclamations/FormulaireReclamation';
 import {
   listerDossiersReclamables, listerReclamations, telechargerPieceJointe,
@@ -13,10 +13,14 @@ import '../../features/reclamations/Reclamations.css';
 /** Page « Réclamations » commune aux espaces client et partenaire (maquette : Suivi + Déposer). */
 export default function ReclamationsPage() {
   const [params] = useSearchParams();
+  const location = useLocation();
+  const espacePartenaire = location.pathname.startsWith('/partner');
+  const cheminEspace = espacePartenaire ? '/partner/overview' : '/dashboard/overview';
   const [statut, setStatut] = useState<StatutReclamation>('en_cours');
   const [reclamations, setReclamations] = useState<Reclamation[]>();
   const [dossiers, setDossiers] = useState<DossierReclamable[]>();
   const [erreur, setErreur] = useState('');
+  const [erreurDossiers, setErreurDossiers] = useState('');
   const [message, setMessage] = useState('');
   const [tentative, setTentative] = useState(0);
 
@@ -32,8 +36,15 @@ export default function ReclamationsPage() {
   useEffect(() => {
     const controller = new AbortController();
     listerDossiersReclamables(controller.signal)
-      .then(data => { if (!controller.signal.aborted) setDossiers(data); })
-      .catch(cause => { if (!controller.signal.aborted) setErreur(erreurDemande(cause)); });
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setDossiers(data);
+          setErreurDossiers('');
+        }
+      })
+      .catch(cause => {
+        if (!controller.signal.aborted) setErreurDossiers(erreurDemande(cause));
+      });
     return () => controller.abort();
   }, [tentative]);
 
@@ -47,17 +58,17 @@ export default function ReclamationsPage() {
     try { await telechargerPieceJointe(reclamation); } catch (cause) { setErreur(erreurDemande(cause)); }
   }
 
-  const avecFormulaire = (dossiers?.length ?? 0) > 0;
-
   return <div className="ws-page">
-    <header className="ws-heading">
-      <div>
-        <h1>Réclamations</h1>
-        <p>Signalez un problème sur une réservation. Votre demande est transmise confidentiellement à l’administrateur.</p>
-      </div>
+    <nav className="reclamations-ariane" aria-label="Fil d’Ariane">
+      <Link to={cheminEspace}>{espacePartenaire ? 'Espace partenaire' : 'Espace client'}</Link>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">Réclamations</span>
+    </nav>
+    <header className="ws-heading reclamations-heading">
+      <h1>Réclamations</h1>
     </header>
 
-    <div className={`workspace-claims${avecFormulaire ? ' workspace-claims--form' : ''}`}>
+    <div className="workspace-claims workspace-claims--form">
       <section className="ws-panel" aria-labelledby="reclamations-suivi">
         <header className="ws-panel-heading"><h2 id="reclamations-suivi">Suivi</h2></header>
         <div className="reclamations-barre">
@@ -86,7 +97,9 @@ export default function ReclamationsPage() {
             </span>
             <p>{item.reservation_reference} · {item.objet_nom} · {item.type_libelle}</p>
             <p>{item.description}</p>
-            <p>Envoyée le {dateDemande(item.created_at.replace(' ', 'T') + 'Z')} · à propos de {item.cible_surnom}</p>
+            <p className="reclamation-date">
+              Envoyée le {dateDemande(item.created_at.replace(' ', 'T') + 'Z')} · à propos de {item.cible_surnom}
+            </p>
             {item.a_piece_jointe && <button className="ws-btn" type="button" onClick={() => ouvrirPiece(item)}>
               Télécharger la pièce jointe
             </button>}
@@ -94,11 +107,15 @@ export default function ReclamationsPage() {
         </ul>}
       </section>
 
-      {avecFormulaire && <section className="ws-panel" aria-labelledby="reclamations-depot">
+      <section className="ws-panel" aria-labelledby="reclamations-depot">
         <header className="ws-panel-heading"><h2 id="reclamations-depot">Déposer une réclamation</h2></header>
         {message && <p className="ws-feedback" role="status">{message}</p>}
-        <FormulaireReclamation dossiers={dossiers!} dossierInitial={params.get('rental')} onDeposee={apresDepot} />
-      </section>}
+        {erreurDossiers && <p className="ws-error" role="alert">{erreurDossiers}{' '}
+          <button className="ws-btn" type="button" onClick={() => setTentative(value => value + 1)}>Réessayer</button>
+        </p>}
+        {!dossiers && !erreurDossiers && <p role="status">Chargement des dossiers…</p>}
+        {dossiers && <FormulaireReclamation dossiers={dossiers} dossierInitial={params.get('rental')} onDeposee={apresDepot} />}
+      </section>
     </div>
   </div>;
 }
