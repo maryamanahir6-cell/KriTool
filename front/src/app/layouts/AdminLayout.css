@@ -1,0 +1,83 @@
+.k-admin {
+  --admin-bg: #10131c;
+  --admin-panel: #191e2a;
+  --admin-line: #323b4b;
+  --admin-text: #f3f5f9;
+  --admin-muted: #b7c2d2;
+  --admin-accent: #ffb17d;
+  min-height: 100vh;
+  color: var(--admin-text);
+  background: var(--admin-bg);
+  color-scheme: dark;
+  font-family: inherit;
+}
+
+.k-admin *, .k-admin-dialog * { box-sizing: border-box; }
+.k-admin a { color: inherit; text-decoration: none; }
+.k-admin :is(a, button, select, textarea, summary):focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 4px; }
+.k-admin-skip { position: absolute; inset: 8px auto auto 12px; padding: 10px; background: var(--admin-panel); transform: translateY(-150%); }
+.k-admin-skip:focus { transform: none; }
+.k-admin-top { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--admin-line); }
+.k-admin-brand { font-size: 1.35rem; font-weight: 800; }
+.k-admin-brand span { color: var(--admin-accent); }
+.k-admin-brand small { margin-inline-start: 14px; color: var(--admin-muted); font-size: .78rem; font-weight: 600; }
+.k-admin-return { font-size: .88rem; }
+.k-admin-frame { display: grid; grid-template-columns: minmax(200px, 230px) minmax(0, 1fr); gap: clamp(14px, 3vw, 36px); max-width: 1440px; margin-inline: auto; padding: clamp(16px, 4vw, 42px); }
+.k-admin-nav { display: flex; flex-direction: column; gap: 6px; }
+.k-admin-nav a { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 8px; color: var(--admin-muted); font-weight: 650; }
+.k-admin-nav a:hover, .k-admin-nav a.active { background: #31251f; color: var(--admin-accent); }
+.k-admin-nav svg { flex: 0 0 auto; }
+.k-admin-main { min-width: 0; display: grid; gap: 16px; align-content: start; }
+.k-admin h1, .k-admin h2, .k-admin h3 { margin: 0; color: var(--admin-text); }
+.k-admin h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); letter-spacing: -.045em; }
+.k-admin h2 { font-size: 1.12rem; }
+.k-admin h3 { font-size: 1rem; }
+.k-admin p, .k-admin small, .k-admin dt { color: var(--admin-muted); }
+.k-admin p { margin: 7px 0; }
+.k-admin-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.k-admin-panel, .k-admin-dialog { min-width: 0; padding: clamp(13px, 2vw, 22px); background: var(--admin-panel); border: 1px solid var(--admin-line); border-radius: 13px; }
+.k-admin-stats .k-admin-panel { display: grid; align-content: start; gap: 6px; }
+.k-admin-stats strong { font-size: clamp(1.22rem, 3vw, 1.9rem); overflow-wrap: anywhere; }
+.k-admin-stats span, .k-admin-panel-head > span { color: var(--admin-muted); font-size: .86rem; }
+.k-admin-filters, .k-admin-dossier { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 12px 0 0; }
+.k-admin label { display: grid; gap: 6px; color: var(--admin-muted); font-size: .88rem; font-weight: 650; }
+.k-admin :is(select, textarea) { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--admin-line); background: var(--admin-bg); color: var(--admin-text); font: inherit; }
+.k-admin textarea { resize: vertical; }
+.k-admin-panel-head, .k-admin-list > li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.k-admin-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.k-admin-list > li { padding-block: 14px; border-top: 1px solid var(--admin-line); }
+.k-admin-list details, .k-admin-list summary { width: 100%; }
+.k-admin-list summary { cursor: pointer; }
+.k-admin-badges, .k-admin-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.k-admin-badges { margin-top: 9px; }
+.k-admin-status { display: inline-block; padding: 4px 8px; border-radius: 20px; background: #2e3749; color: #d5e4fa; font-size: .8rem; }
+.k-admin-status[data-statut="en_attente"] { background: #402f20; color: #ffd098; }
+.k-admin-status:is([data-statut="acceptee"], [data-statut="confirme"]) { background: #203c32; color: #b5eed1; }
+.k-admin-status:is([data-statut="refusee"], [data-statut="echoue"], [data-statut="annule"]) { background: #41262e; color: #ffc1c8; }
+.k-admin-button { display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; min-height: 36px; border: 1px solid var(--admin-line); border-radius: 8px; background: var(--admin-bg); color: var(--admin-text); font: inherit; font-size: .85rem; cursor: pointer; flex-shrink: 0; }
+.k-admin-button:hover:enabled, .k-admin-button[aria-pressed="true"] { border-color: var(--admin-accent); }
+.k-admin-button:disabled { opacity: .55; cursor: default; }
+.k-admin-primary { background: var(--admin-accent); border-color: transparent; color: #20150e; font-weight: 750; }
+.k-admin .k-admin-error, .k-admin .k-admin-feedback { padding: 10px 12px; border-radius: 8px; }
+.k-admin .k-admin-error { color: #ffc1c8; background: #41262e; }
+.k-admin .k-admin-feedback { color: #b5eed1; background: #203c32; }
+.k-admin-dialog { width: min(680px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); color: var(--admin-text); }
+.k-admin-dialog::backdrop { background: #080a10bd; }
+.k-admin-dossier > div { display: grid; gap: 4px; min-width: 0; padding: 8px 0; border-bottom: 1px solid var(--admin-line); }
+.k-admin-dossier dt { font-size: .82rem; }
+.k-admin-dossier dd { margin: 0; overflow-wrap: anywhere; }
+.k-admin-dossier small { display: block; }
+.k-admin-dialog .k-admin-actions, .k-admin-confirm { margin-top: 14px; }
+.k-admin-confirm label { margin-top: 9px; }
+
+@media (max-width: 760px) {
+  .k-admin-frame { grid-template-columns: minmax(0, 1fr); }
+  .k-admin-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .k-admin-nav a { padding: 8px; font-size: .87rem; }
+}
+
+@media (max-width: 420px) {
+  .k-admin-brand small { display: block; margin-inline-start: 0; }
+  .k-admin-dossier { grid-template-columns: minmax(0, 1fr); }
+  .k-admin-list > li { align-items: flex-start; flex-wrap: wrap; }
+}
