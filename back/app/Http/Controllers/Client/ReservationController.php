@@ -129,4 +129,63 @@ class ReservationController extends Controller
             ],
         ], 201);
     }
+
+    public function annuler(Request $request, int $id)
+    {
+        $client = $request->user();
+        abort_if($client->role !== 'client', 403, 'Cette action est réservée aux clients.');
+
+        $annulationReussie = DB::transaction(function () use ($client, $id) {
+            $reservation = DB::table('reservations as r')
+                ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
+                ->join('objets as o', 'o.id', '=', 'a.objet_id')
+                ->where('r.id', $id)
+                ->where('r.client_id', $client->id)
+                ->lockForUpdate()
+                ->first([
+                    'r.id',
+                    'r.annonce_id',
+                    'r.statut',
+                    'o.partenaire_id',
+                ]);
+
+            abort_if(!$reservation, 404, 'Réservation introuvable.');
+
+            if ($reservation->statut !== 'en_attente') {
+                return false;
+            }
+
+            DB::table('reservations')
+                ->where('id', $reservation->id)
+                ->where('statut', 'en_attente')
+                ->update(['statut' => 'annulee']);
+
+            DB::table('annulations')->insert([
+                'reservation_id' => $reservation->id,
+                'motif' => 'autre',
+                'commentaire' => 'Annulée par le client.',
+            ]);
+
+            DB::table('notifications')
+                ->where('utilisateur_id', $reservation->partenaire_id)
+                ->where('reservation_id', $reservation->id)
+                ->delete();
+
+            return true;
+        });
+
+        if (!$annulationReussie) {
+            return response()->json([
+                'message' => 'Seules les réservations en attente peuvent être annulées.',
+            ], 409);
+        }
+
+        return response()->json([
+            'message' => 'La réservation a bien été annulée.',
+            'reservation' => [
+                'id' => $id,
+                'statut' => 'annulee',
+            ],
+        ]);
+    }
 }
