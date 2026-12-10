@@ -23,9 +23,10 @@ import {
   Star,
 } from "lucide-react";
 
+import { fetchDashboardData } from "../../api/clientApi";
 import { chargerAnnoncesPartenaire } from "../annonces/annonces.api";
 import { workspacePreview } from "./demoConfig";
-import { statutLibelles } from "../reservations/InterfaceDemandes";
+import { dateDemande, statutLibelles } from "../reservations/InterfaceDemandes";
 import StateCard from "../../components/dashboard/StateCard";
 import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
 import drill from "../../assets/drill.webp";
@@ -170,6 +171,27 @@ function rentalLogistics(row, index) {
   return value.replace(/Retrait en main propre|Retour en main propre|Par main propre/gi, "Main propre").replace(/Par livraison/gi, "Livraison");
 }
 
+function clientReservationFromApi(row) {
+  const debut = new Date(`${String(row.date_debut).slice(0, 10)}T00:00:00Z`);
+  const fin = new Date(`${String(row.date_fin).slice(0, 10)}T00:00:00Z`);
+  const jours = Math.round((fin.getTime() - debut.getTime()) / 86400000) + 1;
+  const partenaire = [row.partenaire_prenom, row.partenaire_nom].filter(Boolean).join(" ");
+
+  return {
+    id: String(row.id),
+    objectName: row.objet_nom ?? "Équipement",
+    owner: partenaire || "Partenaire",
+    period: `${dateDemande(row.date_debut)} – ${dateDemande(row.date_fin)}`,
+    days: Number.isFinite(jours) && jours > 0 ? jours : undefined,
+    status: statutLibelles[row.statut] ?? row.statut,
+    logistics: `${row.livraison_aller ? "Par livraison" : "Retrait en main propre"} · ${row.livraison_retour ? "Par livraison" : "Retour en main propre"}`,
+    payment: "—",
+    live: true,
+    caution: Number(row.caution_montant) || 0,
+    total: Number(row.prix_total) + Number(row.frais_livraison),
+  };
+}
+
 function ClientRentalList({ rentals, workspace }) {
   const { snapshot, base, role, matches, update } = workspace;
   const rows = rentals
@@ -178,7 +200,7 @@ function ClientRentalList({ rentals, workspace }) {
       equipment: snapshot.listings.find((item) => item.id === rental.listing),
     }))
     .filter((row) =>
-      matches(`${row.equipment?.name ?? ""} ${row.owner} ${row.status}`),
+      matches(`${row.objectName ?? row.equipment?.name ?? ""} ${row.owner} ${row.status}`),
     );
 
   if (!rows.length) return <Empty>Aucune réservation à afficher.</Empty>;
@@ -199,7 +221,7 @@ function ClientRentalList({ rentals, workspace }) {
           {rows.map((row) => (
             <tr key={row.id}>
               <td>
-                <strong>{row.equipment?.name ?? "Équipement"}</strong>
+                <strong>{row.objectName ?? row.equipment?.name ?? "Équipement"}</strong>
                 <small>
                   {row.owner} · #{row.id}
                 </small>
@@ -226,7 +248,9 @@ function ClientRentalList({ rentals, workspace }) {
                 </span>
               </td>
               <td>
-                {row.status === "En attente" ? (
+                {row.live ? (
+                  <span className="ws-muted">—</span>
+                ) : row.status === "En attente" ? (
                   <button
                     className="ws-inline ws-text-button"
                     type="button"
@@ -446,9 +470,13 @@ export function PartnerOverview() {
 export function RentalsPage({ section }) {
   const workspace = useWorkspace();
   const { snapshot, role } = workspace;
+  const partenaire = roleIsPartner(role);
+  const realClient = !partenaire && !workspacePreview;
+  const [reservationsApi, setReservationsApi] = useState(null);
+  const [erreurReservations, setErreurReservations] = useState("");
+  const [rechargementReservations, setRechargementReservations] = useState(0);
   const [localFilter, setLocalFilter] = useState("Toutes");
   const [params, setParams] = useSearchParams();
-  const partenaire = roleIsPartner(role);
   const historiquePartenaire = partenaire && section === "history";
   const utiliseUrl = partenaire && section === "requests";
   const statut = params.get("statut") ?? "";
@@ -460,6 +488,35 @@ export function RentalsPage({ section }) {
     : utiliseUrl
       ? filtreUrl
       : localFilter;
+
+  useEffect(() => {
+    if (!realClient) return undefined;
+    const controller = new AbortController();
+    setReservationsApi(null);
+    setErreurReservations("");
+
+    fetchDashboardData({ signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setReservationsApi(
+            Array.isArray(data?.reservations)
+              ? data.reservations.map(clientReservationFromApi)
+              : [],
+          );
+        }
+      })
+      .catch((cause) => {
+        if (!controller.signal.aborted) {
+          setErreurReservations(
+            cause instanceof Error
+              ? cause.message
+              : "Impossible de charger vos réservations.",
+          );
+        }
+      });
+
+    return () => controller.abort();
+  }, [realClient, rechargementReservations]);
 
   function setFilter(label) {
     if (!utiliseUrl) {
@@ -488,7 +545,8 @@ export function RentalsPage({ section }) {
             "Terminée",
             "Refusée",
           ];
-  const rows = snapshot.rentals.filter(
+  const reservations = realClient ? reservationsApi ?? [] : snapshot.rentals;
+  const rows = reservations.filter(
     (item) =>
       options.includes(item.status) &&
       (filter === "Toutes" || item.status === filter),
@@ -505,11 +563,15 @@ export function RentalsPage({ section }) {
             : "Retrouvez les dates, le statut et les actions de chaque location."
       }
       actions={
-        !partenaire && (
+        realClient ? (
+          <WorkspaceButton onClick={() => setRechargementReservations((value) => value + 1)}>
+            Actualiser
+          </WorkspaceButton>
+        ) : !partenaire ? (
           <WorkspaceButton to="/" primary>
             <Search size={17} /> Rechercher un outil
           </WorkspaceButton>
-        )
+        ) : null
       }
     >
       <Panel
@@ -530,7 +592,13 @@ export function RentalsPage({ section }) {
           )
         }
       >
-        <RentalList rentals={rows} workspace={workspace} />
+        {realClient && reservationsApi === null && !erreurReservations ? (
+          <p role="status" className="ws-muted">Chargement des réservations…</p>
+        ) : erreurReservations ? (
+          <p role="alert" className="ws-error">{erreurReservations}</p>
+        ) : (
+          <RentalList rentals={rows} workspace={workspace} />
+        )}
       </Panel>
     </Page>
   );
