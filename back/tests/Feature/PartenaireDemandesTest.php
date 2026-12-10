@@ -168,6 +168,10 @@ class PartenaireDemandesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('notifications.items.0.title', 'Réservation mise à jour')
             ->assertJsonPath('notifications.items.0.message', $message)
+            ->assertJsonPath('notifications.items.0.notificationId', DB::table('notifications')
+                ->where('reservation_id', $reservationId)
+                ->where('type', 'reservation')
+                ->value('id'))
             ->assertJsonPath('notifications.items.0.href', '/dashboard/reservations?statut=refusee')
             ->assertJsonPath('reservations.0.statut', 'refusee')
             ->assertJsonPath('reservations.0.motif_refus', 'Indisponible');

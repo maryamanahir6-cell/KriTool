@@ -237,6 +237,7 @@ class DashboardController extends Controller
 
         $items = $dernieres->map(fn ($n) => [
             'id' => 'notif-' . $n->id,
+            'notificationId' => (int) $n->id,
             'title' => $titres[$n->type] ?? 'Notification',
             'message' => $n->message,
             'time' => $n->created_at ? \Illuminate\Support\Carbon::parse($n->created_at)->format('d/m/Y H:i') : '',
