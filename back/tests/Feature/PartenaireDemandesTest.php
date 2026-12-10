@@ -148,4 +148,81 @@ class PartenaireDemandesTest extends TestCase
         $this->getJson('/api/partenaire/demandes')
             ->assertForbidden();
     }
+
+    public function test_un_client_peut_annuler_une_demande_en_attente_et_le_partenaire_ne_la_voit_plus(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $client = $this->creerUtilisateur('client');
+        $autreClient = $this->creerUtilisateur('client');
+        $reservationId = $this->creerReservationPour($partenaire, $client);
+        $annonceId = DB::table('reservations')
+            ->where('id', $reservationId)
+            ->value('annonce_id');
+
+        DB::table('notifications')->insert([
+            'utilisateur_id' => $partenaire->id,
+            'type' => 'demande_reservation',
+            'annonce_id' => $annonceId,
+            'reservation_id' => $reservationId,
+            'message' => 'Nouvelle demande de réservation.',
+            'lu' => 0,
+            'created_at' => now(),
+        ]);
+
+        Sanctum::actingAs($autreClient);
+        $this->patchJson('/api/reservations/' . $reservationId . '/annuler')
+            ->assertNotFound();
+
+        Sanctum::actingAs($client);
+        $this->patchJson('/api/reservations/' . $reservationId . '/annuler')
+            ->assertOk()
+            ->assertJsonPath('reservation.id', $reservationId)
+            ->assertJsonPath('reservation.statut', 'annulee');
+
+        $this->assertDatabaseHas('reservations', [
+            'id' => $reservationId,
+            'statut' => 'annulee',
+        ]);
+        $this->assertDatabaseHas('annulations', [
+            'reservation_id' => $reservationId,
+            'motif' => 'autre',
+        ]);
+        $this->assertDatabaseMissing('notifications', [
+            'utilisateur_id' => $partenaire->id,
+            'reservation_id' => $reservationId,
+        ]);
+
+        Sanctum::actingAs($partenaire);
+        $this->getJson('/api/partenaire/demandes')
+            ->assertOk()
+            ->assertJsonMissing(['id' => $reservationId]);
+
+        Sanctum::actingAs($client);
+        $this->getJson('/api/client/dashboard')
+            ->assertOk()
+            ->assertJsonPath('reservations', []);
+    }
+
+    public function test_une_reservation_qui_n_est_plus_en_attente_ne_peut_pas_etre_annulee(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $client = $this->creerUtilisateur('client');
+        $reservationId = $this->creerReservationPour($partenaire, $client);
+
+        DB::table('reservations')
+            ->where('id', $reservationId)
+            ->update(['statut' => 'confirmee']);
+
+        Sanctum::actingAs($client);
+        $this->patchJson('/api/reservations/' . $reservationId . '/annuler')
+            ->assertStatus(409);
+
+        $this->assertDatabaseHas('reservations', [
+            'id' => $reservationId,
+            'statut' => 'confirmee',
+        ]);
+        $this->assertDatabaseMissing('annulations', [
+            'reservation_id' => $reservationId,
+        ]);
+    }
 }

@@ -75,6 +75,7 @@ class ClientDashboardTest extends TestCase
                 'stats',
                 'progress',
                 'recentActivity',
+                'reservations',
             ]);
     }
 
@@ -113,8 +114,28 @@ class ClientDashboardTest extends TestCase
         $response = $this->getJson('/api/client/dashboard');
 
         $response->assertStatus(200)
+            ->assertJsonStructure([
+                'reservations' => [[
+                    'id',
+                    'annonce_id',
+                    'date_debut',
+                    'date_fin',
+                    'statut',
+                    'livraison_aller',
+                    'livraison_retour',
+                    'prix_total',
+                    'frais_livraison',
+                    'caution_montant',
+                    'objet_nom',
+                    'partenaire_prenom',
+                    'partenaire_nom',
+                ]],
+            ])
             ->assertJsonPath('stats.0.value', 1)
             ->assertJsonPath('stats.1.value', 1)
-            ->assertJsonPath('notifications.unreadCount', 1);
+            ->assertJsonPath('notifications.unreadCount', 1)
+            ->assertJsonPath('reservations.0.id', $reservationId)
+            ->assertJsonPath('reservations.0.annonce_id', $annonceId)
+            ->assertJsonPath('reservations.0.statut', 'en_attente');
     }
 }

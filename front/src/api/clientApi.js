@@ -66,3 +66,44 @@ export async function fetchDashboardData({ signal } = {}) {
 
   return result;
 }
+
+export async function annulerReservation(id) {
+  if (!API_BASE_URL) {
+    throw new Error("VITE_API_BASE_URL n’est pas configurée.");
+  }
+
+  const token = localStorage.getItem("token");
+  if (!token) {
+    throw new Error("Connecte-toi pour annuler cette réservation.");
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/reservations/${encodeURIComponent(id)}/annuler`,
+    {
+      method: "PATCH",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("Le serveur a renvoyé une réponse invalide.");
+  }
+
+  if (response.status === 401) {
+    throw new Error("Ta session a expiré. Reconnecte-toi.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      result?.message || "Impossible d’annuler cette réservation.",
+    );
+  }
+
+  return result;
+}
