@@ -149,6 +149,30 @@ class PartenaireDemandesTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_refus_demande_affiche_le_motif_et_redirige_vers_ses_reservations(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $client = $this->creerUtilisateur('client');
+        $reservationId = $this->creerReservationPour($partenaire, $client);
+        $message = 'Votre demande de réservation a été refusée.';
+
+        Sanctum::actingAs($partenaire);
+
+        $this->patchJson('/api/partenaire/demandes/' . $reservationId . '/refuser', [
+            'motif_refus' => 'Indisponible',
+        ])->assertOk();
+
+        Sanctum::actingAs($client);
+
+        $this->getJson('/api/client/dashboard')
+            ->assertOk()
+            ->assertJsonPath('notifications.items.0.title', 'Réservation mise à jour')
+            ->assertJsonPath('notifications.items.0.message', $message)
+            ->assertJsonPath('notifications.items.0.href', '/dashboard/reservations?statut=refusee')
+            ->assertJsonPath('reservations.0.statut', 'refusee')
+            ->assertJsonPath('reservations.0.motif_refus', 'Indisponible');
+    }
+
     public function test_annulation_client_cree_une_notification_et_retire_la_demande_des_listes(): void
     {
         $partenaire = $this->creerUtilisateur('partenaire');

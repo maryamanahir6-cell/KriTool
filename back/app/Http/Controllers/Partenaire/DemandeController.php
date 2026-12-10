@@ -449,8 +449,7 @@ class DemandeController extends Controller
                 'type' => 'reservation',
                 'annonce_id' => $reservation->annonce_id,
                 'reservation_id' => $id,
-                'message' => 'Votre demande de réservation a été refusée. Motif : '
-                    . trim($data['motif_refus']),
+                'message' => 'Votre demande de réservation a été refusée.',
                 'lu' => false,
                 'created_at' => now(),
             ]);

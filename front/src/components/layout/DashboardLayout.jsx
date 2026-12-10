@@ -25,10 +25,13 @@ function WorkspaceLayout({ role, profile, dashboard }) {
   const navigate = useNavigate();
   const location = useLocation();
   const scrollContainer = useRef(null);
+  const previousPath = useRef(location.pathname.replace(/\/+$/, "").toLowerCase());
   const demo = useWorkspaceDemo();
   const isPartner = role === "partner";
   const base = isPartner ? "/partner" : "/dashboard";
-  const showContent = location.pathname.replace(/\/+$/, "").toLowerCase() !== base;
+  const currentPath = location.pathname.replace(/\/+$/, "").toLowerCase();
+  const notificationsPath = `${base}/notifications`;
+  const showContent = currentPath !== base;
   const [readNotificationIds, setReadNotificationIds] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
@@ -40,6 +43,35 @@ function WorkspaceLayout({ role, profile, dashboard }) {
   useEffect(() => {
     if (location.pathname.replace(/\/+$/, "").toLowerCase() === base) navigate(`${base}/overview`, { replace: true });
   }, [base, location.pathname, navigate]);
+  useEffect(() => {
+    const enteredNotifications = previousPath.current !== currentPath;
+    previousPath.current = currentPath;
+    if (!isPartner && enteredNotifications && currentPath === notificationsPath) {
+      dashboard.refresh?.();
+    }
+  }, [currentPath, dashboard.refresh, isPartner, notificationsPath]);
+  useEffect(() => {
+    if (isPartner || typeof dashboard.refresh !== "function") return undefined;
+
+    const refreshOnFocus = () => dashboard.refresh();
+    window.addEventListener("focus", refreshOnFocus);
+    return () => window.removeEventListener("focus", refreshOnFocus);
+  }, [dashboard.refresh, isPartner]);
+  useEffect(() => {
+    if (
+      isPartner ||
+      typeof dashboard.refresh !== "function" ||
+      currentPath !== notificationsPath
+    ) {
+      return undefined;
+    }
+
+    const refreshWhenVisible = () => {
+      if (!document.hidden) dashboard.refresh();
+    };
+    const intervalId = window.setInterval(refreshWhenVisible, 30000);
+    return () => window.clearInterval(intervalId);
+  }, [currentPath, dashboard.refresh, isPartner, notificationsPath]);
 
   const user = dashboard.data?.user;
   const userName = user?.name || user?.firstName || user?.surnom || "Client";

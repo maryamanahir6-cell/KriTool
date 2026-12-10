@@ -62,6 +62,7 @@ class DashboardController extends Controller
                 'r.date_debut',
                 'r.date_fin',
                 'r.statut',
+                'r.motif_refus',
                 'r.livraison_aller',
                 'r.livraison_retour',
                 'r.prix_total',
@@ -200,9 +201,10 @@ class DashboardController extends Controller
         ];
 
         $notifications = DB::table('notifications')
-            ->where('utilisateur_id', $user->id)
+            ->leftJoin('reservations as notification_reservation', 'notification_reservation.id', '=', 'notifications.reservation_id')
+            ->where('notifications.utilisateur_id', $user->id)
             ->where(function ($query) use ($user) {
-                $query->where('type', '!=', 'reclamation')
+                $query->where('notifications.type', '!=', 'reclamation')
                     ->orWhereExists(function ($subquery) use ($user) {
                         $subquery->selectRaw('1')
                             ->from('reclamations as reclamation_auteur')
@@ -211,9 +213,19 @@ class DashboardController extends Controller
                     });
             });
 
-        $nonLues = (clone $notifications)->where('lu', 0)->count();
-        $dernieres = $notifications->orderByDesc('created_at')->orderByDesc('id')->limit(3)
-            ->get(['id', 'type', 'message', 'created_at', 'lu']);
+        $nonLues = (clone $notifications)->where('notifications.lu', 0)->count();
+        $dernieres = $notifications
+            ->orderByDesc('notifications.created_at')
+            ->orderByDesc('notifications.id')
+            ->limit(3)
+            ->get([
+                'notifications.id',
+                'notifications.type',
+                'notifications.message',
+                'notifications.created_at',
+                'notifications.lu',
+                'notification_reservation.statut as reservation_statut',
+            ]);
 
         $activite = $dernieres->map(fn ($n) => [
             'id' => 'notif-' . $n->id,
@@ -233,6 +245,9 @@ class DashboardController extends Controller
                 'annonce' => 'announcement',
                 default => 'other',
             },
+            'href' => $n->type === 'reservation' && $n->reservation_statut === 'refusee'
+                ? '/dashboard/reservations?statut=refusee'
+                : null,
             'read' => (bool) $n->lu,
         ]);
 
