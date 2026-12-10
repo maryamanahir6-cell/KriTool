@@ -48,6 +48,30 @@ class DashboardController extends Controller
         $moisTotal = (int) $m->total;
         $pourcent = $moisTotal > 0 ? (int) round($m->terminees / $moisTotal * 100) : 0;
 
+        $reservations = DB::table('reservations as r')
+            ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
+            ->join('objets as o', 'o.id', '=', 'a.objet_id')
+            ->join('utilisateurs as p', 'p.id', '=', 'o.partenaire_id')
+            ->where('r.client_id', $user->id)
+            ->where('r.statut', '!=', 'annulee')
+            ->orderByDesc('r.created_at')
+            ->orderByDesc('r.id')
+            ->get([
+                'r.id',
+                'r.annonce_id',
+                'r.date_debut',
+                'r.date_fin',
+                'r.statut',
+                'r.livraison_aller',
+                'r.livraison_retour',
+                'r.prix_total',
+                'r.frais_livraison',
+                'r.caution_montant',
+                'o.nom as objet_nom',
+                'p.prenom as partenaire_prenom',
+                'p.nom as partenaire_nom',
+            ]);
+
         $activeRentals = DB::table('reservations as r')
             ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
             ->join('objets as o', 'o.id', '=', 'a.objet_id')
@@ -227,6 +251,7 @@ class DashboardController extends Controller
                 ['id' => 'completed', 'title' => 'Terminées', 'value' => (int) $c->terminees, 'subtitle' => 'Projets'],
             ],
             'activeRentals' => $activeRentals,
+            'reservations' => $reservations,
             'chatContacts' => $chatContacts,
             'availableFavoriteIds' => $availableFavoriteIds,
             'progress' => [

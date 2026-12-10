@@ -23,7 +23,7 @@ import {
   Star,
 } from "lucide-react";
 
-import { fetchDashboardData } from "../../api/clientApi";
+import { annulerReservation, fetchDashboardData } from "../../api/clientApi";
 import { chargerAnnoncesPartenaire } from "../annonces/annonces.api";
 import { workspacePreview } from "./demoConfig";
 import { dateDemande, statutLibelles } from "../reservations/InterfaceDemandes";
@@ -179,6 +179,7 @@ function clientReservationFromApi(row) {
 
   return {
     id: String(row.id),
+    annonceId: String(row.annonce_id),
     objectName: row.objet_nom ?? "Équipement",
     owner: partenaire || "Partenaire",
     period: `${dateDemande(row.date_debut)} – ${dateDemande(row.date_fin)}`,
@@ -192,7 +193,12 @@ function clientReservationFromApi(row) {
   };
 }
 
-function ClientRentalList({ rentals, workspace }) {
+function ClientRentalList({
+  rentals,
+  workspace,
+  onCancelReservation,
+  annulationEnCours,
+}) {
   const { snapshot, base, role, matches, update } = workspace;
   const rows = rentals
     .map((rental) => ({
@@ -249,7 +255,30 @@ function ClientRentalList({ rentals, workspace }) {
               </td>
               <td>
                 {row.live ? (
-                  <span className="ws-muted">—</span>
+                  <div className="ws-actions">
+                    {row.annonceId ? (
+                      <Link
+                        className="ws-inline"
+                        to={`/equipement/${row.annonceId}`}
+                      >
+                        Voir
+                      </Link>
+                    ) : (
+                      <span className="ws-muted">—</span>
+                    )}
+                    {row.status === "En attente" && (
+                      <button
+                        className="ws-inline ws-text-button"
+                        type="button"
+                        disabled={annulationEnCours !== null}
+                        onClick={() => onCancelReservation(row.id)}
+                      >
+                        {annulationEnCours === row.id
+                          ? "Annulation…"
+                          : "Annuler"}
+                      </button>
+                    )}
+                  </div>
                 ) : row.status === "En attente" ? (
                   <button
                     className="ws-inline ws-text-button"
@@ -286,9 +315,21 @@ function ClientRentalList({ rentals, workspace }) {
   );
 }
 
-function RentalList({ rentals, workspace }) {
+function RentalList({
+  rentals,
+  workspace,
+  onCancelReservation,
+  annulationEnCours,
+}) {
   if (!roleIsPartner(workspace.role))
-    return <ClientRentalList rentals={rentals} workspace={workspace} />;
+    return (
+      <ClientRentalList
+        rentals={rentals}
+        workspace={workspace}
+        onCancelReservation={onCancelReservation}
+        annulationEnCours={annulationEnCours}
+      />
+    );
   const { snapshot, base, role, matches } = workspace;
   const rows = rentals
     .map((rental) => ({
@@ -474,6 +515,8 @@ export function RentalsPage({ section }) {
   const realClient = !partenaire && !workspacePreview;
   const [reservationsApi, setReservationsApi] = useState(null);
   const [erreurReservations, setErreurReservations] = useState("");
+  const [erreurAnnulation, setErreurAnnulation] = useState("");
+  const [annulationEnCours, setAnnulationEnCours] = useState(null);
   const [rechargementReservations, setRechargementReservations] = useState(0);
   const [localFilter, setLocalFilter] = useState("Toutes");
   const [params, setParams] = useSearchParams();
@@ -532,6 +575,27 @@ export function RentalsPage({ section }) {
     setParams(suivant, { replace: true });
   }
 
+  async function annulerReservationClient(id) {
+    if (!window.confirm("Voulez-vous vraiment annuler cette réservation ?")) {
+      return;
+    }
+
+    setAnnulationEnCours(id);
+    setErreurAnnulation("");
+    try {
+      await annulerReservation(id);
+      setRechargementReservations((value) => value + 1);
+    } catch (cause) {
+      setErreurAnnulation(
+        cause instanceof Error
+          ? cause.message
+          : "Impossible d’annuler cette réservation.",
+      );
+    } finally {
+      setAnnulationEnCours(null);
+    }
+  }
+
   const options =
     section === "active"
       ? ["En cours", "Confirmée"]
@@ -545,6 +609,9 @@ export function RentalsPage({ section }) {
             "Terminée",
             "Refusée",
           ];
+  const filterOptions = partenaire
+    ? options
+    : options.filter((option) => option !== "En cours");
   const reservations = realClient ? reservationsApi ?? [] : snapshot.rentals;
   const rows = reservations.filter(
     (item) =>
@@ -584,7 +651,7 @@ export function RentalsPage({ section }) {
                 value={filter}
                 onChange={(event) => setFilter(event.target.value)}
               >
-                {[...new Set(["Toutes", ...options])].map((option) => (
+                {[...new Set(["Toutes", ...filterOptions])].map((option) => (
                   <option key={option}>{option}</option>
                 ))}
               </select>
@@ -597,7 +664,17 @@ export function RentalsPage({ section }) {
         ) : erreurReservations ? (
           <p role="alert" className="ws-error">{erreurReservations}</p>
         ) : (
-          <RentalList rentals={rows} workspace={workspace} />
+          <>
+            {erreurAnnulation && (
+              <p role="alert" className="ws-error">{erreurAnnulation}</p>
+            )}
+            <RentalList
+              rentals={rows}
+              workspace={workspace}
+              onCancelReservation={annulerReservationClient}
+              annulationEnCours={annulationEnCours}
+            />
+          </>
         )}
       </Panel>
     </Page>
