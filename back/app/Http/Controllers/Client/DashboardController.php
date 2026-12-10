@@ -126,7 +126,6 @@ class DashboardController extends Controller
                     'toolName' => $rental->toolName,
                     'ownerName' => trim($rental->ownerFirstName . ' ' . $rental->ownerLastName),
                     'returnDate' => $rental->returnDate,
-                    'returnTime' => '18:00',
                     'returnLabel' => 'Retour prévu le ' . $rental->returnDate,
                     'dailyPrice' => $price . ' MAD/j',
                     'image' => $image,
