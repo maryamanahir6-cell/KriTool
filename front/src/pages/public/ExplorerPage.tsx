@@ -1,19 +1,25 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { FilterX, MapPin, Search, Tag, Wallet } from 'lucide-react';
-import type { AnnonceRecherche } from '../../features/annonces/annonces.types';
-import CarteAnnonceDetail from '../../features/catalogue/CarteAnnonceDetail';
-import CarteAnnoncesLeaflet from '../../features/catalogue/CarteAnnoncesLeaflet';
-import { formatPrixMAD, trouverAnnonceParId, useRechercheAnnonces } from '../../features/catalogue/useRechercheAnnonces';
-import './ExplorerPage.css';
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { FilterX, Map, MapPin, Search, Tag, Wallet } from "lucide-react";
+import type { AnnonceRecherche } from "../../features/annonces/annonces.types";
+import CarteAnnonceDetail from "../../features/catalogue/CarteAnnonceDetail";
+import CarteAnnoncesLeaflet from "../../features/catalogue/CarteAnnoncesLeaflet";
+import {
+  formatPrixMAD,
+  trouverAnnonceParId,
+  useRechercheAnnonces,
+} from "../../features/catalogue/useRechercheAnnonces";
+import "./ExplorerPage.css";
 
-const PRICE_PRESETS = ['50', '100', '150', '250'];
+const PRICE_PRESETS = ["50", "100", "150", "250"];
 
 export default function ExplorerPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { hash } = location;
-  const focusAnnonce = (location.state as { focusAnnonce?: AnnonceRecherche } | null)?.focusAnnonce ?? null;
+  const focusAnnonce =
+    (location.state as { focusAnnonce?: AnnonceRecherche } | null)
+      ?.focusAnnonce ?? null;
   const {
     filtres,
     villes,
@@ -30,23 +36,34 @@ export default function ExplorerPage() {
 
   const [qInput, setQInput] = useState(filtres.q);
   const [prixMaxInput, setPrixMaxInput] = useState(filtres.prixMax);
-  const [selectedAnnonceId, setSelectedAnnonceId] = useState<number | null>(() => {
-    const focusAnnonceId = (location.state as { focusAnnonceId?: unknown } | null)?.focusAnnonceId;
-    const numericId = Number(focusAnnonceId);
-    return Number.isFinite(numericId) && numericId > 0 ? numericId : null;
-  });
+  const [selectedAnnonceId, setSelectedAnnonceId] = useState<number | null>(
+    () => {
+      const focusAnnonceId = (
+        location.state as { focusAnnonceId?: unknown } | null
+      )?.focusAnnonceId;
+      const numericId = Number(focusAnnonceId);
+      return Number.isFinite(numericId) && numericId > 0 ? numericId : null;
+    },
+  );
   const [hoveredAnnonceId, setHoveredAnnonceId] = useState<number | null>(null);
   const [isMapExpanded, setIsMapExpanded] = useState(false);
+  const [isMapVisible, setIsMapVisible] = useState(Boolean(focusAnnonce));
   const [focusedMode, setFocusedMode] = useState(() => {
-    const focusAnnonceId = (location.state as { focusAnnonceId?: unknown } | null)?.focusAnnonceId;
+    const focusAnnonceId = (
+      location.state as { focusAnnonceId?: unknown } | null
+    )?.focusAnnonceId;
     return Number(focusAnnonceId) > 0;
   });
-  const [focusedAnnonce, setFocusedAnnonce] = useState<AnnonceRecherche | null>(null);
+  const [focusedAnnonce, setFocusedAnnonce] = useState<AnnonceRecherche | null>(
+    null,
+  );
   const [focusMapOnly, setFocusMapOnly] = useState(Boolean(focusAnnonce));
 
   const initialFiltresRef = useRef(filtres);
   const mapAnnonces = focusedMode
-    ? (focusedAnnonce ? [focusedAnnonce] : [])
+    ? focusedAnnonce
+      ? [focusedAnnonce]
+      : []
     : focusMapOnly && focusAnnonce
       ? [focusAnnonce]
       : annonces;
@@ -64,12 +81,13 @@ export default function ExplorerPage() {
 
   useEffect(() => {
     const initial = initialFiltresRef.current;
-    const filtersChanged = initial.q !== filtres.q
-      || initial.ville !== filtres.ville
-      || initial.categorieId !== filtres.categorieId
-      || initial.prixMax !== filtres.prixMax
-      || initial.tri !== filtres.tri
-      || initial.page !== filtres.page;
+    const filtersChanged =
+      initial.q !== filtres.q ||
+      initial.ville !== filtres.ville ||
+      initial.categorieId !== filtres.categorieId ||
+      initial.prixMax !== filtres.prixMax ||
+      initial.tri !== filtres.tri ||
+      initial.page !== filtres.page;
     if (filtersChanged) setFocusMapOnly(false);
   }, [filtres]);
 
@@ -105,16 +123,22 @@ export default function ExplorerPage() {
   }, [annonces, focusedMode, focusedAnnonce]);
 
   useEffect(() => {
-    if (hash === '#hero-results-title') {
-      resultsRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (hash === "#hero-results-title") {
+      resultsRef.current?.scrollIntoView({
+        block: "start",
+        behavior: "smooth",
+      });
     }
   }, [hash]);
 
   useEffect(() => {
-    const focusAnnonceId = (location.state as { focusAnnonceId?: unknown } | null)?.focusAnnonceId;
+    const focusAnnonceId = (
+      location.state as { focusAnnonceId?: unknown } | null
+    )?.focusAnnonceId;
     const numericId = Number(focusAnnonceId);
     if (!Number.isFinite(numericId) || numericId <= 0) return;
 
+    setIsMapVisible(true);
     setFocusedMode(true);
     setSelectedAnnonceId(numericId);
     const controller = new AbortController();
@@ -126,7 +150,10 @@ export default function ExplorerPage() {
         if (!controller.signal.aborted) setFocusedAnnonce(null);
       });
     const timer = window.setTimeout(() => {
-      mapWrapRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      mapWrapRef.current?.scrollIntoView({
+        block: "center",
+        behavior: "smooth",
+      });
     }, 350);
     return () => {
       window.clearTimeout(timer);
@@ -135,16 +162,27 @@ export default function ExplorerPage() {
   }, [location.state]);
 
   const affichesAnnonces = focusedMode
-    ? (focusedAnnonce ? [focusedAnnonce] : [])
+    ? focusedAnnonce
+      ? [focusedAnnonce]
+      : []
     : annonces;
   const affichesStatut = focusedMode
-    ? (focusedAnnonce ? 'succes' : 'chargement')
+    ? focusedAnnonce
+      ? "succes"
+      : "chargement"
     : statut;
 
   useEffect(() => {
     if (!focusAnnonce) return;
     setSelectedAnnonceId(focusAnnonce.annonce_id);
-    const timer = window.setTimeout(() => mapWrapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    const timer = window.setTimeout(
+      () =>
+        mapWrapRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        }),
+      80,
+    );
     return () => window.clearTimeout(timer);
   }, [focusAnnonce]);
 
@@ -158,7 +196,10 @@ export default function ExplorerPage() {
       prixMax: prixMaxInput.trim(),
     });
     window.setTimeout(() => {
-      mapWrapRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      mapWrapRef.current?.scrollIntoView({
+        block: "start",
+        behavior: "smooth",
+      });
     }, 350);
   }
 
@@ -167,16 +208,41 @@ export default function ExplorerPage() {
   }
 
   function handleLocateOnMap(annonce: AnnonceRecherche) {
+    setIsMapVisible(true);
     setSelectedAnnonceId(annonce.annonce_id);
-    mapWrapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(
+      () =>
+        mapWrapRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        }),
+      80,
+    );
+  }
+
+  function handleToggleMap() {
+    setIsMapVisible((visible) => {
+      const nextVisible = !visible;
+      if (nextVisible) {
+        window.setTimeout(
+          () =>
+            mapWrapRef.current?.scrollIntoView({
+              behavior: "smooth",
+              block: "center",
+            }),
+          80,
+        );
+      }
+      return nextVisible;
+    });
   }
 
   const hasActiveFilters = Boolean(
-    filtres.q.trim()
-      || filtres.ville
-      || filtres.categorieId
-      || filtres.prixMax
-      || filtres.tri !== 'recent',
+    filtres.q.trim() ||
+    filtres.ville ||
+    filtres.categorieId ||
+    filtres.prixMax ||
+    filtres.tri !== "recent",
   );
 
   const selectedCategoryName = categories.find(
@@ -190,10 +256,10 @@ export default function ExplorerPage() {
           type="button"
           className="kt-active-chip"
           onClick={() => {
-            setQInput('');
+            setQInput("");
             setFocusedMode(false);
             setFocusedAnnonce(null);
-            updateFiltres({ q: '' });
+            updateFiltres({ q: "" });
           }}
         >
           Mot-clé : {filtres.q.trim()} ×
@@ -206,7 +272,7 @@ export default function ExplorerPage() {
           onClick={() => {
             setFocusedMode(false);
             setFocusedAnnonce(null);
-            updateFiltres({ ville: '' });
+            updateFiltres({ ville: "" });
           }}
         >
           Ville : {filtres.ville} ×
@@ -219,21 +285,21 @@ export default function ExplorerPage() {
           onClick={() => {
             setFocusedMode(false);
             setFocusedAnnonce(null);
-            updateFiltres({ categorieId: '' });
+            updateFiltres({ categorieId: "" });
           }}
         >
           Catégorie : {selectedCategoryName ?? `#${filtres.categorieId}`} ×
         </button>
       )}
-      {filtres.prixMax !== '' && (
+      {filtres.prixMax !== "" && (
         <button
           type="button"
           className="kt-active-chip"
           onClick={() => {
-            setPrixMaxInput('');
+            setPrixMaxInput("");
             setFocusedMode(false);
             setFocusedAnnonce(null);
-            updateFiltres({ prixMax: '' });
+            updateFiltres({ prixMax: "" });
           }}
         >
           Max : {formatPrixMAD(filtres.prixMax)}/j ×
@@ -243,17 +309,23 @@ export default function ExplorerPage() {
   ) : null;
 
   return (
-    <div className={`kt-explorer${isMapExpanded ? ' kt-explorer--map-expanded' : ''}`}>
+    <div
+      className={`kt-explorer${isMapExpanded ? " kt-explorer--map-expanded" : ""}`}
+    >
       <section className="kt-explorer-hero">
         <div className="kt-explorer-hero__inner">
           <div className="kt-explorer-hero__copy">
             <p>
-              Filtrez les annonces par ville, catégorie ou budget journalier, puis visualisez
-              chaque outil disponible directement sur la carte.
+              Filtrez les annonces par ville, catégorie ou budget journalier,
+              puis visualisez chaque outil disponible directement sur la carte.
             </p>
           </div>
 
-          <form className="kt-explorer-filters" onSubmit={handleSubmit} aria-label="Filtres de recherche">
+          <form
+            className="kt-explorer-filters"
+            onSubmit={handleSubmit}
+            aria-label="Filtres de recherche"
+          >
             <div className="kt-explorer-filters__grid">
               <label className="kt-filter-field kt-filter-field--search">
                 <span>Outil, marque ou mot-clé</span>
@@ -283,7 +355,10 @@ export default function ExplorerPage() {
                       setSelectedAnnonceId(null);
                       updateFiltres({ ville: event.target.value });
                       window.setTimeout(() => {
-                        mapWrapRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                        mapWrapRef.current?.scrollIntoView({
+                          block: "start",
+                          behavior: "smooth",
+                        });
                       }, 350);
                     }}
                   >
@@ -310,7 +385,10 @@ export default function ExplorerPage() {
                       setSelectedAnnonceId(null);
                       updateFiltres({ categorieId: event.target.value });
                       window.setTimeout(() => {
-                        mapWrapRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                        mapWrapRef.current?.scrollIntoView({
+                          block: "start",
+                          behavior: "smooth",
+                        });
                       }, 350);
                     }}
                   >
@@ -338,7 +416,10 @@ export default function ExplorerPage() {
                       setSelectedAnnonceId(null);
                       updateFiltres({ prixMax: event.target.value });
                       window.setTimeout(() => {
-                        mapWrapRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                        mapWrapRef.current?.scrollIntoView({
+                          block: "start",
+                          behavior: "smooth",
+                        });
                       }, 350);
                     }}
                   >
@@ -384,27 +465,51 @@ export default function ExplorerPage() {
         )}
 
         {/* Carte Leaflet affichant tous les objets retournés par la recherche */}
-        <div ref={mapWrapRef} className="kt-explorer-map-block">
-          <CarteAnnoncesLeaflet
-            annonces={mapAnnonces}
-            selectedAnnonceId={selectedAnnonceId}
-            hoveredAnnonceId={hoveredAnnonceId}
-            onSelectAnnonce={(annonce) => setSelectedAnnonceId(annonce.annonce_id)}
-            onOpenFiche={handleOpenFiche}
-            loading={affichesStatut === 'chargement'}
-            expanded={isMapExpanded}
-            onToggleExpand={() => setIsMapExpanded((value) => !value)}
-            overlayChips={activeChipsNode}
-          />
-          <p className="kt-explorer-map-hint">
-            Cliquez sur un marqueur de la carte pour afficher l’aperçu et ouvrir la fiche objet.
+        <div className="kt-explorer-results-toolbar">
+          <p className="kt-explorer-results-count" role="status">
+            {pagination?.total ?? affichesAnnonces.length} résultats
           </p>
+          <button
+            type="button"
+            className="kt-explorer-map-toggle"
+            onClick={handleToggleMap}
+            aria-expanded={isMapVisible}
+          >
+            <Map size={16} aria-hidden="true" />
+            {isMapVisible ? "Masquer la carte" : "Afficher la carte"}
+          </button>
         </div>
+
+        {isMapVisible && (
+          <div ref={mapWrapRef} className="kt-explorer-map-block">
+            <CarteAnnoncesLeaflet
+              annonces={mapAnnonces}
+              selectedAnnonceId={selectedAnnonceId}
+              hoveredAnnonceId={hoveredAnnonceId}
+              onSelectAnnonce={(annonce) =>
+                setSelectedAnnonceId(annonce.annonce_id)
+              }
+              onOpenFiche={handleOpenFiche}
+              loading={affichesStatut === "chargement"}
+              expanded={isMapExpanded}
+              onToggleExpand={() => setIsMapExpanded((value) => !value)}
+              overlayChips={activeChipsNode}
+            />
+            <p className="kt-explorer-map-hint">
+              Cliquez sur un marqueur de la carte pour afficher l’aperçu et
+              ouvrir la fiche objet.
+            </p>
+          </div>
+        )}
 
         {/* Cartes détaillées des objets affichées sous la carte */}
         <div className="kt-explorer-cards-block">
-          {affichesStatut === 'chargement' && affichesAnnonces.length === 0 ? (
-            <div className="kt-explorer-skeletons" aria-busy="true" aria-label="Chargement des annonces">
+          {affichesStatut === "chargement" && affichesAnnonces.length === 0 ? (
+            <div
+              className="kt-explorer-skeletons"
+              aria-busy="true"
+              aria-label="Chargement des annonces"
+            >
               {Array.from({ length: 4 }, (_, index) => (
                 <div key={index} className="kt-skeleton-card" />
               ))}
@@ -422,18 +527,21 @@ export default function ExplorerPage() {
               ))}
             </div>
           ) : (
-            statut === 'succes' && (
+            statut === "succes" && (
               <div className="kt-explorer-empty">
                 <FilterX size={34} aria-hidden="true" />
                 <h3>Aucun équipement trouvé</h3>
-                <p>Essayez d’élargir votre budget, de changer de ville ou de réinitialiser les filtres.</p>
+                <p>
+                  Essayez d’élargir votre budget, de changer de ville ou de
+                  réinitialiser les filtres.
+                </p>
                 {hasActiveFilters && (
                   <button
                     type="button"
                     className="kt-explorer-btn-primary"
                     onClick={() => {
-                      setQInput('');
-                      setPrixMaxInput('');
+                      setQInput("");
+                      setPrixMaxInput("");
                       setFocusedMode(false);
                       setFocusedAnnonce(null);
                       resetFiltres();
@@ -448,11 +556,19 @@ export default function ExplorerPage() {
         </div>
 
         {!focusedMode && pagination && pagination.last_page > 1 && (
-          <nav className="kt-explorer-pagination" aria-label="Pagination des résultats">
+          <nav
+            className="kt-explorer-pagination"
+            aria-label="Pagination des résultats"
+          >
             <button
               type="button"
-              disabled={pagination.current_page <= 1 || statut === 'chargement'}
-              onClick={() => updateFiltres({ page: pagination.current_page - 1 }, { resetPage: false })}
+              disabled={pagination.current_page <= 1 || statut === "chargement"}
+              onClick={() =>
+                updateFiltres(
+                  { page: pagination.current_page - 1 },
+                  { resetPage: false },
+                )
+              }
             >
               Précédent
             </button>
@@ -461,8 +577,16 @@ export default function ExplorerPage() {
             </span>
             <button
               type="button"
-              disabled={pagination.current_page >= pagination.last_page || statut === 'chargement'}
-              onClick={() => updateFiltres({ page: pagination.current_page + 1 }, { resetPage: false })}
+              disabled={
+                pagination.current_page >= pagination.last_page ||
+                statut === "chargement"
+              }
+              onClick={() =>
+                updateFiltres(
+                  { page: pagination.current_page + 1 },
+                  { resetPage: false },
+                )
+              }
             >
               Suivant
             </button>

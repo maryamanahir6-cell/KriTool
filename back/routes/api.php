@@ -8,7 +8,10 @@ use App\Http\Controllers\Partenaire\PremiumController;
 use App\Http\Controllers\Partenaire\DemandeController;
 use App\Http\Controllers\Partenaire\NotificationController;
 use App\Http\Controllers\Partenaire\ProfilPartenaireController;
+use App\Http\Controllers\ReclamationController;
 use App\Http\Controllers\Client\ReservationController;
+use App\Http\Controllers\Admin\PremiumAdminController;
+use App\Http\Controllers\Admin\RevenusAdminController;
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion',[AuthController::class,'connexion'])->middleware('throttle:10,1');
 Route::post('/2fa/verifier',[AuthController::class,'verifierCode'])->middleware('throttle:10,1');
@@ -35,6 +38,16 @@ Route::middleware('auth:sanctum')
         );
 Route::post('/annonces/{id}/premium',[PremiumController::class, 'creerDemandePremium']
         );
+    });
+//pour les demandes premium cote admin 
+
+Route::middleware('auth:sanctum')
+    ->prefix('admin/premium/demandes')
+    ->group(function () {
+        Route::get('/', [PremiumAdminController::class, 'listerDemandesPremium']);
+        Route::get('/{id}', [PremiumAdminController::class, 'afficherDemandePremium']);
+        Route::post('/{id}/accepter', [PremiumAdminController::class, 'accepterDemandePremium']);
+        Route::post('/{id}/refuser', [PremiumAdminController::class, 'refuserDemandePremium']);
     });
 //pour la recherche
 Route::get('/recherche',            [RechercheController::class, 'rechercher']);
@@ -91,6 +104,24 @@ Route::post('/envoyer-code', [ ProfilPartenaireController::class,'envoyerCode'])
 Route::post('/verifier-code', [ ProfilPartenaireController::class,'verifierCode'])->middleware('throttle:5,1');
 // Consulter le profil
 Route::get('/', [ProfilPartenaireController::class,'afficherProfil']);});
+
+//admin les revenus
+Route::middleware('auth:sanctum')->prefix('admin/revenus')->group(function () {
+Route::get('/statistiques',[RevenusAdminController::class, 'statistiquesRevenus']);
+Route::get('/evolution',[RevenusAdminController::class, 'evolutionRevenus']);
+Route::get('/transactions',[RevenusAdminController::class, 'listerTransactions']);
+
+    });
+Route::middleware('auth:sanctum')->group(function () {
+    Route::prefix('reclamations')->group(function () {
+        Route::get('/', [ReclamationController::class, 'index']);
+        Route::post('/', [ReclamationController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('/reservations', [ReclamationController::class, 'reservationsReclamables']);
+        Route::get('/{id}', [ReclamationController::class, 'show'])->whereNumber('id');
+        Route::get('/{id}/piece-jointe', [ReclamationController::class, 'pieceJointe'])->whereNumber('id');
+    });
+    Route::get('/admin/reclamations/comptes', [ReclamationController::class, 'compteurs']);
+});
 ?>
 
 

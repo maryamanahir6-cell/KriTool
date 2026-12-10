@@ -14,7 +14,7 @@ import logoMark from "../../assets/logoKritool.webp";
 import "./Navbar.css";
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
-const dashboardByRole = { client: "/dashboard", partenaire: "/partner" };
+const dashboardByRole = { client: "/dashboard", partenaire: "/partner", admin: "/admin", administrateur: "/admin" };
 
 function usePublicWorkspace(token) {
   const [verified, setVerified] = useState(null);
@@ -33,7 +33,7 @@ function usePublicWorkspace(token) {
         const result = await response.json();
         const profile = result?.user ?? result?.utilisateur ?? result?.data ?? result;
         const role = profile?.role;
-        if (!controller.signal.aborted && (role === "client" || role === "partenaire")) {
+        if (!controller.signal.aborted && Object.hasOwn(dashboardByRole, role)) {
           setVerified({ token, role });
         }
       } catch {
@@ -162,7 +162,7 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
               <Moon size={21} />
             </button>
 
-            {dashboard && (
+            {dashboard && dashboard !== "/admin" && (
               <Link
                 to={`${dashboard}/notifications`}
                 className="jir-nav__icon"
