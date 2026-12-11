@@ -66,15 +66,6 @@ function getRentalImage(rental) {
     : asset(rental.image);
 }
 
-function getRentalFallbackImage(rental) {
-  if (rental.image) {
-    return String(rental.image).includes("/")
-      ? rental.image
-      : asset(rental.image);
-  }
-  return asset("workshop");
-}
-
 export default function ReturnCalendar({ rentals = [] }) {
   const [selectedDateKey, setSelectedDateKey] = useState(null);
   const [activeRentalIndex, setActiveRentalIndex] = useState(0);
@@ -309,12 +300,7 @@ export default function ReturnCalendar({ rentals = [] }) {
                         alt=""
                         onError={(event) => {
                           const target = event.currentTarget;
-                          if (target.dataset.fallbackApplied) {
-                            target.style.display = "none";
-                            return;
-                          }
-                          target.dataset.fallbackApplied = "true";
-                          target.src = getRentalFallbackImage(currentRental);
+                          target.style.display = "none";
                         }}
                       />
                     )}
