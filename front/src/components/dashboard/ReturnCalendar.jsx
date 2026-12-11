@@ -42,12 +42,37 @@ function formatLongDate(date) {
 }
 
 function getRentalImage(rental) {
-  const imageUrl = rental.imageUrl ?? rental.photoUrl;
-  if (imageUrl) return imageUrl;
+  const imageUrl = rental.imageUrl || rental.photoUrl;
+  if (imageUrl) {
+    try {
+      const url = new URL(imageUrl, window.location.origin);
+      if (
+        url.pathname.startsWith("/storage/")
+        && ["localhost", "127.0.0.1"].includes(url.hostname)
+      ) {
+        return `${url.pathname}${url.search}${url.hash}`;
+      }
+      if (url.origin !== window.location.origin) {
+        return imageUrl;
+      }
+      return `${url.pathname}${url.search}${url.hash}`;
+    } catch {
+      return imageUrl;
+    }
+  }
   if (!rental.image) return "";
   return String(rental.image).includes("/")
     ? rental.image
     : asset(rental.image);
+}
+
+function getRentalFallbackImage(rental) {
+  if (rental.image) {
+    return String(rental.image).includes("/")
+      ? rental.image
+      : asset(rental.image);
+  }
+  return asset("workshop");
 }
 
 export default function ReturnCalendar({ rentals = [] }) {
@@ -282,6 +307,15 @@ export default function ReturnCalendar({ rentals = [] }) {
                         className="return-calendar-tooltip-item__background"
                         src={imageUrl}
                         alt=""
+                        onError={(event) => {
+                          const target = event.currentTarget;
+                          if (target.dataset.fallbackApplied) {
+                            target.style.display = "none";
+                            return;
+                          }
+                          target.dataset.fallbackApplied = "true";
+                          target.src = getRentalFallbackImage(currentRental);
+                        }}
                       />
                     )}
 
