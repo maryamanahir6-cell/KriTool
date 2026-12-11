@@ -233,6 +233,7 @@ function clientReservationFromApi(row) {
   return {
     id: String(row.id),
     annonceId: String(row.annonce_id),
+    quantity: Number(row.quantite) || 1,
     objectName: row.objet_nom ?? "Équipement",
     owner: partenaire || "Partenaire",
     period: `${dateDemande(row.date_debut)} – ${dateDemande(row.date_fin)}`,
@@ -242,8 +243,27 @@ function clientReservationFromApi(row) {
     payment: "—",
     live: true,
     caution: Number(row.caution_montant) || 0,
+    locationAmount: Number(row.prix_total) || 0,
+    deliveryAmount: Number(row.frais_livraison) || 0,
     total: Number(row.prix_total) + Number(row.frais_livraison),
   };
+}
+
+function paymentAccessMessage(status) {
+  switch (status) {
+    case "en_attente":
+      return "Cette réservation est encore en attente de confirmation. Vous pourrez payer dès qu’elle sera confirmée.";
+    case "refusee":
+      return "Cette réservation a été refusée. Le paiement n’est pas disponible.";
+    case "annulee":
+      return "Cette réservation a été annulée. Le paiement n’est pas disponible.";
+    case "en_cours":
+      return "Cette réservation est déjà en cours. Le lien de paiement n’est plus disponible.";
+    case "terminee":
+      return "Cette réservation est terminée. Le paiement n’est plus disponible.";
+    default:
+      return "Cette réservation n’est pas confirmée. Le paiement n’est pas disponible.";
+  }
 }
 
 function ClientRentalList({
@@ -1731,11 +1751,15 @@ export function PaymentPage() {
   )
     ? workspace.dashboard.data.activeRentals
     : [];
-  const apiReservation = reservationId
+  const requestedReservation = reservationId
     ? dashboardReservations.find(
         (item) => String(item.id) === String(reservationId),
       )
-    : dashboardReservations.find((item) => item.statut === "confirmee");
+    : null;
+  const apiReservation =
+    requestedReservation?.statut === "confirmee"
+      ? requestedReservation
+      : null;
   const apiRental = apiReservation
     ? clientReservationFromApi(apiReservation)
     : null;
@@ -1772,10 +1796,30 @@ export function PaymentPage() {
   const [cardName, setCardName] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const amount = rental?.total ?? equipment?.price ?? 0;
+  const locationAmount =
+    rental?.locationAmount ?? equipment?.price ?? amount;
+  const deliveryAmount = rental?.deliveryAmount ?? 0;
+  const cautionAmount = rental?.caution ?? equipment?.caution ?? 0;
+  const quantity = rental?.quantity ?? 1;
+  const rentalDays = rental?.days ?? 1;
 
   function submit(event) {
     event.preventDefault();
     setPaid(true);
+  }
+
+  if (!workspacePreview && !reservationId) {
+    return (
+      <Page
+        title="Paiement"
+        description="Aucune réservation sélectionnée."
+      >
+        <Empty>
+          Ouvrez le lien de paiement reçu par e-mail pour payer une réservation
+          confirmée.
+        </Empty>
+      </Page>
+    );
   }
 
   if (!workspacePreview && workspace.dashboard?.loading) {
@@ -1795,7 +1839,14 @@ export function PaymentPage() {
   }
 
   if (!rental) {
-    return <Page title="Paiement" description="Aucune réservation à payer pour le moment."><Empty>Aucune réservation confirmée n’est disponible.</Empty></Page>;
+    const message = requestedReservation
+      ? paymentAccessMessage(requestedReservation.statut)
+      : "Cette réservation est introuvable. Vérifiez le lien reçu par e-mail.";
+    return (
+      <Page title="Paiement" description="Accès au paiement indisponible.">
+        <Empty>{message}</Empty>
+      </Page>
+    );
   }
 
   return (
@@ -1846,8 +1897,11 @@ export function PaymentPage() {
 
         <aside className="ws-checkout__summary">
           <div className="ws-checkout__product"><div className="ws-checkout__product-image">{equipmentImageUrl ? <img src={equipmentImageUrl} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <Package size={30} />}</div><div><strong>{equipment?.name ?? "Équipement réservé"}</strong><small>Réservation #{rental.id} · {rental.owner}</small></div></div>
-          <div className="ws-checkout__line"><span>Location</span><strong>{money.format(amount)}</strong></div>
-          <div className="ws-checkout__line"><span>Livraison</span><strong>Inclus</strong></div>
+          <div className="ws-checkout__line"><span>Quantité</span><strong>{quantity}</strong></div>
+          <div className="ws-checkout__line"><span>Durée</span><strong>{rentalDays} jour{rentalDays > 1 ? "s" : ""}</strong></div>
+          <div className="ws-checkout__line"><span>Location</span><strong>{money.format(locationAmount)}</strong></div>
+          <div className="ws-checkout__line"><span>Frais de livraison</span><strong>{deliveryAmount > 0 ? money.format(deliveryAmount) : "Inclus"}</strong></div>
+          <div className="ws-checkout__line"><span>Caution</span><strong>{cautionAmount > 0 ? money.format(cautionAmount) : "Aucune"}</strong></div>
           <div className="ws-checkout__total"><span>Total</span><strong>{money.format(amount)}</strong></div>
           <p className="ws-checkout__secure"><ShieldCheck size={16} /> Paiement sécurisé</p>
         </aside>
