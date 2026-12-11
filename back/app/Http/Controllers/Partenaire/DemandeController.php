@@ -166,6 +166,7 @@ class DemandeController extends Controller
             ->join('objets as o', 'a.objet_id', '=', 'o.id')
             ->join('utilisateurs as c', 'r.client_id', '=', 'c.id')
             ->where('o.partenaire_id', $user->id)
+            ->where('r.statut', '!=', 'annulee')
             ->select(
                 'r.id',
                 'r.annonce_id',

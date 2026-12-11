@@ -181,6 +181,9 @@ Route::get('/recherche/categories', [RechercheController::class, 'categories']);
 Route::get('/recherche/{id}/disponibilites', [RechercheController::class, 'disponibilites'])->whereNumber('id');
 Route::get('/recherche/{id}',       [RechercheController::class, 'afficher'])->whereNumber('id');
 Route::post('/reservations', [ReservationController::class, 'creer'])->middleware(['auth:sanctum', 'throttle:10,1']);
+Route::patch('/reservations/{id}/annuler', [ReservationController::class, 'annuler'])
+    ->whereNumber('id')
+    ->middleware('auth:sanctum');
 // les routes prives
 Route::middleware('auth:sanctum')->group(function(){
     Route::post('/deconnexion',[AuthController::class,'deconnexion']);

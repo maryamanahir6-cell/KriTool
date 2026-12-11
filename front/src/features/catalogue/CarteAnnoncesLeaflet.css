@@ -3,7 +3,7 @@
   overflow: hidden;
   border: 1px solid var(--line, #dbe2e5);
   border-top: 0;
-  border-radius: 0 0 18px 18px;
+  border-radius: 18px 18px 18px 18px;
   background: #e9eff3;
   box-shadow: 0 12px 30px rgb(16 36 51 / 8%);
 }
@@ -40,22 +40,6 @@
   gap: 8px;
 }
 
-.kt-map-overlay-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 13px;
-  border: 1px solid rgb(20 40 54 / 12%);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 94%);
-  backdrop-filter: blur(8px);
-  color: #142836;
-  font-size: 12.5px;
-  font-weight: 700;
-  box-shadow: 0 6px 18px rgb(16 36 51 / 12%);
-  pointer-events: none;
-}
-
 .kt-map-expand-btn {
   display: inline-flex;
   align-items: center;
@@ -70,7 +54,9 @@
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 6px 18px rgb(16 36 51 / 18%);
-  transition: background-color 0.15s ease, transform 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
 }
 
 .kt-map-expand-btn:hover {
@@ -132,7 +118,10 @@
   white-space: nowrap;
   box-shadow: 0 5px 14px rgb(16 36 51 / 32%);
   transform: translate(-50%, -50%);
-  transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
   cursor: pointer;
 }
 
