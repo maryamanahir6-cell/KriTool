@@ -315,8 +315,17 @@ export default function FicheObjetPage() {
   const imageSrc = resolveAnnoncePhoto(photos[photoActive] ?? null, annonce.categorie);
   const disponible = Number(annonce.quantite ?? 0) > 0;
 
+  const ouvrirConnexion = () => {
+    navigate('/connexion', { state: { authBackground: location } });
+  };
+
   const reserver = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!localStorage.getItem('token')) {
+      ouvrirConnexion();
+      return;
+    }
+
     setRetour('');
     setEnvoi(true);
     try {
@@ -474,7 +483,19 @@ export default function FicheObjetPage() {
             <label className="kt-fiche__notice kt-fiche__proof"><input type="checkbox" required checked={preuveAcceptee} onChange={(event) => setPreuveAcceptee(event.target.checked)} /> <span>J’enregistre l’état de l’objet avant et après utilisation comme preuve.</span></label>
 
             <div className="kt-fiche__cta-row">
-              <button type="submit" className="kt-fiche__cta-primary" disabled={!disponible || !dateDebut || !dateFin || !preuveAcceptee || envoi}><CheckCircle2 size={18} aria-hidden="true" /> {envoi ? 'Envoi…' : 'Envoyer la demande'}</button>
+              <button
+                type="submit"
+                className="kt-fiche__cta-primary"
+                disabled={!disponible || envoi}
+                onClick={(event) => {
+                  if (!localStorage.getItem('token')) {
+                    event.preventDefault();
+                    ouvrirConnexion();
+                  }
+                }}
+              >
+                <CheckCircle2 size={18} aria-hidden="true" /> {envoi ? 'Envoi…' : 'Envoyer la demande'}
+              </button>
               <Link to="/explorer" className="kt-fiche__cta-secondary">
                 Voir d’autres outils
               </Link>

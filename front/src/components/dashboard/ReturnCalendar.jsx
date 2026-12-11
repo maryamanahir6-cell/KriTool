@@ -322,9 +322,6 @@ export default function ReturnCalendar({ rentals = [] }) {
                       </span>
                       <span className="return-calendar-tooltip-item__date">
                         {label}
-                        {currentRental.returnTime
-                          ? ` · ${currentRental.returnTime}`
-                          : ""}
                       </span>
                     </span>
                   </div>
