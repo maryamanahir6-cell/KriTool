@@ -202,7 +202,7 @@ export default function MesAnnoncesPage() {
           </button>
         </section>
       ) : liste.length ? (
-        <div className="ws-card-grid">
+        <div className="ws-card-grid mes-annonces-grille">
           {liste.map((annonce) => (
             <article className="ws-listing" key={annonce.annonce_id}>
               <div className="ws-listing-image">
