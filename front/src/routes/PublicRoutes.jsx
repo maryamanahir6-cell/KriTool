@@ -1,11 +1,10 @@
 import { Link, Navigate, Route, Routes } from "react-router-dom";
-import Layout from "../components/layout/Layout";
-import Home from "../pages/Home";
-import Hero from "../components/Hero";
-import ExplorerPage from "../pages/public/ExplorerPage";
-import EquipmentCategories from "../components/EquipmentCategories";
-import FicheObjetPage from "../pages/public/FicheObjetPage";
-import BecomePartnerPage from "../pages/public/BecomePartnerPage";
+import Layout from "../layouts/Layout";
+import Home from "../features/public/pages/Home";
+import ExplorerPage from "../features/public/pages/ExplorerPage";
+import EquipmentCategories from "../features/catalogue/components/EquipmentCategories";
+import FicheObjetPage from "../features/public/pages/FicheObjetPage";
+import BecomePartnerPage from "../features/public/pages/BecomePartnerPage";
 
 const helpSteps = [
   ["Trouvez un outil", "Comparez les annonces par ville et catégorie sur Explorer."],

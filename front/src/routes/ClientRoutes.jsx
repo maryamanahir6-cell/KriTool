@@ -1,12 +1,12 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import DashboardLayout from "../components/layout/DashboardLayout";
+import DashboardLayout from "../layouts/DashboardLayout";
 import {
   ClaimsPage, FavoritesPage, PaymentPage, RentalPage, RentalsPage,
   ReviewsPage, SettingsPage, WorkspaceNotFound,
 } from "../features/workspace/WorkspacePages";
-import Overview from "../pages/client/Overview";
-import Notifications from "../pages/client/Notifications";
-import ReclamationsPage from "../pages/compte/ReclamationsPage";
+import Overview from "../features/client/pages/Overview";
+import Notifications from "../features/client/pages/Notifications";
+import ReclamationsPage from "../features/account/pages/ReclamationsPage";
 import { workspacePreview } from "../features/workspace/demoConfig";
 
 

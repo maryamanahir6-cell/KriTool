@@ -1,4 +1,4 @@
-import type { AnnonceFields } from '../../data/annonceDraft';
+import type { AnnonceFields } from '../partner/data/annonceDraft';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 
