@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 
 class ProfilPartenaireController extends Controller
 {
@@ -64,6 +65,15 @@ class ProfilPartenaireController extends Controller
                 }
             );
         } catch (\Throwable $e) {
+            Log::error('Erreur envoi code 2FA profil partenaire', [
+                'exception' => get_class($e),
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'user_id' => optional($partenaire)->id,
+                'trace' => $e->getTraceAsString(),
+            ]);
+
             // Invalider le code si l'envoi échoue
             DB::table('codes_2fa')
                 ->where('utilisateur_id', $partenaire->id)

@@ -52,6 +52,27 @@ type AnnoncePubliee = {
   photos: string[];
 };
 
+const messagesErreurApi: Record<string, string> = {
+  CODE_EXPIRE: 'Le code a expiré. Demandez un nouveau code.',
+  CODE_INCORRECT: 'Le code saisi est incorrect.',
+  CODE_TENTATIVES_MAX: 'Le nombre maximal de tentatives est atteint. Demandez un nouveau code.',
+  DEMANDE_DEJA_TRAITEE: 'Cette demande a déjà été traitée.',
+  DEMANDE_DEJA_EN_COURS: 'Une demande Premium est déjà en cours pour cette annonce.',
+  FORFAIT_INDISPONIBLE: 'Ce forfait Premium n’est plus disponible.',
+  PROFIL_ACCES_EXPIRE: 'L’autorisation de consultation a expiré. Demandez un nouveau code.',
+  SERVICE_INDISPONIBLE: 'Le service est momentanément indisponible. Réessayez dans quelques instants.',
+  STOCK_INSUFFISANT: 'Le stock est insuffisant pour cette période.',
+};
+
+function messageErreurHttp(status: number): string {
+  if (status === 401) return 'Ta session a expiré. Reconnecte-toi.';
+  if (status === 403) return 'Cette action est réservée aux partenaires.';
+  if (status === 422) return 'Vérifiez les informations saisies puis réessayez.';
+  if (status === 429) return 'Trop de tentatives. Patientez avant de réessayer.';
+  if (status >= 500) return 'Le service est momentanément indisponible. Réessayez dans quelques instants.';
+  return 'La requête n’a pas pu aboutir. Réessayez.';
+}
+
 export async function requetePartenaire<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('token');
   if (!token) throw new Error('Connecte-toi avec ton compte partenaire.');
@@ -70,19 +91,19 @@ export async function requetePartenaire<T>(path: string, init: RequestInit = {})
     throw new Error('Impossible de joindre le serveur. Vérifie ta connexion puis réessaie.');
   }
 
-  const result: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 401) throw new Error('Ta session a expiré. Reconnecte-toi.');
-    if (response.status === 403) throw new Error('Cette action est réservée aux partenaires.');
-
-    const body = result as { errors?: Record<string, string[]>; message?: string } | null;
-    const errors = body?.errors ? Object.values(body.errors).flat() : [];
+    const body: unknown = await response.json().catch(() => null);
+    const code = body && typeof body === 'object' && 'code' in body
+      && typeof body.code === 'string'
+      ? body.code
+      : undefined;
     throw Object.assign(
-      new Error(errors.join(' ') || body?.message || `La requête a échoué (HTTP ${response.status}).`),
-      { status: response.status },
+      new Error((code && messagesErreurApi[code]) || messageErreurHttp(response.status)),
+      { status: response.status, code },
     );
   }
 
+  const result: unknown = await response.json().catch(() => null);
   return result as T;
 }
 

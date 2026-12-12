@@ -24,7 +24,8 @@ function PhotoAnnonce({ url, nom }: { url: string | null; nom: string }) {
 }
 
 function BoutonPremium({ id, ouvert, ouvrir }: { id: number; ouvert: boolean; ouvrir: () => void }) {
-  const [etat, setEtat] = useState<'inconnu' | 'attente' | 'payable' | 'autre'>('inconnu');
+  const [etat, setEtat] = useState<'inconnu' | 'attente' | 'payable' | 'autre' | 'erreur'>('inconnu');
+  const [tentative, setTentative] = useState(0);
   const [demandeId, setDemandeId] = useState<number>();
   const [occupe, setOccupe] = useState(false);
   const verrou = useRef(false);
@@ -35,6 +36,7 @@ function BoutonPremium({ id, ouvert, ouvrir }: { id: number; ouvert: boolean; ou
     let controller: AbortController;
     function actualiser() {
       controller?.abort();
+      setEtat('inconnu');
       controller = new AbortController();
       const { signal } = controller;
       chargerOptionsPremium(id, signal).then(options => {
@@ -48,7 +50,7 @@ function BoutonPremium({ id, ouvert, ouvrir }: { id: number; ouvert: boolean; ou
         }
       }).catch(() => {
         if (!signal.aborted) {
-          setEtat('inconnu');
+          setEtat('erreur');
           setDemandeId(undefined);
         }
       });
@@ -56,10 +58,15 @@ function BoutonPremium({ id, ouvert, ouvrir }: { id: number; ouvert: boolean; ou
     actualiser();
     window.addEventListener('focus', actualiser);
     return () => { controller?.abort(); window.removeEventListener('focus', actualiser); };
-  }, [id, ouvert]);
+  }, [id, ouvert, tentative]);
 
   async function agir() {
-    if (verrou.current) return;
+    if (verrou.current || etat === 'inconnu') return;
+    if (etat === 'erreur') {
+      setEtat('inconnu');
+      setTentative(n => n + 1);
+      return;
+    }
     if (etat !== 'payable' || demandeId == null) { ouvrir(); return; }
     verrou.current = true;
     setOccupe(true);
@@ -74,11 +81,15 @@ function BoutonPremium({ id, ouvert, ouvrir }: { id: number; ouvert: boolean; ou
     }
   }
 
+  if (etat === 'inconnu' && !occupe) {
+    return <span className="ws-btn" role="status" aria-label="Vérification du statut Premium">…</span>;
+  }
+
   return <>
     <button type="button" className={etat === 'payable' ? 'ws-btn ws-btn--primary' : 'ws-btn'}
       disabled={occupe} onClick={agir}>
       <Sparkles size={16} aria-hidden="true" />
-      {occupe ? 'Ouverture…' : etat === 'payable' ? 'Payer' : etat === 'attente' ? 'En attente' : 'Premium'}
+      {occupe ? 'Ouverture…' : etat === 'payable' ? 'Payer' : etat === 'attente' ? 'En attente' : etat === 'erreur' ? 'Réessayer' : 'Premium'}
     </button>
     {erreur && <span role="alert" className="ws-error">{erreur}</span>}
   </>;
@@ -202,7 +213,7 @@ export default function MesAnnoncesPage() {
           </button>
         </section>
       ) : liste.length ? (
-        <div className="ws-card-grid">
+        <div className="ws-card-grid mes-annonces-grille">
           {liste.map((annonce) => (
             <article className="ws-listing" key={annonce.annonce_id}>
               <div className="ws-listing-image">
