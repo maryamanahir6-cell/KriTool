@@ -38,6 +38,7 @@ import Inscription from "./components/auth/Inscription";
 import VerificationEmail from "./components/auth/VerificationEmail";
 import MotDePasseOublie from "./components/auth/MotDePasseOublie";
 import Hero from "./Hero";
+import EvaluationPage from "./pages/public/EvaluationPage";
 import {
   asset,
   categories,
@@ -847,6 +848,7 @@ function AppPages() {
           <Route path="/explorer" element={<Catalogue />} />
           <Route path="/equipement/:id" element={<Detail />} />
           <Route path="/reservation/:id" element={<Booking />} />
+          <Route path="/evaluation/:token" element={<EvaluationPage />} />
           <Route path="/partenaires" element={<Partners />} />
           <Route
             path="/categories"

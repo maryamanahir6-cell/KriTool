@@ -226,7 +226,9 @@ class ProfilPartenaireController extends Controller
             ->select(
                 'u.surnom as client_surnom',
                 'e.note_personne as note',
-                'e.commentaire',
+                DB::raw('COALESCE(e.commentaire_personne, e.commentaire) as commentaire'),
+                'e.commentaire_objet',
+                'e.note_objet',
                 'e.date_reponse as date_publication'
             )
             ->orderByDesc('e.date_reponse')

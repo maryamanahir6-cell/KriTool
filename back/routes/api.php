@@ -12,6 +12,8 @@ use App\Http\Controllers\ReclamationController;
 use App\Http\Controllers\Client\ReservationController;
 use App\Http\Controllers\Admin\PremiumAdminController;
 use App\Http\Controllers\Admin\RevenusAdminController;
+use App\Http\Controllers\EvaluationController;
+
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion',[AuthController::class,'connexion'])->middleware('throttle:10,1');
 Route::post('/2fa/verifier',[AuthController::class,'verifierCode'])->middleware('throttle:10,1');
@@ -125,6 +127,11 @@ Route::middleware('auth:sanctum')->group(function () {
     });
     Route::get('/admin/reclamations/comptes', [ReclamationController::class, 'compteurs']);
 });
+
+Route::get('/evaluations/{token}', [EvaluationController::class, 'afficher']);
+Route::post('/evaluations/{token}', [EvaluationController::class, 'enregistrer'])
+    ->middleware('throttle:10,1');
+
 ?>
 
 

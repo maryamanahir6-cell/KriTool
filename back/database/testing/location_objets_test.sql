@@ -191,7 +191,9 @@ CREATE TABLE `evaluations` (
   `type_evaluation` enum('client_vers_partenaire','partenaire_vers_client') NOT NULL,
   `note_objet` tinyint(3) UNSIGNED DEFAULT NULL COMMENT '1-5, seulement si le client evalue (etat de l objet)',
   `note_personne` tinyint(3) UNSIGNED DEFAULT NULL COMMENT '1-5, sympathie de la personne evaluee',
-  `commentaire` text DEFAULT NULL,
+  `commentaire_objet` text DEFAULT NULL COMMENT 'Commentaire du client sur l objet',
+  `commentaire_personne` text DEFAULT NULL COMMENT 'Commentaire sur la personne evaluee',
+  `commentaire` text DEFAULT NULL COMMENT 'Compatibilite avec les anciens avis',
   `token` char(32) NOT NULL COMMENT 'Jeton unique du lien du formulaire',
   `date_demande` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'Envoi du formulaire',
   `date_reponse` datetime DEFAULT NULL COMMENT 'NULL = formulaire pas encore rempli',
@@ -203,13 +205,13 @@ CREATE TABLE `evaluations` (
 -- Déchargement des données de la table `evaluations`
 --
 
-INSERT INTO `evaluations` (`id`, `reservation_id`, `auteur_id`, `cible_id`, `type_evaluation`, `note_objet`, `note_personne`, `commentaire`, `token`, `date_demande`, `date_reponse`, `relance_envoyee`, `visible`) VALUES
-(1, 1, 4, 2, 'client_vers_partenaire', 5, 5, 'Perceuse en très bon état, Sara très accueillante. Je recommande !', '10c068ceed7511f1949c54e1ad8d237b', '2026-11-05 17:00:00', '2026-11-06 19:00:00', 0, 1),
-(2, 1, 2, 4, 'partenaire_vers_client', NULL, 4, 'Client ponctuel, objet rendu propre.', '10c0810eed7511f1949c54e1ad8d237b', '2026-11-05 17:00:00', '2026-11-07 10:30:00', 0, 1),
-(3, 2, 4, 2, 'client_vers_partenaire', 4, 5, 'Ponceuse efficace, livraison dans les temps.', '10c08429ed7511f1949c54e1ad8d237b', '2026-11-12 18:00:00', '2026-11-13 21:00:00', 0, 0),
-(4, 2, 2, 4, 'partenaire_vers_client', NULL, NULL, NULL, '10c08751ed7511f1949c54e1ad8d237b', '2026-11-12 18:00:00', NULL, 1, 0),
-(5, 9, 5, 3, 'client_vers_partenaire', NULL, NULL, NULL, '10c0893fed7511f1949c54e1ad8d237b', '2026-11-16 09:30:00', NULL, 0, 0),
-(6, 9, 3, 5, 'partenaire_vers_client', NULL, NULL, NULL, '10c08b3eed7511f1949c54e1ad8d237b', '2026-11-16 09:30:00', NULL, 0, 0);
+INSERT INTO `evaluations` (`id`, `reservation_id`, `auteur_id`, `cible_id`, `type_evaluation`, `note_objet`, `note_personne`, `commentaire_objet`, `commentaire_personne`, `commentaire`, `token`, `date_demande`, `date_reponse`, `relance_envoyee`, `visible`) VALUES
+(1, 1, 4, 2, 'client_vers_partenaire', 5, 5, 'Perceuse en très bon état.', 'Sara très accueillante. Je recommande !', 'Sara très accueillante. Je recommande !', '10c068ceed7511f1949c54e1ad8d237b', '2026-11-05 17:00:00', '2026-11-06 19:00:00', 0, 1),
+(2, 1, 2, 4, 'partenaire_vers_client', NULL, 4, NULL, 'Client ponctuel, objet rendu propre.', 'Client ponctuel, objet rendu propre.', '10c0810eed7511f1949c54e1ad8d237b', '2026-11-05 17:00:00', '2026-11-07 10:30:00', 0, 1),
+(3, 2, 4, 2, 'client_vers_partenaire', 4, 5, 'Ponceuse efficace.', 'Livraison dans les temps.', 'Livraison dans les temps.', '10c08429ed7511f1949c54e1ad8d237b', '2026-11-12 18:00:00', '2026-11-13 21:00:00', 0, 0),
+(4, 2, 2, 4, 'partenaire_vers_client', NULL, NULL, NULL, NULL, NULL, '10c08751ed7511f1949c54e1ad8d237b', '2026-11-12 18:00:00', NULL, 1, 0),
+(5, 9, 5, 3, 'client_vers_partenaire', NULL, NULL, NULL, NULL, NULL, '10c0893fed7511f1949c54e1ad8d237b', '2026-11-16 09:30:00', NULL, 0, 0),
+(6, 9, 3, 5, 'partenaire_vers_client', NULL, NULL, NULL, NULL, NULL, '10c08b3eed7511f1949c54e1ad8d237b', '2026-11-16 09:30:00', NULL, 0, 0);
 
 -- --------------------------------------------------------
 

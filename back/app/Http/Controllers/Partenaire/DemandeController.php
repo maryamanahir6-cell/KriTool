@@ -581,7 +581,7 @@ class DemandeController extends Controller
             ->whereNotNull('note_personne')
             ->select(
                 'note_personne',
-                'commentaire',
+                DB::raw('COALESCE(commentaire_personne, commentaire) as commentaire'),
                 'date_reponse'
             )
             ->orderByDesc('date_reponse')

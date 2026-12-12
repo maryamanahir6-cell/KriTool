@@ -6,6 +6,8 @@ import ExplorerPage from "../pages/public/ExplorerPage";
 import EquipmentCategories from "../components/EquipmentCategories";
 import FicheObjetPage from "../pages/public/FicheObjetPage";
 import BecomePartnerPage from "../pages/public/BecomePartnerPage";
+import EvaluationPage from "../pages/public/EvaluationPage";
+
 
 const helpSteps = [
   ["Trouvez un outil", "Comparez les annonces par ville et catégorie sur Explorer."],
@@ -40,6 +42,7 @@ export default function PublicRoutes({ location, authOpen, workspaceOpen, onClos
         <Route path="/devenirPartenaire" element={<BecomePartnerPage />} />
         <Route path="/devenirPartenir" element={<Navigate to="/devenirPartenaire" replace />} />
         <Route path="/equipement/:id" element={<FicheObjetPage />} />
+        <Route path="/evaluation/:token" element={<EvaluationPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
