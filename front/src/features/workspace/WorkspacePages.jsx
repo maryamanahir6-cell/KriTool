@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import { annulerReservation, fetchDashboardData } from "../../api/clientApi";
+import { asset } from "../../catalogue";
 import { chargerAnnoncesPartenaire } from "../annonces/annonces.api";
 import { workspacePreview } from "./demoConfig";
 import { dateDemande, statutLibelles } from "../reservations/InterfaceDemandes";
@@ -37,6 +38,23 @@ import mastercardLogo from "../../assets/Mastercard-logo.svg";
 import paypalLogo from "../../assets/Paypal_2014_logo.png";
 
 const pictures = { drill, saw, sander };
+function resolveStorageImageUrl(value) {
+  if (!value) return "";
+  try {
+    const url = new URL(value, window.location.origin);
+    if (
+      url.pathname.startsWith("/storage/")
+      && ["localhost", "127.0.0.1"].includes(url.hostname)
+    ) {
+      return `${url.pathname}${url.search}${url.hash}`;
+    }
+    return url.origin === window.location.origin
+      ? `${url.pathname}${url.search}${url.hash}`
+      : value;
+  } catch {
+    return value;
+  }
+}
 const money = new Intl.NumberFormat("fr-MA", {
   style: "currency",
   currency: "MAD",
@@ -57,6 +75,41 @@ const statuses = {
   Terminée: "positive",
   Refusée: "negative",
   Annulée: "negative",
+};
+const clientProfileMock = {
+  name: "Salma El Idrissi",
+  initials: "SE",
+  city: "Tétouan",
+  email: "salma.elidrissi@example.ma",
+  phone: "+212 6 23 45 67 89",
+  category: "Bricolage",
+  note: 4.7,
+  reviews: [
+    {
+      id: "review-1",
+      partner: "Atelier du Nord",
+      equipment: "Perceuse-visseuse Bosch",
+      comment:
+        "Équipement en très bon état, retrait ponctuel et partenaire très professionnel.",
+      note: 5,
+    },
+    {
+      id: "review-2",
+      partner: "Outils Tanger",
+      equipment: "Scie circulaire Makita",
+      comment:
+        "Très bonne expérience. La scie était conforme à la description.",
+      note: 4,
+    },
+    {
+      id: "review-3",
+      partner: "Jardin & Co",
+      equipment: "Tondeuse électrique",
+      comment:
+        "Location simple, matériel propre et bien entretenu.",
+      note: 5,
+    },
+  ],
 };
 
 export function WorkspaceButton({
@@ -180,6 +233,7 @@ function clientReservationFromApi(row) {
   return {
     id: String(row.id),
     annonceId: String(row.annonce_id),
+    quantity: Number(row.quantite) || 1,
     objectName: row.objet_nom ?? "Équipement",
     owner: partenaire || "Partenaire",
     period: `${dateDemande(row.date_debut)} – ${dateDemande(row.date_fin)}`,
@@ -189,8 +243,27 @@ function clientReservationFromApi(row) {
     payment: "—",
     live: true,
     caution: Number(row.caution_montant) || 0,
+    locationAmount: Number(row.prix_total) || 0,
+    deliveryAmount: Number(row.frais_livraison) || 0,
     total: Number(row.prix_total) + Number(row.frais_livraison),
   };
+}
+
+function paymentAccessMessage(status) {
+  switch (status) {
+    case "en_attente":
+      return "Cette réservation est encore en attente de confirmation. Vous pourrez payer dès qu’elle sera confirmée.";
+    case "refusee":
+      return "Cette réservation a été refusée. Le paiement n’est pas disponible.";
+    case "annulee":
+      return "Cette réservation a été annulée. Le paiement n’est pas disponible.";
+    case "en_cours":
+      return "Cette réservation est déjà en cours. Le lien de paiement n’est plus disponible.";
+    case "terminee":
+      return "Cette réservation est terminée. Le paiement n’est plus disponible.";
+    default:
+      return "Cette réservation n’est pas confirmée. Le paiement n’est pas disponible.";
+  }
 }
 
 function ClientRentalList({
@@ -1668,10 +1741,53 @@ export function PaymentPage() {
   const { snapshot } = workspace;
   const [params] = useSearchParams();
   const reservationId = params.get("reservation");
-  const rental = snapshot.rentals.find((item) => String(item.id) === String(reservationId))
-    ?? snapshot.rentals.find((item) => item.status === "Confirmée")
-    ?? snapshot.rentals[0];
-  const equipment = snapshot.listings.find((listing) => listing.id === rental?.listing);
+  const dashboardReservations = Array.isArray(
+    workspace.dashboard?.data?.reservations,
+  )
+    ? workspace.dashboard.data.reservations
+    : [];
+  const dashboardActiveRentals = Array.isArray(
+    workspace.dashboard?.data?.activeRentals,
+  )
+    ? workspace.dashboard.data.activeRentals
+    : [];
+  const requestedReservation = reservationId
+    ? dashboardReservations.find(
+        (item) => String(item.id) === String(reservationId),
+      )
+    : null;
+  const apiReservation =
+    requestedReservation?.statut === "confirmee"
+      ? requestedReservation
+      : null;
+  const apiRental = apiReservation
+    ? clientReservationFromApi(apiReservation)
+    : null;
+  const demoRental = workspacePreview
+    ? snapshot.rentals.find(
+        (item) => String(item.id) === String(reservationId),
+      )
+      ?? snapshot.rentals.find((item) => item.status === "Confirmée")
+      ?? snapshot.rentals[0]
+    : null;
+  const rental = apiRental ?? demoRental;
+  const apiActiveRental = apiReservation
+    ? dashboardActiveRentals.find(
+        (item) => String(item.id) === String(apiReservation.id),
+      )
+    : null;
+  const equipment = apiReservation
+    ? {
+        name: apiReservation.objet_nom,
+        imageUrl: apiActiveRental?.imageUrl,
+        image: apiActiveRental?.image,
+      }
+    : snapshot.listings.find((listing) => listing.id === rental?.listing);
+  const equipmentImageUrl = equipment?.imageUrl
+    ? resolveStorageImageUrl(equipment.imageUrl)
+    : equipment?.image
+      ? pictures[equipment.image] ?? asset(equipment.image)
+      : "";
   const [paid, setPaid] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("visa");
   const [cardNumber, setCardNumber] = useState("");
@@ -1680,14 +1796,57 @@ export function PaymentPage() {
   const [cardName, setCardName] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const amount = rental?.total ?? equipment?.price ?? 0;
+  const locationAmount =
+    rental?.locationAmount ?? equipment?.price ?? amount;
+  const deliveryAmount = rental?.deliveryAmount ?? 0;
+  const cautionAmount = rental?.caution ?? equipment?.caution ?? 0;
+  const quantity = rental?.quantity ?? 1;
+  const rentalDays = rental?.days ?? 1;
 
   function submit(event) {
     event.preventDefault();
     setPaid(true);
   }
 
+  if (!workspacePreview && !reservationId) {
+    return (
+      <Page
+        title="Paiement"
+        description="Aucune réservation sélectionnée."
+      >
+        <Empty>
+          Ouvrez le lien de paiement reçu par e-mail pour payer une réservation
+          confirmée.
+        </Empty>
+      </Page>
+    );
+  }
+
+  if (!workspacePreview && workspace.dashboard?.loading) {
+    return (
+      <Page title="Paiement" description="Chargement de la réservation…">
+        <Empty>Chargement des informations de paiement…</Empty>
+      </Page>
+    );
+  }
+
+  if (!workspacePreview && workspace.dashboard?.error) {
+    return (
+      <Page title="Paiement" description="Impossible de charger la réservation.">
+        <Empty>{workspace.dashboard.error.message}</Empty>
+      </Page>
+    );
+  }
+
   if (!rental) {
-    return <Page title="Paiement" description="Aucune réservation à payer pour le moment."><Empty>Aucune réservation confirmée n’est disponible.</Empty></Page>;
+    const message = requestedReservation
+      ? paymentAccessMessage(requestedReservation.statut)
+      : "Cette réservation est introuvable. Vérifiez le lien reçu par e-mail.";
+    return (
+      <Page title="Paiement" description="Accès au paiement indisponible.">
+        <Empty>{message}</Empty>
+      </Page>
+    );
   }
 
   return (
@@ -1737,9 +1896,12 @@ export function PaymentPage() {
         </form>
 
         <aside className="ws-checkout__summary">
-          <div className="ws-checkout__product"><div className="ws-checkout__product-image">{equipment?.imageUrl || pictures[equipment?.image] ? <img src={equipment.imageUrl ?? pictures[equipment.image]} alt="" /> : <Package size={30} />}</div><div><strong>{equipment?.name ?? "Équipement réservé"}</strong><small>Réservation #{rental.id} · {rental.owner}</small></div></div>
-          <div className="ws-checkout__line"><span>Location</span><strong>{money.format(amount)}</strong></div>
-          <div className="ws-checkout__line"><span>Livraison</span><strong>Inclus</strong></div>
+          <div className="ws-checkout__product"><div className="ws-checkout__product-image">{equipmentImageUrl ? <img src={equipmentImageUrl} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <Package size={30} />}</div><div><strong>{equipment?.name ?? "Équipement réservé"}</strong><small>Réservation #{rental.id} · {rental.owner}</small></div></div>
+          <div className="ws-checkout__line"><span>Quantité</span><strong>{quantity}</strong></div>
+          <div className="ws-checkout__line"><span>Durée</span><strong>{rentalDays} jour{rentalDays > 1 ? "s" : ""}</strong></div>
+          <div className="ws-checkout__line"><span>Location</span><strong>{money.format(locationAmount)}</strong></div>
+          <div className="ws-checkout__line"><span>Frais de livraison</span><strong>{deliveryAmount > 0 ? money.format(deliveryAmount) : "Inclus"}</strong></div>
+          <div className="ws-checkout__line"><span>Caution</span><strong>{cautionAmount > 0 ? money.format(cautionAmount) : "Aucune"}</strong></div>
           <div className="ws-checkout__total"><span>Total</span><strong>{money.format(amount)}</strong></div>
           <p className="ws-checkout__secure"><ShieldCheck size={16} /> Paiement sécurisé</p>
         </aside>
@@ -1751,7 +1913,111 @@ export function PremiumPage() {
   return <FormPage kind="premium" />;
 }
 export function SettingsPage() {
-  return <FormPage kind="settings" />;
+  const { role } = useWorkspace();
+  return roleIsPartner(role) ? (
+    <FormPage kind="settings" />
+  ) : (
+    <ClientAccountProfilePage />
+  );
+}
+
+function ClientAccountProfilePage() {
+  const noteEtoiles = Math.max(
+    0,
+    Math.min(5, Math.floor(clientProfileMock.note)),
+  );
+
+  return (
+    <Page
+      title="Profil client"
+      description="Informations personnelles, note globale et avis publiés."
+    >
+      <div className="ws-client-profile-layout">
+        <section className="ws-client-profile">
+          <div className="ws-client-profile__identity">
+            <div className="ws-client-profile__avatar">
+              {clientProfileMock.initials}
+            </div>
+            <div>
+              <h2>{clientProfileMock.name}</h2>
+              <p>
+                <ShieldCheck size={16} aria-hidden="true" /> Compte vérifié
+              </p>
+            </div>
+            <div
+              className="ws-client-profile__rating"
+              aria-label={`Note ${clientProfileMock.note.toFixed(1)} sur 5`}
+            >
+              <div>
+                {Array.from({ length: 5 }, (_, index) => (
+                  <Star
+                    key={index}
+                    size={18}
+                    fill={index < noteEtoiles ? "currentColor" : "none"}
+                  />
+                ))}
+              </div>
+              <strong>{clientProfileMock.note.toFixed(1)} / 5</strong>
+            </div>
+          </div>
+
+          <dl className="ws-client-profile__facts">
+            <div>
+              <dt>Ville</dt>
+              <dd>{clientProfileMock.city}</dd>
+            </div>
+            <div>
+              <dt>Catégorie préférée</dt>
+              <dd>{clientProfileMock.category}</dd>
+            </div>
+            <div>
+              <dt>E-mail</dt>
+              <dd>{clientProfileMock.email}</dd>
+            </div>
+            <div>
+              <dt>Téléphone</dt>
+              <dd>{clientProfileMock.phone}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <Panel title="Mes avis">
+          <div className="ws-client-reviews">
+            {clientProfileMock.reviews.map((review) => {
+              const reviewStars = Math.max(
+                0,
+                Math.min(5, Math.floor(review.note)),
+              );
+              return (
+                <article
+                  key={review.id}
+                  className="ws-client-review"
+                >
+                  <div>
+                    <strong>{review.partner}</strong>
+                    <span>{review.equipment}</span>
+                    <p>{review.comment}</p>
+                  </div>
+                  <div
+                    className="ws-client-review__rating"
+                    aria-label={`Note ${review.note} sur 5`}
+                  >
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <Star
+                        key={index}
+                        size={16}
+                        fill={index < reviewStars ? "currentColor" : "none"}
+                      />
+                    ))}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </Panel>
+      </div>
+    </Page>
+  );
 }
 export function WorkspaceNotFound() {
   const { base } = useWorkspace();

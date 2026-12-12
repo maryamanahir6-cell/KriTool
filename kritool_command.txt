@@ -30,3 +30,8 @@ npm run dev
 ###  Apres la creation du base de donne
 #execute les migrations
 php artisan migrate
+
+
+## lier le dossier back/public/storage a back/storage/app/public afin de resoudre le probleme des images 
+cd back
+php artisan storage:link
