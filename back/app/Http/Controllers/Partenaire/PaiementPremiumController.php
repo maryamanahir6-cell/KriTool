@@ -152,10 +152,14 @@ class PaiementPremiumController extends Controller
                 ]);
             }
 
+            Log::error('ChariPay : création de session refusée', [
+                'demande_id' => $id,
+                'http_status' => $resultat->status(),
+            ]);
+
             abort(
                 502,
-                'ChariPay a refusé la création de session (HTTP '
-                    . $resultat->status() . ').'
+                'Le service de paiement est temporairement indisponible.'
             );
         }
 
