@@ -302,27 +302,35 @@ public function afficherId(Request $request, int $id)
         $champsAnnonce = ['prix_par_jour', 'ville', 'latitude', 'longitude',
                           'date_dispo_debut', 'date_dispo_fin', 'frais_livraison'];
 
+        $libellesChamps = [
+            'prix_par_jour' => 'prix journalier',
+            'caution' => 'caution',
+            'frais_livraison' => 'frais de livraison',
+        ];
         $changementsNotifies = [];
-        $ancienPrix = number_format((float) $annonce->prix_par_jour, 2, '.', '');
-        $nouveauPrix = number_format(
-            (float) ($d['prix_par_jour'] ?? $annonce->prix_par_jour),
-            2,
-            '.',
-            ''
-        );
-        if ($ancienPrix !== $nouveauPrix) {
-            $changementsNotifies[] = 'prix journalier';
+
+        foreach ($libellesChamps as $champ => $libelle) {
+            if (!array_key_exists($champ, $d)) {
+                continue;
+            }
+
+            $ancienneValeur = $annonce->{$champ};
+            $nouvelleValeur = $d[$champ];
+
+            if ($ancienneValeur === null || $nouvelleValeur === null) {
+                $identiques = $ancienneValeur === $nouvelleValeur;
+            } elseif (is_numeric($ancienneValeur) && is_numeric($nouvelleValeur)) {
+                $identiques = (float) $ancienneValeur === (float) $nouvelleValeur;
+            } else {
+                $identiques = (string) $ancienneValeur === (string) $nouvelleValeur;
+            }
+
+            if (!$identiques) {
+                $changementsNotifies[] = $libelle;
+            }
         }
 
-        $anciennesDates = substr((string) $annonce->date_dispo_debut, 0, 10)
-            . ' au '
-            . substr((string) $annonce->date_dispo_fin, 0, 10);
-        $nouvellesDates = substr((string) ($d['date_dispo_debut'] ?? $annonce->date_dispo_debut), 0, 10)
-            . ' au '
-            . substr((string) ($d['date_dispo_fin'] ?? $annonce->date_dispo_fin), 0, 10);
-        if ($anciennesDates !== $nouvellesDates) {
-            $changementsNotifies[] = 'dates de disponibilité';
-        }
+        $changementsNotifies = array_values(array_unique($changementsNotifies));
 
         $messageModification = $changementsNotifies
             ? 'L’annonce "' . $annonce->nom . '" a été mise à jour : '
@@ -396,7 +404,7 @@ public function afficherId(Request $request, int $id)
     public function changerStatut(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
-        $this->annonceDuPartenaire($id, $user->id);
+        $annonce = $this->annonceDuPartenaire($id, $user->id);
 
         $d = $request->validate([
             'statut' => 'required|in:active,archivee',
