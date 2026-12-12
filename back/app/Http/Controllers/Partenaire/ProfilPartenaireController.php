@@ -72,7 +72,7 @@ class ProfilPartenaireController extends Controller
                 ->update(['utilise' => 1]);
 
             return response()->json([
-                'message' => "Impossible d'envoyer le code par e-mail."
+                'code' => 'SERVICE_INDISPONIBLE',
             ], 500);
         }
 
@@ -153,16 +153,16 @@ class ProfilPartenaireController extends Controller
         });
 
         if ($resultat !== 'valide') {
-            $messages = [
-                'introuvable' => 'Aucun code valide trouvé. Demandez un nouveau code.',
-                'expire' => 'Le code a expiré. Demandez un nouveau code.',
-                'limite' => 'Le nombre maximal de tentatives est atteint.',
-                'incorrect' => 'Le code saisi est incorrect.'
+            $codes = [
+                'introuvable' => 'CODE_EXPIRE',
+                'expire' => 'CODE_EXPIRE',
+                'limite' => 'CODE_TENTATIVES_MAX',
+                'incorrect' => 'CODE_INCORRECT',
             ];
 
             return response()->json([
-                'message' => $messages[$resultat]
-            ], 422);
+                'code' => $codes[$resultat] ?? 'CODE_INCORRECT',
+            ], $resultat === 'limite' ? 429 : 422);
         }
         // Autorisation temporaire pendant 2 minutes
         Cache::store('file')->put(
@@ -195,7 +195,7 @@ class ProfilPartenaireController extends Controller
             !hash_equals($tokenEnregistre, $token)
         ) {
             return response()->json([
-                'message' => 'Accès refusé. Veuillez vérifier votre identité.'
+                'code' => 'PROFIL_ACCES_EXPIRE',
             ], 403);
         }
 
