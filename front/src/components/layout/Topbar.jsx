@@ -8,6 +8,7 @@ export default function Topbar({
   onOpenMobileMenu,
   mobileMenuOpen = false,
   notifications = [],
+  notificationMode = "popover",
   unreadCount = 0,
   onMarkAllNotificationsRead,
   onNotificationSelect,
@@ -67,7 +68,8 @@ export default function Topbar({
           Retour au site <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
 
-        <div
+        {notificationMode === "link" && <Link className="topbar__icon-btn" to="/partner/notifications" aria-label="Notifications"><Bell size={17} /></Link>}
+        {notificationMode === "popover" && <div
           className="topbar__notification-menu"
           ref={notificationMenuRef}
         >
@@ -97,9 +99,9 @@ export default function Topbar({
               }}
             />
           )}
-        </div>
+        </div>}
 
-        <Link
+        {notificationMode === "hidden" ? <span className="topbar__user"><span className="topbar__avatar">{userInitials}</span><span>{userName}</span></span> : <Link
           to={profileTo}
           className="topbar__user"
           aria-label={`Profil de ${userName}`}
@@ -113,7 +115,7 @@ export default function Topbar({
             </span>
             <span className="topbar__user-role">{userRole}</span>
           </span>
-        </Link>
+        </Link>}
       </div>
     </header>
   );

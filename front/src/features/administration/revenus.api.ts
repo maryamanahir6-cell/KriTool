@@ -45,7 +45,7 @@ function objet(value: unknown): Objet {
 }
 
 function nombre(value: unknown, nom: string): number {
-  const parsed = Number(value);
+  const parsed = typeof value === "number" || (typeof value === "string" && value.trim() !== "") ? Number(value) : NaN;
   if (!Number.isFinite(parsed)) throw new Error(`La réponse du serveur contient une valeur invalide pour « ${nom} ».`);
   return parsed;
 }
@@ -55,11 +55,12 @@ function texte(value: unknown, nom: string): string {
   return value;
 }
 
-async function requete(path: string, filtres: FiltresRevenus, signal: AbortSignal) {
+async function requete(path: string, filtres: FiltresRevenus, signal: AbortSignal, page?: number) {
   const token = localStorage.getItem('token');
   if (!token) throw new Error('Connectez-vous avec un compte administrateur pour consulter les revenus.');
 
   const params = new URLSearchParams({ filtre: filtres.filtre });
+  if (page !== undefined) params.set('page', String(page));
   if (filtres.filtre === 'personnalise') {
     params.set('date_debut', filtres.date_debut);
     params.set('date_fin', filtres.date_fin);
@@ -111,7 +112,7 @@ export async function chargerEvolutionRevenus(filtres: FiltresRevenus, signal: A
 export async function chargerTransactionsRevenus(
   filtres: FiltresRevenus, page: number, signal: AbortSignal,
 ) {
-  const reponse = await requete(`/transactions?page=${page}`, filtres, signal);
+  const reponse = await requete('/transactions', filtres, signal, page);
   const pageData = objet(reponse.transactions);
   if (!Array.isArray(pageData.data)) throw new Error('Le serveur doit renvoyer une page de transactions.');
   const data = pageData.data.map((value): TransactionRevenu => {

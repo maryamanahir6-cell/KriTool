@@ -25,7 +25,7 @@ export default function RequireRole({ role, children, render }: Props) {
   const token = localStorage.getItem('token');
   const location = useLocation();
   const [status, setStatus] = useState<Status>('loading');
-  const [authorized, setAuthorized] = useState<{ token: string; profile: WorkspaceProfile } | null>(null);
+  const [authorized, setAuthorized] = useState<{ token: string; authorizedRole: Props['role']; profile: WorkspaceProfile } | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -69,7 +69,7 @@ export default function RequireRole({ role, children, render }: Props) {
           const normalizedRole = profile?.role === 'administrateur' ? 'admin' : profile?.role;
           const roles = Array.isArray(profile?.roles) ? profile.roles : [];
           if (normalizedRole === role || roles.includes(role)) {
-            setAuthorized({ token, profile: { ...profile, role: normalizedRole } });
+            setAuthorized({ token, authorizedRole: role, profile: { ...profile, role: normalizedRole } });
             setStatus('allowed');
           } else {
             setAuthorized(null);
@@ -93,7 +93,7 @@ export default function RequireRole({ role, children, render }: Props) {
   if (status === 'forbidden') return <p role="alert">Accès refusé à cet espace.</p>;
   if (status === 'error') return <p role="alert">Profil indisponible. Recharge la page pour réessayer.</p>;
 
-  if (authorized?.token !== token || authorized?.profile.role !== role) {
+  if (authorized?.token !== token || authorized?.authorizedRole !== role) {
     return <p role="status">Vérification du compte…</p>;
   }
   if (render) return <>{render(authorized.profile)}</>;
