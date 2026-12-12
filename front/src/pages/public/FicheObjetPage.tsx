@@ -31,37 +31,17 @@ import {
   desactiverAbonnementObjet,
   verifierAbonnementObjet,
 } from "../../features/notifications/abonnements.api";
+import {
+  chargerProfilPublicPartenaire,
+  modifierAbonnementPartenaire,
+  type ProfilPublicPartenaire,
+} from "../../features/partenaires/profilPublicPartenaire.api";
 import "./FicheObjetPage.css";
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
   /\/+$/,
   "",
 );
-
-const PROFIL_PARTENAIRE_MOCK = {
-  nom: "Youssef El Amrani",
-  ville: "Tanger",
-  note: 4.6,
-  commentaires: [
-    {
-      auteur: "Sara B.",
-      texte:
-        "Partenaire très professionnel, équipement en parfait état et remise très ponctuelle.",
-      note: 5,
-    },
-    {
-      auteur: "Amine K.",
-      texte:
-        "Bon accueil et matériel conforme à la description. Je recommande.",
-      note: 4,
-    },
-    {
-      auteur: "Nadia M.",
-      texte: "Très bonne expérience, échange simple et rapide.",
-      note: 5,
-    },
-  ],
-};
 
 type ReservationConfirmee = {
   date_debut: string;
@@ -231,24 +211,80 @@ function CalendrierLectureSeule({
 }
 
 function FenetreProfilPartenaire({
-  abonnementActif,
-  enCoursAbonnement,
-  onAbonner,
+  partenaireId,
+  onRequireLogin,
   onClose,
 }: {
-  abonnementActif: boolean;
-  enCoursAbonnement: boolean;
-  onAbonner: () => void;
+  partenaireId: number;
+  onRequireLogin: () => void;
   onClose: () => void;
 }) {
   const fenetre = useRef<HTMLDialogElement>(null);
-  const notePartenaire = PROFIL_PARTENAIRE_MOCK.note;
-  const noteEtoiles = Math.max(0, Math.min(5, Math.floor(notePartenaire)));
+  const [profil, setProfil] = useState<ProfilPublicPartenaire | null>(null);
+  const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState("");
+  const [erreurAbonnement, setErreurAbonnement] = useState("");
+  const [abonnementActif, setAbonnementActif] = useState(false);
+  const [enCoursAbonnement, setEnCoursAbonnement] = useState(false);
+
+  const notePartenaire = profil?.note_moyenne ?? null;
+  const noteEtoiles =
+    notePartenaire === null
+      ? 0
+      : Math.max(0, Math.min(5, Math.floor(notePartenaire)));
 
   useEffect(() => {
     const element = fenetre.current;
     if (element && !element.open) element.showModal();
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setChargement(true);
+    setErreur("");
+
+    chargerProfilPublicPartenaire(partenaireId, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setProfil(result);
+        setAbonnementActif(result.abonne);
+      })
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        setErreur(
+          cause instanceof Error
+            ? cause.message
+            : "Impossible de charger le profil partenaire.",
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setChargement(false);
+      });
+
+    return () => controller.abort();
+  }, [partenaireId]);
+
+  const basculerAbonnement = async () => {
+    if (!localStorage.getItem("token")) {
+      onRequireLogin();
+      return;
+    }
+
+    setEnCoursAbonnement(true);
+    setErreurAbonnement("");
+    try {
+      await modifierAbonnementPartenaire(partenaireId, abonnementActif);
+      setAbonnementActif(!abonnementActif);
+    } catch (cause) {
+      setErreurAbonnement(
+        cause instanceof Error
+          ? cause.message
+          : "Impossible de modifier l’abonnement.",
+      );
+    } finally {
+      setEnCoursAbonnement(false);
+    }
+  };
 
   return (
     <dialog
@@ -280,11 +316,17 @@ function FenetreProfilPartenaire({
           <div className="kt-partner-dialog__details">
             <span className="kt-eyebrow">Profil partenaire</span>
             <div className="kt-partner-dialog__name-row">
-              <h2 id="partner-dialog-title">{PROFIL_PARTENAIRE_MOCK.nom}</h2>
+              <h2 id="partner-dialog-title">
+                {profil?.nom_affiche ?? "Profil partenaire"}
+              </h2>
               <div className="kt-partner-dialog__summary">
                 <div
                   className="kt-partner-dialog__stars"
-                  aria-label={`Note ${notePartenaire.toFixed(1)} sur 5`}
+                  aria-label={
+                    notePartenaire !== null
+                      ? `Note ${notePartenaire.toFixed(1)} sur 5`
+                      : "Aucune note"
+                  }
                 >
                   {Array.from({ length: 5 }, (_, index) => (
                     <Star
@@ -294,17 +336,21 @@ function FenetreProfilPartenaire({
                     />
                   ))}
                 </div>
-                <strong>{notePartenaire.toFixed(1)} / 5</strong>
+                <strong>
+                  {notePartenaire !== null
+                    ? `${notePartenaire.toFixed(1)} / 5`
+                    : "Aucune note"}
+                </strong>
               </div>
             </div>
-            <p>{PROFIL_PARTENAIRE_MOCK.ville}</p>
+            <p>{profil?.ville ?? ""}</p>
           </div>
         </div>
         <button
           type="button"
           className={`kt-partner-dialog__subscribe${abonnementActif ? " is-active" : ""}`}
-          onClick={onAbonner}
-          disabled={enCoursAbonnement}
+          onClick={basculerAbonnement}
+          disabled={enCoursAbonnement || chargement || Boolean(erreur)}
         >
           {abonnementActif ? (
             <BellRing size={17} aria-hidden="true" />
@@ -317,25 +363,28 @@ function FenetreProfilPartenaire({
               ? "Abonné"
               : "S’abonner"}
         </button>
+        {chargement && <p role="status">Chargement du profil…</p>}
+        {erreur && <p role="alert">{erreur}</p>}
+        {erreurAbonnement && <p role="alert">{erreurAbonnement}</p>}
         <section
           className="kt-partner-dialog__reviews"
           aria-labelledby="partner-reviews-title"
         >
           <h3 id="partner-reviews-title">Avis des clients</h3>
-          {PROFIL_PARTENAIRE_MOCK.commentaires.length > 0 ? (
-            PROFIL_PARTENAIRE_MOCK.commentaires.map((commentaire, index) => {
+          {profil?.avis.length ? (
+            profil.avis.map((commentaire, index) => {
               const noteEtoiles = Math.max(
                 0,
                 Math.min(5, Math.floor(commentaire.note)),
               );
               return (
                 <article
-                  key={`${commentaire.auteur}-${index}`}
+                  key={`${commentaire.auteur}-${commentaire.date_publication}-${index}`}
                   className="kt-partner-dialog__review"
                 >
                   <div>
                     <strong>{commentaire.auteur}</strong>
-                    <p>{commentaire.texte}</p>
+                    <p>{commentaire.commentaire}</p>
                   </div>
                   <div
                     className="kt-partner-dialog__review-stars"
@@ -688,6 +737,11 @@ export default function FicheObjetPage() {
   };
 
   const basculerAlerte = async () => {
+    if (!localStorage.getItem("token")) {
+      ouvrirConnexion();
+      return;
+    }
+
     setEnCoursAlerte(true);
     setRetour("");
     try {
@@ -771,13 +825,13 @@ export default function FicheObjetPage() {
               disabled={enCoursAlerte}
               aria-label={
                 alerteActivee
-                  ? "Désactiver les notifications de cet objet"
-                  : "Recevoir les notifications de cet objet"
+                  ? "Désactiver les notifications de modifications de cet objet"
+                  : "Être averti si le partenaire modifie cet objet"
               }
               title={
                 alerteActivee
-                  ? "Notifications activées"
-                  : "Recevoir les notifications"
+                  ? "Notifications de modifications activées"
+                  : "Être averti si le partenaire modifie cet objet"
               }
             >
               {alerteActivee ? (
@@ -1128,9 +1182,8 @@ onClick={(event) => {
       </section>
       {profilOuvert && (
         <FenetreProfilPartenaire
-          abonnementActif={alerteActivee}
-          enCoursAbonnement={enCoursAlerte}
-          onAbonner={basculerAlerte}
+          partenaireId={annonce.partenaire_id}
+          onRequireLogin={ouvrirConnexion}
           onClose={() => setProfilOuvert(false)}
         />
       )}
