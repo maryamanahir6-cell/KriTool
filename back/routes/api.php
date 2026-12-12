@@ -11,6 +11,7 @@ use App\Http\Controllers\Partenaire\ProfilPartenaireController;
 use App\Http\Controllers\ReclamationController;
 use App\Http\Controllers\Client\ReservationController;
 use App\Http\Controllers\Admin\PremiumAdminController;
+use App\Http\Controllers\Partenaire\PaiementPremiumController;
 use App\Http\Controllers\Admin\RevenusAdminController;
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion',[AuthController::class,'connexion'])->middleware('throttle:10,1');
@@ -38,6 +39,12 @@ Route::middleware('auth:sanctum')
         );
 Route::post('/annonces/{id}/premium',[PremiumController::class, 'creerDemandePremium']
         );
+    });
+Route::middleware('auth:sanctum')
+    ->prefix('partenaire/demandes-premium')
+    ->group(function () {
+        Route::post('/{id}/paiement', [PaiementPremiumController::class, 'creerSession'])
+            ->whereNumber('id');
     });
 //pour les demandes premium cote admin 
 
@@ -125,7 +132,5 @@ Route::middleware('auth:sanctum')->group(function () {
     });
     Route::get('/admin/reclamations/comptes', [ReclamationController::class, 'compteurs']);
 });
-?>
-
 
 

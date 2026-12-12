@@ -31,6 +31,7 @@ export default function RequireRole({ role, children, render }: Props) {
   const [status, setStatus] = useState<Status>("loading");
   const [authorized, setAuthorized] = useState<{
     token: string;
+    authorizedRole: Props["role"];
     profile: WorkspaceProfile;
   } | null>(null);
 
@@ -79,6 +80,7 @@ export default function RequireRole({ role, children, render }: Props) {
           if (normalizedRole === role || roles.includes(role)) {
             setAuthorized({
               token,
+              authorizedRole: role,
               profile: { ...profile, role: normalizedRole },
             });
             setStatus("allowed");
@@ -147,7 +149,7 @@ export default function RequireRole({ role, children, render }: Props) {
       <p role="alert">Profil indisponible. Recharge la page pour réessayer.</p>
     );
 
-  if (authorized?.token !== token || authorized?.profile.role !== role) {
+  if (authorized?.token !== token || authorized?.authorizedRole !== role) {
     return <p role="status">Vérification du compte…</p>;
   }
   if (render) return <>{render(authorized.profile)}</>;

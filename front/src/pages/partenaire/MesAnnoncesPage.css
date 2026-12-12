@@ -1,32 +1,13 @@
 .annonce-archive-dialog {
-  width: min(calc(100% - 28px), 430px);
-  max-height: calc(100dvh - 36px);
+  width: min(28rem, calc(100% - 2rem));
   margin: auto;
-  padding: clamp(17px, 4vw, 25px);
-  border: 1px solid var(--dashboard-line, #dbe3ef);
-  border-radius: 20px;
-  background: var(--ws-surface, #fff);
-  color: var(--dashboard-ink, #20375e);
-  box-shadow: 0 24px 65px rgb(24 43 74 / 23%);
+  padding: 1.5rem;
+  color: var(--dashboard-ink);
+  border: 1px solid var(--dashboard-line);
+  border-radius: 1rem;
+  background: white;
 }
-.annonce-archive-dialog::backdrop { background: rgb(19 34 61 / 44%); }
-.annonce-archive-icon {
-  display: grid;
-  place-items: center;
-  width: 43px;
-  height: 43px;
-  margin-block-end: 12px;
-  border-radius: 12px;
-  background: #fff0e5;
-  color: #994017;
-}
-.annonce-archive-dialog h2 { margin: 0 0 8px; font-size: 1.2rem; }
-.annonce-archive-dialog p { margin: 0; overflow-wrap: anywhere; }
-.annonce-archive-dialog .ws-error { margin-block-start: 10px; }
-.annonce-archive-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-block-start: 19px;
-}
+.annonce-archive-dialog::backdrop { background: rgb(16 21 34 / 55%); }
+.annonce-archive-icon { color: #ac4511; }
+.annonce-archive-dialog h2 { margin: .6rem 0; }
+.annonce-archive-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
