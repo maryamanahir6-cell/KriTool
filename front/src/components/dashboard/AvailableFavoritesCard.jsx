@@ -1,6 +1,6 @@
 import { ArrowUpRight, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
-import { asset, cities, tools } from "../../catalogue";
+import { cities, favoriteAsset, tools } from "../../catalogue";
 import "./AvailableFavoritesCard.css";
 import "./Card.css";
 
@@ -44,7 +44,13 @@ export default function AvailableFavoritesCard({ favoriteIds = [] }) {
                 aria-label={`Voir ${tool.name[0]}, ${tool.price} MAD par jour, disponible à ${cities[tool.city][0]}`}
               >
                 <span className="available-favorite__image">
-                  <img src={asset(tool.image)} alt="" loading="lazy" />
+                  <img
+                    src={favoriteAsset(tool.image)}
+                    alt=""
+                    width={120}
+                    height={120}
+                    loading="lazy"
+                  />
                 </span>
                 <span className="available-favorite__details">
                   <span className="available-favorite__name">

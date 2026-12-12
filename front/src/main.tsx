@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import '@fontsource-variable/plus-jakarta-sans';
 import App from './App.jsx';
 import { fetchDashboardData } from './api/clientApi.js';
 import { fetchProfile } from './api/profileApi.js';

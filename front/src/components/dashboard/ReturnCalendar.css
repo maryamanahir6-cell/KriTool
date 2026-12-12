@@ -55,6 +55,9 @@
   gap: 1px;
   overflow: visible;
 }
+.return-calendar__row {
+  display: contents;
+}
 .return-calendar__weekday {
   padding: 1px 0 3px;
   color: var(--overview-muted);

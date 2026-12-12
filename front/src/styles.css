@@ -1,5 +1,6 @@
 :root {
-  font-family: "Segoe UI", system-ui, sans-serif;
+  --sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  font-family: var(--sans);
   color: #142836;
   background: #fdfcf9;
   font-synthesis: none;
