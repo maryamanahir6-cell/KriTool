@@ -27,6 +27,7 @@ export type AnnonceRecherche = {
   partenaire: string | null;
   premium: boolean | number | string;
   note_moyenne: number | string | null;
+  note_partenaire_moyenne?: number | string | null;
 };
 
 export interface RechercheFiltres {
