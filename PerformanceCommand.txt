@@ -1,0 +1,26 @@
+COMMANDES 
+
+. LARAVEL - PARAMETRES LOCAUX A VERIFIER
+-----------------------------------------
+Dans back/.env :
+
+DB_HOST=127.0.0.1
+APP_DEBUG=false
+LOG_LEVEL=error
+
+Ces lignes sont necessaires seulement si la machine utilise les valeurs de ce
+fichier pour ce projet. Ne pas modifier les autres secrets locaux.
+
+Apres toute modification de .env :
+
+php artisan config:clear
+php artisan config:cache
+
+
+4. CACHES LARAVEL - FACULTATIFS POUR LA PERFORMANCE
+--------------------------------------------------
+Dans le dossier back :
+
+php artisan route:cache
+php artisan event:cache
+composer dump-autoload -o

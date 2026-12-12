@@ -148,6 +148,7 @@ class PartenaireAnnonceTest extends TestCase
             ->where('objet_id', $objetId)
             ->value('chemin');
 
+        $response->assertJsonPath('annonce.photos.0', '/storage/' . $chemin);
         Storage::disk('public')->assertExists($chemin);
     }
 

@@ -104,12 +104,26 @@ class PartenaireAnnonceGestionTest extends TestCase
     {
         $partenaire = $this->creerUtilisateur();
         $annonceId = $this->creerAnnonce($partenaire);
+        $objetId = DB::table('annonces')
+            ->where('id', $annonceId)
+            ->value('objet_id');
+        DB::table('objets')->where('id', $objetId)->update([
+            'photo' => 'objets/10/photo.jpg',
+        ]);
+        DB::table('photos_objets')->insert([
+            'objet_id' => $objetId,
+            'chemin' => 'objets/10/photo.jpg',
+            'ordre' => 0,
+            'created_at' => now(),
+        ]);
 
         Sanctum::actingAs($partenaire);
 
         $this->getJson('/api/partenaire/annonces/' . $annonceId)
             ->assertOk()
             ->assertJsonPath('data.annonce_id', $annonceId)
+            ->assertJsonPath('data.photo_url', '/storage/objets/10/photo.jpg')
+            ->assertJsonPath('data.photos.0', '/storage/objets/10/photo.jpg')
             ->assertJsonStructure([
                 'data' => ['nom', 'photos']
             ]);

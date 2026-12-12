@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 
 class DashboardController extends Controller
 {
@@ -98,7 +97,7 @@ class DashboardController extends Controller
                 if ($photo !== '' && preg_match('/^https?:\/\//i', $photo)) {
                     $imageUrl = $photo;
                 } elseif ($photo !== '' && str_contains($photo, '/')) {
-                    $imageUrl = Storage::disk('public')->url($photo);
+                    $imageUrl = '/storage/' . ltrim($photo, '/');
                 } elseif ($photo !== '') {
                     $slug = strtolower(pathinfo($photo, PATHINFO_FILENAME));
                     $image = [

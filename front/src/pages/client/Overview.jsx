@@ -30,25 +30,69 @@ export default function Overview() {
   const searchQuery = outletContext.searchQuery ?? "";
   const setSearchQuery = outletContext.setSearchQuery;
   const normalizedQuery = searchQuery.trim().toLowerCase();
+  const userName =
+    outletContext.userName === "Client" ? "" : outletContext.userName || "";
 
-  const rawRentals =
-    Array.isArray(data?.activeRentals)
-      ? data.activeRentals
-      : EMPTY_LIST;
+  const rawRentals = Array.isArray(data?.activeRentals)
+    ? data.activeRentals
+    : EMPTY_LIST;
 
   const filteredRentals = useMemo(() => {
     if (!normalizedQuery) return rawRentals;
     return rawRentals.filter((rental) =>
       `${rental.toolName ?? ""} ${rental.ownerName ?? ""} ${rental.returnLabel ?? ""} ${rental.returnDate ?? ""}`
-        .toLowerCase().includes(normalizedQuery),
+        .toLowerCase()
+        .includes(normalizedQuery),
     );
   }, [rawRentals, normalizedQuery]);
 
   if (loading)
     return (
-      <p role="status" className="overview-state">
-        Chargement de votre espace...
-      </p>
+      <div className="overview-page atelier-overview" aria-busy="true">
+        <WelcomeBanner
+          userName={userName}
+          onNewReservation={() => navigate("/explorer")}
+        />
+
+        <div className="overview-layout">
+          <div className="overview-main">
+            <div className="overview-top-grid">
+              <section
+                className="overview-panel overview-skeleton-panel"
+                aria-label="Chargement de l’aperçu du compte"
+              >
+                <div className="overview-panel__header">
+                  <span className="overview-skeleton-line overview-skeleton-line--title" />
+                  <span className="overview-skeleton-line overview-skeleton-line--link" />
+                </div>
+                <div className="stats-grid">
+                  {[0, 1, 2, 3].map((index) => (
+                    <div className="overview-skeleton-card" key={index} />
+                  ))}
+                </div>
+              </section>
+
+              <section
+                className="overview-panel overview-skeleton-calendar"
+                aria-label="Chargement du calendrier"
+              >
+                <span className="overview-skeleton-line overview-skeleton-line--title" />
+                <div className="overview-skeleton-calendar-grid">
+                  {[0, 1, 2, 3, 4, 5, 6].map((index) => (
+                    <span className="overview-skeleton-day" key={index} />
+                  ))}
+                </div>
+              </section>
+            </div>
+
+            <div className="overview-skeleton-animation" />
+          </div>
+
+          <aside className="overview-side" aria-label="Chargement des favoris">
+            <div className="overview-skeleton-card overview-skeleton-side" />
+          </aside>
+        </div>
+      </div>
     );
   if (error)
     return (
@@ -80,14 +124,13 @@ export default function Overview() {
           subtitle: "Locations finalisées",
         },
       ];
-  const { userName } = outletContext;
 
   return (
     <div className="overview-page atelier-overview">
-          <WelcomeBanner
-            userName={userName}
-            onNewReservation={() => navigate("/explorer")}
-          />
+      <WelcomeBanner
+        userName={userName}
+        onNewReservation={() => navigate("/explorer")}
+      />
       {normalizedQuery && (
         <div className="overview-filter" role="status">
           <span>
@@ -146,7 +189,6 @@ export default function Overview() {
           />
         </aside>
       </div>
-
     </div>
   );
 }

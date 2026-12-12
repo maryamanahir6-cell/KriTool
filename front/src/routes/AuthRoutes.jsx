@@ -9,31 +9,25 @@ import Connexion from "../components/auth/Connexion";
 import Inscription from "../components/auth/Inscription";
 import MotDePasseOublie from "../components/auth/MotDePasseOublie";
 import VerificationEmail from "../components/auth/VerificationEmail";
+import { cacheProfile, fetchProfile } from "../api/profileApi";
+import { clearOnce } from "../api/once";
 
 export default function AuthRoutes({ location, background, onClose }) {
   const navigate = useNavigate();
   const email = location.state?.email;
 
   async function handleLoginVerified(token) {
-    const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api")
-      .replace(/\/+$/, "");
-
-    const response = await fetch(`${apiBase}/profile`, {
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
+    let profile;
+    try {
+      profile = await fetchProfile(token);
+    } catch {
       throw new Error("Profil indisponible. Recommence la connexion.");
     }
 
-    const body = await response.json();
-    const profile = body.user ?? body.utilisateur ?? body.data ?? body;
-
     if (profile.role === "admin" || profile.role === "administrateur") {
+      clearOnce();
       localStorage.setItem("token", token);
+      cacheProfile(token, profile);
       navigate("/admin/overview", { replace: true });
       return;
     }
@@ -42,7 +36,9 @@ export default function AuthRoutes({ location, background, onClose }) {
       throw new Error("Aucun espace configuré pour le rôle de ce compte.");
     }
 
+    clearOnce();
     localStorage.setItem("token", token);
+    cacheProfile(token, profile);
     const returnPath = typeof background === "string" ? background : background?.pathname;
     const publicPages = ["/", "/explorer", "/categories", "/commentcamarche", "/devenirpartenaire"];
     navigate(publicPages.includes(returnPath?.toLowerCase()) ? background : "/", {

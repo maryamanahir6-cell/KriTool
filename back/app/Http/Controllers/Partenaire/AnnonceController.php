@@ -121,7 +121,7 @@ try {
                 'prix_par_jour' => (float) $d['prix_par_jour'],
                 'ville'         => $d['ville'],
                 'statut'        => 'active',
-                'photos'        => array_map(fn ($c) => asset('storage/' . $c), $fichiersEnregistresPHOTOS),
+                'photos'        => array_map(fn ($c) => '/storage/' . ltrim($c, '/'), $fichiersEnregistresPHOTOS),
             ],
         ], 201);
 
@@ -180,7 +180,7 @@ private function partenaireConnecte(Request $request)
             'livraison_possible' => (bool) $a->livraison_possible,
             'date_dispo_debut'   => substr((string) $a->date_dispo_debut, 0, 10),
             'date_dispo_fin'     => substr((string) $a->date_dispo_fin, 0, 10),
-            'photo_url'          => $a->photo ? asset('storage/' . $a->photo) : null,
+            'photo_url'          => $a->photo ? '/storage/' . ltrim($a->photo, '/') : null,
             'statut'             => $a->statut,
         ];
     }
@@ -227,7 +227,7 @@ public function afficherId(Request $request, int $id)
         ->where('objet_id', $annonce->objet_id)
         ->orderBy('ordre')
         ->pluck('chemin')
-        ->map(fn ($chemin) => asset('storage/' . $chemin))
+        ->map(fn ($chemin) => '/storage/' . ltrim($chemin, '/'))
         ->all();
 
     return response()->json(['data' => $data]);

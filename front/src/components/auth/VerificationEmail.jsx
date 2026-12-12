@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { clearOnce } from '../../api/once';
 import './VerificationEmail.css';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
@@ -140,6 +141,7 @@ function VerificationEmail({ email, onConnexion, onVerified }) {
                 return;
             }
 
+            clearOnce();
             localStorage.setItem("token", token);
             setVerifie(true);
             setMessage("");

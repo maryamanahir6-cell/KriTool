@@ -213,15 +213,21 @@
 .topbar__user-text {
   display: flex;
   flex-direction: column;
+  width: 92px;
+  min-width: 92px;
   line-height: 1.25;
 }
 .topbar__user-name {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  max-width: 100%;
+  overflow: hidden;
   color: var(--dashboard-ink);
   font-size: 13px;
   font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .topbar__user-role {
   color: var(--dashboard-muted);
@@ -233,6 +239,10 @@
   max-width: 1600px;
   margin: 0 auto;
   padding: 24px clamp(18px, 2.2vw, 30px) 30px;
+}
+.dashboard-loading-placeholder {
+  min-height: calc(100vh - var(--dashboard-topbar-height));
+  background: #fbfbfc;
 }
 .topbar__icon-btn:focus-visible,
 .topbar__user:focus-visible,
