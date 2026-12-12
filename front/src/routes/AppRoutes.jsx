@@ -1,13 +1,14 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import AdminRoutes from "../app/router/adminRoutes";
-import AuthRoutes from "./AuthRoutes";
 import { AUTH_PATHS } from "./authPaths";
-import ClientRoutes from "./ClientRoutes";
-import PartnerRoutes from "./PartnerRoutes";
-import PublicRoutes from "./PublicRoutes";
 import { workspacePreview } from "../features/workspace/demoConfig";
 import RequireRole from "../features/auth/RequireRole";
+
+const AdminRoutes = lazy(() => import("../app/router/adminRoutes"));
+const AuthRoutes = lazy(() => import("./AuthRoutes"));
+const ClientRoutes = lazy(() => import("./ClientRoutes"));
+const PartnerRoutes = lazy(() => import("./PartnerRoutes"));
+const PublicRoutes = lazy(() => import("./PublicRoutes"));
 
 const backgroundKey = "kritool.workspace.background";
 
@@ -52,21 +53,29 @@ export default function AppRoutes() {
     });
   }
 
-  if (path === "/admin" || path.startsWith("/admin/")) return <AdminRoutes />;
+  let routes;
 
-  if (workspaceOpen) {
+  if (path === "/admin" || path.startsWith("/admin/")) {
+    routes = <AdminRoutes />;
+  } else if (workspaceOpen) {
     const Routes = clientOpen ? ClientRoutes : PartnerRoutes;
     const role = clientOpen ? "client" : "partenaire";
     const renderWorkspace = profile => <Routes location={location} returnTo={remembered} profile={profile} />;
-    return workspacePreview ? renderWorkspace() : (
+    routes = workspacePreview ? renderWorkspace() : (
       <RequireRole key={role} role={role} render={renderWorkspace} />
+    );
+  } else {
+    routes = (
+      <>
+        <PublicRoutes location={background} authOpen={authOpen} />
+        {authOpen && <AuthRoutes location={location} background={background} onClose={closeAuth} />}
+      </>
     );
   }
 
   return (
-    <>
-      <PublicRoutes location={background} authOpen={authOpen} />
-      {authOpen && <AuthRoutes location={location} background={background} onClose={closeAuth} />}
-    </>
+    <Suspense fallback={<div style={{ minHeight: "100vh" }} />}>
+      {routes}
+    </Suspense>
   );
 }
