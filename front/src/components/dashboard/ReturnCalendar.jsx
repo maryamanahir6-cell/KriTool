@@ -368,29 +368,9 @@ export default function ReturnCalendar({ rentals = [] }) {
                               : ""}
                           </span>
                         </span>
-                        <button
-                          type="button"
-                          className="return-calendar-tooltip-item__nav return-calendar-tooltip-item__nav--next"
-                          aria-label="Retour suivant"
-                          onClick={() => changeRental(1, dayRentals.length)}
-                        >
-                          <ChevronRight size={15} aria-hidden="true" />
-                        </button>
-                      </>
-                    )}
-
-                    <span className="return-calendar-tooltip-item__details">
-                      <span className="return-calendar-tooltip-item__name">
-                        {currentRental.toolName ?? "Matériel réservé"}
-                      </span>
-                      <span className="return-calendar-tooltip-item__owner">
-                        {currentRental.ownerName ?? "Loueur"}
-                      </span>
-                      <span className="return-calendar-tooltip-item__date">
-                        {label}
-                      </span>
-                    </span>
-                  </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}

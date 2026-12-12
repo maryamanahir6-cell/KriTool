@@ -110,8 +110,8 @@ function WorkspaceLayout({ role, profile, dashboard }) {
   const userName =
     user?.name ||
     user?.firstName ||
-    user?.surnom ||
     [user?.prenom, user?.nom].filter(Boolean).join(" ") ||
+    user?.surnom ||
     (isAdmin ? "Administration" : isPartner ? "Partenaire" : "Client");
   const notificationItems = dashboard.data?.notifications?.items;
   const notificationItemsRef = useRef([]);

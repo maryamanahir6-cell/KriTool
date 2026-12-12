@@ -38,30 +38,66 @@ const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
   "",
 );
 
-const PROFIL_PARTENAIRE_MOCK = {
-  nom: "Youssef El Amrani",
-  ville: "Tanger",
-  note: 4.6,
-  commentaires: [
-    {
-      auteur: "Sara B.",
-      texte:
-        "Partenaire très professionnel, équipement en parfait état et remise très ponctuelle.",
-      note: 5,
-    },
-    {
-      auteur: "Amine K.",
-      texte:
-        "Bon accueil et matériel conforme à la description. Je recommande.",
-      note: 4,
-    },
-    {
-      auteur: "Nadia M.",
-      texte: "Très bonne expérience, échange simple et rapide.",
-      note: 5,
-    },
-  ],
+type AvisPartenairePublic = {
+  auteur: string | null;
+  note: number;
+  commentaire: string;
+  date_publication: string | null;
 };
+
+type ProfilPartenairePublic = {
+  profil: {
+    id: number;
+    nom_affiche: string;
+    surnom: string | null;
+    ville: string | null;
+  };
+  evaluation: {
+    note_moyenne: number | null;
+    nombre_avis: number;
+    avis: AvisPartenairePublic[];
+  };
+  abonne: boolean;
+};
+
+function estObjet(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function estProfilPartenairePublic(
+  value: unknown,
+): value is ProfilPartenairePublic {
+  if (!estObjet(value) || !estObjet(value.profil) || !estObjet(value.evaluation)) {
+    return false;
+  }
+
+  const { profil, evaluation } = value;
+  const noteMoyenne = evaluation.note_moyenne;
+  const avisValides =
+    Array.isArray(evaluation.avis) &&
+    evaluation.avis.every(
+      (avis) =>
+        estObjet(avis) &&
+        (typeof avis.auteur === "string" || avis.auteur === null) &&
+        typeof avis.note === "number" &&
+        typeof avis.commentaire === "string" &&
+        (typeof avis.date_publication === "string" ||
+          avis.date_publication === null),
+    );
+
+  return (
+    typeof profil.id === "number" &&
+    Number.isSafeInteger(profil.id) &&
+    typeof profil.nom_affiche === "string" &&
+    (typeof profil.surnom === "string" || profil.surnom === null) &&
+    (typeof profil.ville === "string" || profil.ville === null) &&
+    (typeof noteMoyenne === "number" || noteMoyenne === null) &&
+    typeof evaluation.nombre_avis === "number" &&
+    Number.isSafeInteger(evaluation.nombre_avis) &&
+    avisValides &&
+    typeof value.abonne === "boolean"
+  );
+}
 
 type ReservationConfirmee = {
   date_debut: string;
@@ -231,19 +267,30 @@ function CalendrierLectureSeule({
 }
 
 function FenetreProfilPartenaire({
-  abonnementActif,
+  profil,
+  etatProfil,
+  erreurProfil,
   enCoursAbonnement,
+  erreurAbonnement,
   onAbonner,
+  onRetry,
   onClose,
 }: {
-  abonnementActif: boolean;
+  profil: ProfilPartenairePublic | null;
+  etatProfil: "chargement" | "succes" | "erreur";
+  erreurProfil: string;
   enCoursAbonnement: boolean;
+  erreurAbonnement: string;
   onAbonner: () => void;
+  onRetry: () => void;
   onClose: () => void;
 }) {
   const fenetre = useRef<HTMLDialogElement>(null);
-  const notePartenaire = PROFIL_PARTENAIRE_MOCK.note;
-  const noteEtoiles = Math.max(0, Math.min(5, Math.floor(notePartenaire)));
+  const notePartenaire = profil?.evaluation.note_moyenne ?? null;
+  const noteEtoiles =
+    notePartenaire === null
+      ? 0
+      : Math.max(0, Math.min(5, Math.floor(notePartenaire)));
 
   useEffect(() => {
     const element = fenetre.current;
@@ -280,11 +327,20 @@ function FenetreProfilPartenaire({
           <div className="kt-partner-dialog__details">
             <span className="kt-eyebrow">Profil partenaire</span>
             <div className="kt-partner-dialog__name-row">
-              <h2 id="partner-dialog-title">{PROFIL_PARTENAIRE_MOCK.nom}</h2>
+              <h2 id="partner-dialog-title">
+                {profil?.profil.nom_affiche ||
+                  (etatProfil === "chargement"
+                    ? "Chargement du profil…"
+                    : "Profil partenaire")}
+              </h2>
               <div className="kt-partner-dialog__summary">
                 <div
                   className="kt-partner-dialog__stars"
-                  aria-label={`Note ${notePartenaire.toFixed(1)} sur 5`}
+                  aria-label={
+                    notePartenaire === null
+                      ? "Aucune note"
+                      : `Note ${notePartenaire.toFixed(1)} sur 5`
+                  }
                 >
                   {Array.from({ length: 5 }, (_, index) => (
                     <Star
@@ -294,48 +350,72 @@ function FenetreProfilPartenaire({
                     />
                   ))}
                 </div>
-                <strong>{notePartenaire.toFixed(1)} / 5</strong>
+                <strong>
+                  {notePartenaire === null
+                    ? "Aucune note"
+                    : `${notePartenaire.toFixed(1)} / 5`}
+                </strong>
               </div>
             </div>
-            <p>{PROFIL_PARTENAIRE_MOCK.ville}</p>
+            {profil && <p>{profil.profil.ville || "Ville non renseignée"}</p>}
           </div>
         </div>
         <button
           type="button"
-          className={`kt-partner-dialog__subscribe${abonnementActif ? " is-active" : ""}`}
+          className={`kt-partner-dialog__subscribe${profil?.abonne ? " is-active" : ""}`}
           onClick={onAbonner}
-          disabled={enCoursAbonnement}
+          disabled={enCoursAbonnement || !profil}
         >
-          {abonnementActif ? (
+          {profil?.abonne ? (
             <BellRing size={17} aria-hidden="true" />
           ) : (
             <Bell size={17} aria-hidden="true" />
           )}
           {enCoursAbonnement
             ? "Mise à jour…"
-            : abonnementActif
+            : etatProfil === "chargement"
+              ? "Chargement…"
+              : profil?.abonne
               ? "Abonné"
               : "S’abonner"}
         </button>
+        {erreurAbonnement && (
+          <p className="kt-partner-dialog__empty" role="alert">
+            {erreurAbonnement}
+          </p>
+        )}
         <section
           className="kt-partner-dialog__reviews"
           aria-labelledby="partner-reviews-title"
         >
           <h3 id="partner-reviews-title">Avis des clients</h3>
-          {PROFIL_PARTENAIRE_MOCK.commentaires.length > 0 ? (
-            PROFIL_PARTENAIRE_MOCK.commentaires.map((commentaire, index) => {
+          {etatProfil === "chargement" && (
+            <p className="kt-partner-dialog__empty" role="status">
+              Chargement des avis…
+            </p>
+          )}
+          {etatProfil === "erreur" && (
+            <div className="kt-partner-dialog__empty" role="alert">
+              <p>{erreurProfil}</p>
+              <button type="button" onClick={onRetry}>
+                Réessayer
+              </button>
+            </div>
+          )}
+          {etatProfil === "succes" &&
+            profil?.evaluation.avis.map((commentaire, index) => {
               const noteEtoiles = Math.max(
                 0,
                 Math.min(5, Math.floor(commentaire.note)),
               );
               return (
                 <article
-                  key={`${commentaire.auteur}-${index}`}
+                  key={`${commentaire.auteur ?? "client"}-${index}`}
                   className="kt-partner-dialog__review"
                 >
                   <div>
-                    <strong>{commentaire.auteur}</strong>
-                    <p>{commentaire.texte}</p>
+                    <strong>{commentaire.auteur || "Client"}</strong>
+                    <p>{commentaire.commentaire}</p>
                   </div>
                   <div
                     className="kt-partner-dialog__review-stars"
@@ -351,12 +431,13 @@ function FenetreProfilPartenaire({
                   </div>
                 </article>
               );
-            })
-          ) : (
+            })}
+          {etatProfil === "succes" &&
+            profil?.evaluation.avis.length === 0 && (
             <p className="kt-partner-dialog__empty">
-              Aucun commentaire publié pour ce partenaire.
+              Aucun avis publié pour ce partenaire.
             </p>
-          )}
+            )}
         </section>
       </div>
     </dialog>
@@ -405,6 +486,17 @@ export default function FicheObjetPage() {
   const [alerteActivee, setAlerteActivee] = useState(false);
   const [enCoursAlerte, setEnCoursAlerte] = useState(false);
   const [profilOuvert, setProfilOuvert] = useState(false);
+  const [profilPartenaire, setProfilPartenaire] =
+    useState<ProfilPartenairePublic | null>(null);
+  const [etatProfilPartenaire, setEtatProfilPartenaire] = useState<
+    "chargement" | "succes" | "erreur"
+  >("chargement");
+  const [erreurProfilPartenaire, setErreurProfilPartenaire] = useState("");
+  const [enCoursAbonnementPartenaire, setEnCoursAbonnementPartenaire] =
+    useState(false);
+  const [erreurAbonnementPartenaire, setErreurAbonnementPartenaire] =
+    useState("");
+  const [retryProfilPartenaire, setRetryProfilPartenaire] = useState(0);
   const [preuveAcceptee, setPreuveAcceptee] = useState(false);
   const [photoActive, setPhotoActive] = useState(0);
   const [propositions, setPropositions] = useState<AnnonceRecherche[]>([]);
@@ -551,6 +643,55 @@ export default function FicheObjetPage() {
       actif = false;
     };
   }, [annonce?.annonce_id]);
+
+  useEffect(() => {
+    if (!profilOuvert || !annonce) return undefined;
+
+    const controller = new AbortController();
+    const token = localStorage.getItem("token");
+    setProfilPartenaire(null);
+    setEtatProfilPartenaire("chargement");
+    setErreurProfilPartenaire("");
+    setErreurAbonnementPartenaire("");
+
+    fetch(`${apiBase}/partenaires/${annonce.partenaire_id}/profil`, {
+      headers: {
+        Accept: "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const result: unknown = await response.json().catch(() => null);
+        if (!response.ok) {
+          const message =
+            estObjet(result) && typeof result.message === "string"
+              ? result.message
+              : `Impossible de charger le profil (HTTP ${response.status}).`;
+          throw new Error(message);
+        }
+        if (!estProfilPartenairePublic(result)) {
+          throw new Error("La réponse du profil partenaire est invalide.");
+        }
+        return result;
+      })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setProfilPartenaire(result);
+        setEtatProfilPartenaire("succes");
+      })
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        setEtatProfilPartenaire("erreur");
+        setErreurProfilPartenaire(
+          cause instanceof Error
+            ? cause.message
+            : "Impossible de charger le profil partenaire.",
+        );
+      });
+
+    return () => controller.abort();
+  }, [profilOuvert, annonce?.partenaire_id, retryProfilPartenaire]);
 
   const minDate = useMemo(() => {
     const today = todayIso();
@@ -708,6 +849,52 @@ export default function FicheObjetPage() {
       );
     } finally {
       setEnCoursAlerte(false);
+    }
+  };
+
+  const basculerAbonnementPartenaire = async () => {
+    if (!profilPartenaire || enCoursAbonnementPartenaire) return;
+    if (!localStorage.getItem("token")) {
+      ouvrirConnexion();
+      return;
+    }
+
+    setEnCoursAbonnementPartenaire(true);
+    setErreurAbonnementPartenaire("");
+    try {
+      const response = await fetch(
+        `${apiBase}/partenaires/${profilPartenaire.profil.id}/abonnement`,
+        {
+          method: profilPartenaire.abonne ? "DELETE" : "PUT",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        },
+      );
+      const result: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message =
+          estObjet(result) && typeof result.message === "string"
+            ? result.message
+            : `Impossible de mettre à jour l’abonnement (HTTP ${response.status}).`;
+        throw new Error(message);
+      }
+      const abonne = estObjet(result) ? result.abonne : undefined;
+      if (typeof abonne !== "boolean") {
+        throw new Error("La réponse d’abonnement est invalide.");
+      }
+      setProfilPartenaire((current) =>
+        current ? { ...current, abonne } : current,
+      );
+    } catch (cause: unknown) {
+      setErreurAbonnementPartenaire(
+        cause instanceof Error
+          ? cause.message
+          : "Impossible de mettre à jour l’abonnement.",
+      );
+    } finally {
+      setEnCoursAbonnementPartenaire(false);
     }
   };
 
@@ -1128,9 +1315,13 @@ onClick={(event) => {
       </section>
       {profilOuvert && (
         <FenetreProfilPartenaire
-          abonnementActif={alerteActivee}
-          enCoursAbonnement={enCoursAlerte}
-          onAbonner={basculerAlerte}
+          profil={profilPartenaire}
+          etatProfil={etatProfilPartenaire}
+          erreurProfil={erreurProfilPartenaire}
+          enCoursAbonnement={enCoursAbonnementPartenaire}
+          erreurAbonnement={erreurAbonnementPartenaire}
+          onAbonner={basculerAbonnementPartenaire}
+          onRetry={() => setRetryProfilPartenaire((value) => value + 1)}
           onClose={() => setProfilOuvert(false)}
         />
       )}
