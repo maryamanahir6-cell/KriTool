@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
-use App\Services\DisponibiliteAnnonce;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,13 +40,52 @@ class ReservationController extends Controller
 
             abort_if(!$objet || (bool) $objet->archive, 404, 'Objet introuvable.');
 
+            $aujourdHui = now()->toDateString();
+            $dateDispoDebut = substr((string) $annonce->date_dispo_debut, 0, 10);
+            $dateDispoFin = substr((string) $annonce->date_dispo_fin, 0, 10);
+
+            if ($aujourdHui < $dateDispoDebut || $aujourdHui > $dateDispoFin) {
+                abort(404, 'Annonce introuvable ou indisponible.');
+            }
+
             if (
-                $data['date_debut'] < substr((string) $annonce->date_dispo_debut, 0, 10)
-                || $data['date_fin'] > substr((string) $annonce->date_dispo_fin, 0, 10)
+                $data['date_debut'] < $dateDispoDebut
+                || $data['date_fin'] > $dateDispoFin
             ) {
                 throw ValidationException::withMessages([
                     'date_debut' => ['Les dates demandées sont en dehors de la période de disponibilité de l’annonce.'],
                 ]);
+            }
+
+            if ((int) $data['quantite'] > (int) $objet->quantite) {
+                throw ValidationException::withMessages([
+                    'quantite' => ['La quantité demandée dépasse le stock disponible.'],
+                ]);
+            }
+
+            $reservationActive = DB::table('reservations as r')
+                ->join(
+                    'annonces as reservation_annonce',
+                    'reservation_annonce.id',
+                    '=',
+                    'r.annonce_id'
+                )
+                ->where('reservation_annonce.objet_id', $objet->id)
+                ->where(function ($statuts) {
+                    $statuts->where('r.statut', 'en_attente')
+                        ->orWhere(function ($confirmee) {
+                            $confirmee
+                                ->whereIn('r.statut', ['confirmee', 'terminee'])
+                                ->whereDate('r.date_fin', '>=', now()->toDateString());
+                        });
+                })
+                ->exists();
+
+            if ($reservationActive) {
+                abort(
+                    409,
+                    'Cet objet a déjà une demande en attente ou une réservation en cours.'
+                );
             }
 
             $livraisonAller = $data['mode_recuperation'] === 'livraison';
@@ -56,24 +94,6 @@ class ReservationController extends Controller
             if (($livraisonAller || $livraisonRetour) && !(bool) $annonce->livraison_possible) {
                 throw ValidationException::withMessages([
                     'mode_recuperation' => ['La livraison n’est pas proposée pour cette annonce.'],
-                ]);
-            }
-
-            $reservations = DisponibiliteAnnonce::reservationsConfirmees(
-                (int) $objet->id,
-                $data['date_debut'],
-                $data['date_fin']
-            );
-
-            if (!DisponibiliteAnnonce::peutReserver(
-                (int) $objet->quantite,
-                $data['date_debut'],
-                $data['date_fin'],
-                (int) $data['quantite'],
-                $reservations
-            )) {
-                throw ValidationException::withMessages([
-                    'date_debut' => ['Le stock est insuffisant pour les dates et la quantité demandées.'],
                 ]);
             }
 

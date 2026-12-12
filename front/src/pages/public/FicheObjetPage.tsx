@@ -4,7 +4,6 @@ import {
   Bell,
   BellRing,
   CheckCircle2,
-  ChevronLeft,
   ChevronRight,
   Clock3,
   Heart,
@@ -44,41 +43,6 @@ const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
   "",
 );
 
-type ReservationConfirmee = {
-  date_debut: string;
-  date_fin: string;
-  quantite: number;
-};
-
-type DisponibilitesAnnonce = {
-  quantite_totale: number;
-  reservations: ReservationConfirmee[];
-};
-
-function estDisponibiliteAnnonce(
-  value: unknown,
-): value is DisponibilitesAnnonce {
-  if (!value || typeof value !== "object") return false;
-  const data = value as Record<string, unknown>;
-  return (
-    typeof data.quantite_totale === "number" &&
-    Number.isSafeInteger(data.quantite_totale) &&
-    data.quantite_totale >= 0 &&
-    Array.isArray(data.reservations) &&
-    data.reservations.every((reservation) => {
-      if (!reservation || typeof reservation !== "object") return false;
-      const item = reservation as Record<string, unknown>;
-      return (
-        typeof item.date_debut === "string" &&
-        typeof item.date_fin === "string" &&
-        typeof item.quantite === "number" &&
-        Number.isSafeInteger(item.quantite) &&
-        item.quantite >= 0
-      );
-    })
-  );
-}
-
 async function envoyerReservation(payload: Record<string, unknown>) {
   const token = localStorage.getItem("token");
   const response = await fetch(`${apiBase}/reservations`, {
@@ -97,118 +61,6 @@ async function envoyerReservation(payload: Record<string, unknown>) {
         `La demande n'a pas pu être envoyée (HTTP ${response.status}).`,
     );
   return result;
-}
-
-function CalendrierLectureSeule({
-  debut,
-  fin,
-  stock,
-  reservations,
-  chargement,
-  erreur,
-}: {
-  debut: string;
-  fin: string;
-  stock: number;
-  reservations: ReservationConfirmee[];
-  chargement: boolean;
-  erreur: string;
-}) {
-  const [mois, setMois] = useState(
-    () => new Date(`${debut.slice(0, 7)}-01T12:00:00`),
-  );
-  const premierJour = new Date(mois.getFullYear(), mois.getMonth(), 1).getDay();
-  const decalage = premierJour === 0 ? 6 : premierJour - 1;
-  const jours = new Date(mois.getFullYear(), mois.getMonth() + 1, 0).getDate();
-  const debutDate = debut.slice(0, 10);
-  const finDate = fin.slice(0, 10);
-  const aujourdHui = todayIso();
-  return (
-    <section className="kt-calendar" aria-labelledby="availability-title">
-      <div className="kt-calendar__head">
-        <div>
-          <span className="kt-eyebrow">Disponibilité</span>
-          <h2 id="availability-title">Voir le calendrier</h2>
-        </div>
-        <div className="kt-calendar__nav">
-          <button
-            type="button"
-            aria-label="Mois précédent"
-            onClick={() =>
-              setMois(new Date(mois.getFullYear(), mois.getMonth() - 1, 1))
-            }
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <strong>
-            {new Intl.DateTimeFormat("fr-FR", {
-              month: "long",
-              year: "numeric",
-            }).format(mois)}
-          </strong>
-          <button
-            type="button"
-            aria-label="Mois suivant"
-            onClick={() =>
-              setMois(new Date(mois.getFullYear(), mois.getMonth() + 1, 1))
-            }
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      </div>
-      <div className="kt-calendar__weekdays">
-        {["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((day) => (
-          <span key={day}>{day}</span>
-        ))}
-      </div>
-      <div className="kt-calendar__days">
-        {Array.from({ length: decalage + jours }, (_, index) => {
-          const day = index - decalage + 1;
-          if (day < 1) return <span key={index} />;
-          const iso = `${mois.getFullYear()}-${String(mois.getMonth() + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-          const dansPeriode =
-            iso >= debutDate && iso <= finDate && iso >= aujourdHui;
-          const quantiteReservee = reservations.reduce(
-            (total, reservation) =>
-              total +
-              (iso >= reservation.date_debut.slice(0, 10) &&
-              iso <= reservation.date_fin.slice(0, 10)
-                ? reservation.quantite
-                : 0),
-            0,
-          );
-          const disponible =
-            !chargement && !erreur && dansPeriode && quantiteReservee < stock;
-          const complet = !chargement && !erreur && dansPeriode && !disponible;
-          return (
-            <span
-              key={iso}
-              className={
-                disponible ? "is-available" : complet ? "is-unavailable" : ""
-              }
-            >
-              {day}
-            </span>
-          );
-        })}
-      </div>
-      {chargement ? (
-        <p className="kt-calendar__legend" role="status">
-          Chargement des disponibilités…
-        </p>
-      ) : erreur ? (
-        <p className="kt-calendar__legend" role="alert">
-          {erreur}
-        </p>
-      ) : (
-        <p className="kt-calendar__legend">
-          <i /> Disponible <i className="is-unavailable" /> Complet · du{" "}
-          {formatDateFR(debut)} au {formatDateFR(fin)}
-        </p>
-      )}
-    </section>
-  );
 }
 
 function FenetreProfilPartenaire({
@@ -439,7 +291,7 @@ export default function FicheObjetPage() {
   );
   const [statut, setStatut] = useState<
     "chargement" | "succes" | "erreur" | "introuvable"
-  >(matchingState ? "succes" : "chargement");
+  >("chargement");
   const [erreur, setErreur] = useState("");
 
   const [dateDebut, setDateDebut] = useState("");
@@ -452,17 +304,12 @@ export default function FicheObjetPage() {
   const [modePaiement, setModePaiement] = useState<"main" | "en_ligne">("main");
   const [envoi, setEnvoi] = useState(false);
   const [retour, setRetour] = useState("");
+  const [demandeEnvoyee, setDemandeEnvoyee] = useState(false);
   const [alerteActivee, setAlerteActivee] = useState(false);
   const [enCoursAlerte, setEnCoursAlerte] = useState(false);
   const [profilOuvert, setProfilOuvert] = useState(false);
   const [preuveAcceptee, setPreuveAcceptee] = useState(false);
   const [propositions, setPropositions] = useState<AnnonceRecherche[]>([]);
-  const [disponibilites, setDisponibilites] =
-    useState<DisponibilitesAnnonce | null>(null);
-  const [etatDisponibilites, setEtatDisponibilites] = useState<
-    "chargement" | "succes" | "erreur"
-  >("chargement");
-  const [erreurDisponibilites, setErreurDisponibilites] = useState("");
 
   const photos = useMemo(
     () => {
@@ -480,9 +327,9 @@ export default function FicheObjetPage() {
   );
 
   useEffect(() => {
+    setDemandeEnvoyee(false);
     if (matchingState) {
       setAnnonce(matchingState);
-      setStatut("succes");
     } else if (!Number.isInteger(numericId) || numericId <= 0) {
       setAnnonce(null);
       setStatut("introuvable");
@@ -490,7 +337,7 @@ export default function FicheObjetPage() {
     }
 
     const controller = new AbortController();
-    if (!matchingState) setStatut("chargement");
+    setStatut("chargement");
     setErreur("");
 
     trouverAnnonceParId(numericId, controller.signal)
@@ -516,46 +363,6 @@ export default function FicheObjetPage() {
 
     return () => controller.abort();
   }, [numericId, matchingState]);
-
-  useEffect(() => {
-    if (!annonce) return undefined;
-    const controller = new AbortController();
-    setEtatDisponibilites("chargement");
-    setErreurDisponibilites("");
-
-    fetch(`${apiBase}/recherche/${annonce.annonce_id}/disponibilites`, {
-      headers: { Accept: "application/json" },
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const result: unknown = await response.json().catch(() => null);
-        if (!response.ok) {
-          throw new Error(
-            `Impossible de charger les disponibilités (HTTP ${response.status}).`,
-          );
-        }
-        if (!estDisponibiliteAnnonce(result)) {
-          throw new Error("La réponse des disponibilités est invalide.");
-        }
-        return result;
-      })
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setDisponibilites(result);
-        setEtatDisponibilites("succes");
-      })
-      .catch((cause: unknown) => {
-        if (controller.signal.aborted) return;
-        setEtatDisponibilites("erreur");
-        setErreurDisponibilites(
-          cause instanceof Error
-            ? cause.message
-            : "Impossible de charger les disponibilités.",
-        );
-      });
-
-    return () => controller.abort();
-  }, [annonce?.annonce_id]);
 
   useEffect(() => {
     if (!annonce) return undefined;
@@ -633,6 +440,18 @@ export default function FicheObjetPage() {
       Math.round((Date.parse(dateFin) - Date.parse(dateDebut)) / 86_400_000) + 1
     );
   }, [dateDebut, dateFin]);
+
+  if (demandeEnvoyee) {
+    return (
+      <section className="kt-fiche kt-fiche--state">
+        <h1>Demande envoyée</h1>
+        <p>Cette annonce n’est plus disponible pendant le traitement de votre demande.</p>
+        <Link className="kt-fiche-back-btn" to="/dashboard/reservations">
+          Voir mes réservations
+        </Link>
+      </section>
+    );
+  }
 
   if (statut === "chargement") {
     return (
@@ -735,7 +554,7 @@ export default function FicheObjetPage() {
         mode_retour: modeRetour,
         mode_paiement: modePaiement,
       });
-      setRetour("Votre demande a bien été envoyée au partenaire.");
+      setDemandeEnvoyee(true);
     } catch (error) {
       setRetour(
         error instanceof Error
@@ -973,14 +792,6 @@ export default function FicheObjetPage() {
               </span>
             </div>
           </div>
-          <CalendrierLectureSeule
-            debut={annonce.date_dispo_debut}
-            fin={annonce.date_dispo_fin}
-            stock={disponibilites?.quantite_totale ?? 0}
-            reservations={disponibilites?.reservations ?? []}
-            chargement={etatDisponibilites === "chargement"}
-            erreur={etatDisponibilites === "erreur" ? erreurDisponibilites : ""}
-          />
         </div>
 
         <section
@@ -1012,6 +823,7 @@ export default function FicheObjetPage() {
                   <span>Date de début</span>
                   <input
                     type="date"
+                    required
                     min={minDate}
                     max={maxDate}
                     value={dateDebut}
@@ -1026,6 +838,7 @@ export default function FicheObjetPage() {
                   <span>Date de fin</span>
                   <input
                     type="date"
+                    required
                     min={dateDebut || minDate}
                     max={maxDate}
                     value={dateFin}

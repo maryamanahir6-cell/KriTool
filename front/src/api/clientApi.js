@@ -1,5 +1,5 @@
 import { mockDashboard } from "../data/mockDashboard";
-import { once } from "./once";
+import { clearOnce, once } from "./once";
 
 const DEMO_DELAY_MS = 250;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");
@@ -111,35 +111,41 @@ export async function annulerReservation(id) {
     throw new Error("Connecte-toi pour annuler cette réservation.");
   }
 
-  const response = await fetch(
-    `${API_BASE_URL}/reservations/${encodeURIComponent(id)}/annuler`,
-    {
-      method: "PATCH",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  let result;
   try {
-    result = await response.json();
-  } catch {
-    throw new Error("Le serveur a renvoyé une réponse invalide.");
-  }
-
-  if (response.status === 401) {
-    throw new Error("Ta session a expiré. Reconnecte-toi.");
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      result?.message || "Impossible d’annuler cette réservation.",
+    const response = await fetch(
+      `${API_BASE_URL}/reservations/${encodeURIComponent(id)}/annuler`,
+      {
+        method: "PATCH",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
     );
-  }
 
-  return result;
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("Le serveur a renvoyé une réponse invalide.");
+    }
+
+    if (response.status === 401) {
+      throw new Error("Ta session a expiré. Reconnecte-toi.");
+    }
+
+    if (!response.ok) {
+      const error = new Error(
+        result?.message || "Impossible d’annuler cette réservation.",
+      );
+      error.status = response.status;
+      throw error;
+    }
+
+    return result;
+  } finally {
+    clearOnce(`dashboard:${token}`);
+  }
 }
 
 async function patchNotificationRead(path) {

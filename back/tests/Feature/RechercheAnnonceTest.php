@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
 
 class RechercheAnnonceTest extends TestCase
 {
@@ -42,7 +43,8 @@ private function creerAnnonce(
     int $categorieId,
     string $statut = 'active',
     int $archive = 0,
-    ?string $dateFin = null
+    ?string $dateFin = null,
+    ?string $dateDebut = null
 ): int {
     $objetId = DB::table('objets')->insertGetId([
         'partenaire_id' => $this->partenaire->id,
@@ -58,9 +60,11 @@ private function creerAnnonce(
 
     // Si une date de fin est fournie, le début sera antérieur
     // à cette date pour créer une période valide.
-    $dateDebut = $dateFin
-        ? now()->subDays(2)->toDateString()
-        : now()->toDateString();
+    $dateDebut = $dateDebut ?? (
+        $dateFin
+            ? now()->subDays(2)->toDateString()
+            : now()->toDateString()
+    );
 
     return DB::table('annonces')->insertGetId([
         'objet_id' => $objetId,
@@ -69,7 +73,50 @@ private function creerAnnonce(
         'date_dispo_debut' => $dateDebut,
         'date_dispo_fin' => $dateFin
             ?? now()->addDays(30)->toDateString(),
+        'livraison_possible' => 0,
+        'frais_livraison' => 0,
         'statut' => $statut,
+        'created_at' => now(),
+    ]);
+}
+
+private function creerClient(): Utilisateur
+{
+    $id = (string) Str::uuid();
+
+    return Utilisateur::create([
+        'nom' => 'Client',
+        'prenom' => 'Test',
+        'surnom' => 'client_' . $id,
+        'email' => $id . '@example.com',
+        'mot_de_passe' => Hash::make('Password123'),
+        'telephone' => '0600000001',
+        'adresse' => 'Adresse test',
+        'ville' => 'Tanger',
+        'role' => 'client',
+        'double_auth_active' => false,
+    ]);
+}
+
+private function creerReservation(
+    int $annonceId,
+    int $clientId,
+    string $statut,
+    string $dateDebut,
+    string $dateFin
+): int {
+    return DB::table('reservations')->insertGetId([
+        'annonce_id' => $annonceId,
+        'client_id' => $clientId,
+        'quantite' => 1,
+        'date_debut' => $dateDebut,
+        'date_fin' => $dateFin,
+        'prix_total' => 50,
+        'livraison_aller' => 0,
+        'livraison_retour' => 0,
+        'frais_livraison' => 0,
+        'statut' => $statut,
+        'caution_montant' => 100,
         'created_at' => now(),
     ]);
 }
@@ -195,6 +242,125 @@ private function creerAnnonce(
         $this->assertNotContains('ObjetFiltreUniqueArchive', $noms);
         $this->assertNotContains('ObjetFiltreUniqueExpire', $noms);
         $this->assertNotContains('ObjetFiltreUniqueInactive', $noms);
+    }
+
+    public function test_recherche_et_detail_masquent_une_annonce_avant_sa_date_debut(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+        $this->assertNotNull($categorieId);
+
+        $annonceId = $this->creerAnnonce(
+            'ObjetPasEncoreDisponible',
+            'Tanger',
+            $categorieId,
+            'active',
+            0,
+            now()->addDays(30)->toDateString(),
+            now()->addDay()->toDateString()
+        );
+
+        $response = $this->getJson('/api/recherche?q=ObjetPasEncoreDisponible')
+            ->assertOk();
+
+        $this->assertNotContains(
+            'ObjetPasEncoreDisponible',
+            array_column($response->json('data'), 'nom')
+        );
+        $this->getJson("/api/recherche/{$annonceId}")->assertNotFound();
+    }
+
+    public function test_annonce_reapparait_apres_refus_et_reste_cachee_jusqua_fin_apres_confirmation(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+        $this->assertNotNull($categorieId);
+
+        $annonceId = $this->creerAnnonce(
+            'ObjetReserveUnique',
+            'Tanger',
+            $categorieId
+        );
+        $client = $this->creerClient();
+        $reservationId = $this->creerReservation(
+            $annonceId,
+            $client->id,
+            'en_attente',
+            now()->addDays(2)->toDateString(),
+            now()->addDays(4)->toDateString()
+        );
+
+        $response = $this->getJson('/api/recherche?q=ObjetReserveUnique')
+            ->assertOk();
+        $this->assertNotContains(
+            'ObjetReserveUnique',
+            array_column($response->json('data'), 'nom')
+        );
+        $this->getJson("/api/recherche/{$annonceId}")->assertNotFound();
+
+        DB::table('reservations')
+            ->where('id', $reservationId)
+            ->update(['statut' => 'refusee']);
+
+        $this->getJson("/api/recherche/{$annonceId}")->assertOk();
+
+        DB::table('reservations')
+            ->where('id', $reservationId)
+            ->update([
+                'statut' => 'confirmee',
+                'date_fin' => now()->addDay()->toDateString(),
+            ]);
+        $this->getJson("/api/recherche/{$annonceId}")->assertNotFound();
+
+        DB::table('reservations')
+            ->where('id', $reservationId)
+            ->update([
+                'date_debut' => now()->subDays(2)->toDateString(),
+                'date_fin' => now()->subDay()->toDateString(),
+            ]);
+        $this->getJson("/api/recherche/{$annonceId}")->assertOk();
+    }
+
+    public function test_demande_en_attente_cache_lannonce_et_bloque_une_seconde_demande(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+        $this->assertNotNull($categorieId);
+
+        $annonceId = $this->creerAnnonce(
+            'ObjetUneSeuleDemande',
+            'Tanger',
+            $categorieId
+        );
+        $client = $this->creerClient();
+        Sanctum::actingAs($client);
+
+        $premiereDemande = [
+            'annonce_id' => $annonceId,
+            'quantite' => 1,
+            'date_debut' => now()->addDays(2)->toDateString(),
+            'date_fin' => now()->addDays(4)->toDateString(),
+            'mode_recuperation' => 'main',
+            'mode_retour' => 'main',
+        ];
+
+        $this->postJson('/api/reservations', $premiereDemande)
+            ->assertCreated();
+
+        $response = $this->getJson('/api/recherche?q=ObjetUneSeuleDemande')
+            ->assertOk();
+        $this->assertNotContains(
+            'ObjetUneSeuleDemande',
+            array_column($response->json('data'), 'nom')
+        );
+        $this->getJson("/api/recherche/{$annonceId}")->assertNotFound();
+
+        $this->postJson('/api/reservations', array_merge($premiereDemande, [
+            'date_debut' => now()->addDays(10)->toDateString(),
+            'date_fin' => now()->addDays(12)->toDateString(),
+        ]))
+            ->assertStatus(409)
+            ->assertJsonPath(
+                'message',
+                'Cet objet a déjà une demande en attente ou une réservation en cours.'
+            );
     }
 
     public function test_detail_public_retourne_une_annonce_active(): void
