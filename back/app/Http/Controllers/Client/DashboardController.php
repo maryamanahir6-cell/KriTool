@@ -59,6 +59,7 @@ class DashboardController extends Controller
             ->get([
                 'r.id',
                 'r.annonce_id',
+                'r.quantite',
                 'r.date_debut',
                 'r.date_fin',
                 'r.statut',
