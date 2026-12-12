@@ -141,3 +141,47 @@ export async function annulerReservation(id) {
 
   return result;
 }
+
+async function patchNotificationRead(path) {
+  if (!API_BASE_URL) {
+    throw new Error("VITE_API_BASE_URL n’est pas configurée.");
+  }
+
+  const token = localStorage.getItem("token");
+  if (!token) {
+    throw new Error("Connecte-toi pour modifier tes notifications.");
+  }
+
+  const response = await fetch(`${API_BASE_URL}/notifications/${path}`, {
+    method: "PATCH",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("Le serveur a renvoyé une réponse invalide.");
+  }
+
+  if (response.status === 401) {
+    throw new Error("Ta session a expiré. Reconnecte-toi.");
+  }
+
+  if (!response.ok) {
+    throw new Error(result?.message || "Impossible de modifier la notification.");
+  }
+
+  return result;
+}
+
+export async function markNotificationRead(id) {
+  return patchNotificationRead(`${encodeURIComponent(id)}/lire`);
+}
+
+export async function markAllNotificationsRead() {
+  return patchNotificationRead("lire-toutes");
+}

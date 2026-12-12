@@ -652,9 +652,18 @@ export default function FicheObjetPage() {
   );
   const disponible = Number(annonce.quantite ?? 0) > 0;
 
+  const ouvrirConnexion = () => {
+    navigate('/connexion', { state: { authBackground: location } });
+  };
+
   const reserver = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setRetour("");
+    if (!localStorage.getItem('token')) {
+      ouvrirConnexion();
+      return;
+    }
+
+    setRetour('');
     setEnvoi(true);
     try {
       await envoyerReservation({
@@ -1067,16 +1076,24 @@ export default function FicheObjetPage() {
               <button
                 type="submit"
                 className="kt-fiche__cta-primary"
-                disabled={
-                  !disponible ||
-                  !dateDebut ||
-                  !dateFin ||
-                  !preuveAcceptee ||
-                  envoi
-                }
-              >
-                <CheckCircle2 size={18} aria-hidden="true" />{" "}
-                {envoi ? "Envoi…" : "Envoyer la demande"}
+
+              disabled={
+  !disponible ||
+  !dateDebut ||
+  !dateFin ||
+  !preuveAcceptee ||
+  envoi
+}
+onClick={(event) => {
+  if (!localStorage.getItem('token')) {
+    event.preventDefault();
+    ouvrirConnexion();
+  }
+}}
+>
+  <CheckCircle2 size={18} aria-hidden="true" />{" "}
+  {envoi ? 'Envoi…' : 'Envoyer la demande'}
+
               </button>
               <Link to="/explorer" className="kt-fiche__cta-secondary">
                 Voir d’autres outils

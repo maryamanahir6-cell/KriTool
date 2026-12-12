@@ -41,10 +41,16 @@ export default function AuthRoutes({ location, background, onClose }) {
     cacheProfile(token, profile);
     const returnPath = typeof background === "string" ? background : background?.pathname;
     const publicPages = ["/", "/explorer", "/categories", "/commentcamarche", "/devenirpartenaire"];
-    navigate(publicPages.includes(returnPath?.toLowerCase()) ? background : "/", {
+    const equipmentPage = /^\/equipement\/\d+\/?$/i.test(returnPath ?? "");
+    navigate(
+      publicPages.includes(returnPath?.toLowerCase()) || equipmentPage
+        ? background
+        : "/",
+      {
       replace: true,
       preventScrollReset: true,
-    });
+      },
+    );
   }
 
   const openAuth = (path, additionalState = {}) => {

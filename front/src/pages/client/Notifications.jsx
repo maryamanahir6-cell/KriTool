@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCheck, BellRing } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
 import NotificationListItem from "../../components/notifications/NotificationListItem";
@@ -19,6 +19,9 @@ export default function Notifications() {
   const markAllNotificationsRead = context.markAllNotificationsRead;
   const onNotificationSelect = context.onNotificationSelect;
   const [activeFilter, setActiveFilter] = useState("all");
+  useEffect(() => {
+    markAllNotificationsRead?.();
+  }, [markAllNotificationsRead]);
   const unreadCount = notifications.filter(
     (notification) => !notification.read,
   ).length;

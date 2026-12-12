@@ -89,6 +89,22 @@ try {
                     'statut'             => 'active',
                     'created_at'         => now(),
                 ]);
+                $abonnes = DB::table('abonnements_notification')
+                    ->where('partenaire_id', $user->id)
+                    ->pluck('client_id');
+
+                if ($abonnes->isNotEmpty()) {
+                    $notifications = $abonnes->map(fn ($clientId) => [
+                        'utilisateur_id' => $clientId,
+                        'type' => 'annonce',
+                        'annonce_id' => $annonceId,
+                        'message' => "Nouvelle annonce de {$d['nom']} publiée par un partenaire que vous suivez.",
+                        'lu' => 0,
+                        'created_at' => now(),
+                    ])->all();
+
+                    DB::table('notifications')->insert($notifications);
+                }
                   foreach (($request->file('photos') ?? []) as $ordre => $fichier) {
                     $chemin = $fichier->store("objets/{$objetId}", 'public');
                     $fichiersEnregistresPHOTOS [] = $chemin;
@@ -296,7 +312,41 @@ public function afficherId(Request $request, int $id)
         $champsAnnonce = ['prix_par_jour', 'ville', 'latitude', 'longitude',
                           'date_dispo_debut', 'date_dispo_fin', 'frais_livraison'];
 
-        DB::transaction(function () use ($d, $annonce, $champsObjet, $champsAnnonce, $livraison) {
+        $changementsNotifies = [];
+        $ancienPrix = number_format((float) $annonce->prix_par_jour, 2, '.', '');
+        $nouveauPrix = number_format(
+            (float) ($d['prix_par_jour'] ?? $annonce->prix_par_jour),
+            2,
+            '.',
+            ''
+        );
+        if ($ancienPrix !== $nouveauPrix) {
+            $changementsNotifies[] = 'prix journalier';
+        }
+
+        $anciennesDates = substr((string) $annonce->date_dispo_debut, 0, 10)
+            . ' au '
+            . substr((string) $annonce->date_dispo_fin, 0, 10);
+        $nouvellesDates = substr((string) ($d['date_dispo_debut'] ?? $annonce->date_dispo_debut), 0, 10)
+            . ' au '
+            . substr((string) ($d['date_dispo_fin'] ?? $annonce->date_dispo_fin), 0, 10);
+        if ($anciennesDates !== $nouvellesDates) {
+            $changementsNotifies[] = 'dates de disponibilité';
+        }
+
+        $messageModification = $changementsNotifies
+            ? 'L’annonce "' . $annonce->nom . '" a été mise à jour : '
+                . implode(' ; ', $changementsNotifies) . '.'
+            : null;
+
+        DB::transaction(function () use (
+            $d,
+            $annonce,
+            $champsObjet,
+            $champsAnnonce,
+            $livraison,
+            $messageModification
+        ) {
             $objet = array_intersect_key($d, array_flip($champsObjet));
             $ann   = array_intersect_key($d, array_flip($champsAnnonce));
             if (array_key_exists('livraison_possible', $d)) {
@@ -309,6 +359,13 @@ public function afficherId(Request $request, int $id)
             if ($ann) {
                 DB::table('annonces')->where('id', $annonce->annonce_id)->update($ann);
             }
+            if ($messageModification !== null) {
+                $this->notifierAbonnesObjet(
+                    (int) $annonce->objet_id,
+                    (int) $annonce->annonce_id,
+                    $messageModification
+                );
+            }
         });
 
         $maj = $this->requeteAnnonces()->where('a.id', $id)->first();
@@ -318,6 +375,32 @@ public function afficherId(Request $request, int $id)
             'data'    => $this->formaterAnnonce($maj),
         ]);
     }
+
+    private function notifierAbonnesObjet(
+        int $objetId,
+        int $annonceId,
+        string $message
+    ): void {
+        $clients = DB::table('abonnements_notification')
+            ->where('objet_id', $objetId)
+            ->pluck('client_id');
+
+        if ($clients->isEmpty()) {
+            return;
+        }
+
+        DB::table('notifications')->insert(
+            $clients->map(fn ($clientId) => [
+                'utilisateur_id' => $clientId,
+                'type' => 'annonce',
+                'annonce_id' => $annonceId,
+                'message' => $message,
+                'lu' => 0,
+                'created_at' => now(),
+            ])->all()
+        );
+    }
+
      //patch/api/partenaire/annoces/id/statut
     //pour changement de statut activer ou archiver une annonce
     public function changerStatut(Request $request, int $id)

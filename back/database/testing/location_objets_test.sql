@@ -68,7 +68,8 @@ CREATE TABLE `abonnements_notification` (
   `client_id` int(10) UNSIGNED NOT NULL,
   `categorie_id` int(10) UNSIGNED DEFAULT NULL,
   `ville` varchar(80) DEFAULT NULL,
-  `objet_id` int(10) UNSIGNED DEFAULT NULL COMMENT 'NULL = pas d abonnement a un objet precis'
+  `objet_id` int(10) UNSIGNED DEFAULT NULL COMMENT 'NULL = pas d abonnement a un objet precis',
+  `partenaire_id` int(10) UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -485,7 +486,10 @@ ALTER TABLE `abonnements_notification`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_abonnements_client` (`client_id`),
   ADD KEY `idx_abonnements_filtre` (`categorie_id`,`ville`),
-  ADD KEY `idx_abonnements_objet` (`objet_id`);
+  ADD KEY `idx_abonnements_objet` (`objet_id`),
+  ADD UNIQUE KEY `uq_abonnement_client_objet` (`client_id`,`objet_id`),
+  ADD UNIQUE KEY `uq_abonnement_client_partenaire` (`client_id`,`partenaire_id`),
+  ADD KEY `idx_abonnement_partenaire` (`partenaire_id`);
 
 --
 -- Index pour la table `annonces`
@@ -689,7 +693,8 @@ ALTER TABLE `utilisateurs`
 ALTER TABLE `abonnements_notification`
   ADD CONSTRAINT `fk_abonnements_categorie` FOREIGN KEY (`categorie_id`) REFERENCES `categories` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_abonnements_client` FOREIGN KEY (`client_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_abonnements_objet` FOREIGN KEY (`objet_id`) REFERENCES `objets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_abonnements_objet` FOREIGN KEY (`objet_id`) REFERENCES `objets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_abonnement_partenaire` FOREIGN KEY (`partenaire_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Contraintes pour la table `annonces`

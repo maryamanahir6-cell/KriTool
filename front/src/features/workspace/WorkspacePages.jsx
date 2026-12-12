@@ -27,7 +27,11 @@ import { annulerReservation, fetchDashboardData } from "../../api/clientApi";
 import { asset } from "../../catalogue";
 import { chargerAnnoncesPartenaire } from "../annonces/annonces.api";
 import { workspacePreview } from "./demoConfig";
-import { dateDemande, statutLibelles } from "../reservations/InterfaceDemandes";
+import {
+  dateDemande,
+  FenetreDemande,
+  statutLibelles,
+} from "../reservations/InterfaceDemandes";
 import StateCard from "../../components/dashboard/StateCard";
 import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
 import drill from "../../assets/drill.webp";
@@ -239,6 +243,7 @@ function clientReservationFromApi(row) {
     period: `${dateDemande(row.date_debut)} – ${dateDemande(row.date_fin)}`,
     days: Number.isFinite(jours) && jours > 0 ? jours : undefined,
     status: statutLibelles[row.statut] ?? row.statut,
+    motifRefus: row.motif_refus ?? "",
     logistics: `${row.livraison_aller ? "Par livraison" : "Retrait en main propre"} · ${row.livraison_retour ? "Par livraison" : "Retour en main propre"}`,
     payment: "—",
     live: true,
@@ -273,6 +278,7 @@ function ClientRentalList({
   annulationEnCours,
 }) {
   const { snapshot, base, role, matches, update } = workspace;
+  const [motifRefusSelectionne, setMotifRefusSelectionne] = useState(null);
   const rows = rentals
     .map((rental) => ({
       ...rental,
@@ -339,6 +345,20 @@ function ClientRentalList({
                     ) : (
                       <span className="ws-muted">—</span>
                     )}
+                    {row.status === "Refusée" && (
+                      <button
+                        className="ws-inline ws-text-button"
+                        type="button"
+                        onClick={() =>
+                          setMotifRefusSelectionne({
+                            id: row.id,
+                            motif: row.motifRefus,
+                          })
+                        }
+                      >
+                        Voir le motif du refus
+                      </button>
+                    )}
                     {row.status === "En attente" && (
                       <button
                         className="ws-inline ws-text-button"
@@ -384,6 +404,22 @@ function ClientRentalList({
           ))}
         </tbody>
       </table>
+      {motifRefusSelectionne && (
+        <FenetreDemande
+          titre={`Motif du refus · réservation #${motifRefusSelectionne.id}`}
+          occupe={false}
+          fermer={() => setMotifRefusSelectionne(null)}
+        >
+          <p>
+            {motifRefusSelectionne.motif || "Aucun motif n’a été renseigné."}
+          </p>
+          <form method="dialog" className="ws-actions">
+            <button className="ws-btn" type="submit">
+              Fermer
+            </button>
+          </form>
+        </FenetreDemande>
+      )}
     </div>
   );
 }
@@ -601,7 +637,7 @@ export function RentalsPage({ section }) {
     : "Toutes";
   const filter = historiquePartenaire
     ? "Terminée"
-    : utiliseUrl
+    : utiliseUrl || (!partenaire && params.has("statut"))
       ? filtreUrl
       : localFilter;
 
@@ -637,6 +673,11 @@ export function RentalsPage({ section }) {
   function setFilter(label) {
     if (!utiliseUrl) {
       setLocalFilter(label);
+      if (!partenaire && params.has("statut")) {
+        const suivant = new URLSearchParams(params);
+        suivant.delete("statut");
+        setParams(suivant, { replace: true });
+      }
       return;
     }
     const suivant = new URLSearchParams(params);
