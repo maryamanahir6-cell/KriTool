@@ -2,7 +2,25 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
+import { fetchDashboardData } from './api/clientApi.js';
+import { fetchProfile } from './api/profileApi.js';
+import { workspacePreview } from './features/workspace/demoConfig.js';
 import './styles.css';
+
+const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+const isClientWorkspace =
+  pathname === '/dashboard' ||
+  pathname.startsWith('/dashboard/') ||
+  pathname === '/client/overview';
+const isPartnerWorkspace =
+  pathname === '/partner' || pathname.startsWith('/partner/');
+const token = localStorage.getItem('token');
+
+if (!workspacePreview && token && (isClientWorkspace || isPartnerWorkspace)) {
+  // React's route consumers handle these same promises after mounting.
+  void fetchProfile(token).catch(() => {});
+  if (isClientWorkspace) void fetchDashboardData().catch(() => {});
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>,
