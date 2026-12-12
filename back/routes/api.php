@@ -8,6 +8,8 @@ use App\Http\Controllers\Partenaire\PremiumController;
 use App\Http\Controllers\Partenaire\DemandeController;
 use App\Http\Controllers\Partenaire\NotificationController;
 use App\Http\Controllers\Partenaire\ProfilPartenaireController;
+use App\Http\Controllers\ProfilPublicPartenaireController;
+use App\Http\Controllers\AbonnementNotificationController;
 use App\Http\Controllers\ReclamationController;
 use App\Http\Controllers\Client\ReservationController;
 use App\Http\Controllers\Admin\PremiumAdminController;
@@ -55,6 +57,14 @@ Route::get('/recherche/villes',     [RechercheController::class, 'villes']);
 Route::get('/recherche/categories', [RechercheController::class, 'categories']);
 Route::get('/recherche/{id}/disponibilites', [RechercheController::class, 'disponibilites'])->whereNumber('id');
 Route::get('/recherche/{id}',       [RechercheController::class, 'afficher'])->whereNumber('id');
+Route::get('/partenaires/{id}/profil', [ProfilPublicPartenaireController::class, 'afficher'])->whereNumber('id');
+Route::middleware('auth:sanctum')->group(function () {
+    Route::put('/partenaires/{id}/abonnement', [ProfilPublicPartenaireController::class, 'abonner'])->whereNumber('id');
+    Route::delete('/partenaires/{id}/abonnement', [ProfilPublicPartenaireController::class, 'desabonner'])->whereNumber('id');
+    Route::get('/annonces/{id}/abonnement', [AbonnementNotificationController::class, 'verifierObjet'])->whereNumber('id');
+    Route::put('/annonces/{id}/abonnement', [AbonnementNotificationController::class, 'abonnerObjet'])->whereNumber('id');
+    Route::delete('/annonces/{id}/abonnement', [AbonnementNotificationController::class, 'desabonnerObjet'])->whereNumber('id');
+});
 Route::post('/reservations', [ReservationController::class, 'creer'])->middleware(['auth:sanctum', 'throttle:10,1']);
 Route::patch('/reservations/{id}/annuler', [ReservationController::class, 'annuler'])
     ->whereNumber('id')
