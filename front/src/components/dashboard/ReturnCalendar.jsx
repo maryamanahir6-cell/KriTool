@@ -93,6 +93,7 @@ export default function ReturnCalendar({ rentals = [] }) {
   const firstDayOffset = (new Date(year, month, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const totalCells = Math.ceil((firstDayOffset + daysInMonth) / 7) * 7;
+  const weekCount = totalCells / 7;
 
   const returnsByDate = useMemo(() => {
     const grouped = new Map();
@@ -178,181 +179,203 @@ export default function ReturnCalendar({ rentals = [] }) {
         className="return-calendar__grid"
         role="grid"
         aria-label={monthLabel}
+        aria-colcount={7}
+        aria-rowcount={weekCount + 1}
       >
-        {WEEKDAYS.map((weekday) => (
-          <span
-            key={weekday}
-            className="return-calendar__weekday"
-            role="columnheader"
-          >
-            {weekday}
-          </span>
-        ))}
-
-        {Array.from({ length: totalCells }, (_, index) => {
-          const day = index - firstDayOffset + 1;
-          if (day < 1 || day > daysInMonth) {
-            return (
-              <span
-                key={`empty-${index}`}
-                className="return-calendar__empty-day"
-                role="gridcell"
-                aria-hidden="true"
-              />
-            );
-          }
-
-          const date = new Date(year, month, day);
-          const dateKey = toDateKey(date);
-          const dayRentals = returnsByDate.get(dateKey) ?? [];
-          const tooltipId = `return-calendar-tooltip-${dateKey}`;
-          const tooltipPosition =
-            index % 7 >= 4 ? "return-calendar-day__tooltip--right" : "";
-          const tooltipVertical =
-            Math.floor(index / 7) >= 4
-              ? "return-calendar-day__tooltip--above"
-              : "";
-          const label = formatLongDate(date);
-          const rentalNames = dayRentals
-            .map((rental) => rental.toolName)
-            .filter(Boolean)
-            .join(", ");
-          const currentRental =
-            dayRentals[
-              Math.min(activeRentalIndex, Math.max(dayRentals.length - 1, 0))
-            ];
-          const imageUrl = currentRental
-            ? getRentalImage(currentRental)
-            : "";
-          const isSelected = selectedDateKey === dateKey;
-
-          return (
-            <div
-              key={dateKey}
-              className={`return-calendar__day-cell ${
-                dayRentals.length ? "return-calendar__day-cell--has-return" : ""
-              } ${isSelected ? "return-calendar__day-cell--selected" : ""}`}
-              role="gridcell"
-              onMouseEnter={() => {
-                setActiveRentalIndex(0);
-                if (selectedDateKey !== dateKey) setSelectedDateKey(null);
-              }}
+        <div className="return-calendar__row" role="row">
+          {WEEKDAYS.map((weekday) => (
+            <span
+              key={weekday}
+              className="return-calendar__weekday"
+              role="columnheader"
             >
-              <button
-                type="button"
-                className={`return-calendar-day ${
-                  dayRentals.length ? "return-calendar-day--has-return" : ""
-                }`}
-                aria-label={
-                  dayRentals.length
-                    ? `${label}, ${dayRentals.length} retour${dayRentals.length > 1 ? "s" : ""} prévu${dayRentals.length > 1 ? "s" : ""} : ${rentalNames}`
-                    : label
-                }
-                aria-expanded={dayRentals.length ? isSelected : undefined}
-                aria-controls={dayRentals.length ? tooltipId : undefined}
-                onFocus={() => {
-                  if (!dayRentals.length) return;
-                  setSelectedDateKey(dateKey);
-                  setActiveRentalIndex(0);
-                }}
-                onClick={() => {
-                  if (!dayRentals.length) return;
-                  setSelectedDateKey(dateKey);
-                  setActiveRentalIndex(0);
-                }}
-              >
-                <span>{day}</span>
-                {dayRentals.length > 0 && (
-                  <span className="return-calendar-day__marker">
-                    {dayRentals.length}
-                  </span>
-                )}
-              </button>
+              {weekday}
+            </span>
+          ))}
+        </div>
 
-              {currentRental && (
+        {Array.from({ length: weekCount }, (_, weekIndex) => (
+          <div
+            key={`week-${year}-${month}-${weekIndex}`}
+            className="return-calendar__row"
+            role="row"
+          >
+            {Array.from({ length: 7 }, (_, dayOfWeek) => {
+              const index = weekIndex * 7 + dayOfWeek;
+              const day = index - firstDayOffset + 1;
+              if (day < 1 || day > daysInMonth) {
+                return (
+                  <span
+                    key={`empty-${index}`}
+                    className="return-calendar__empty-day"
+                    role="gridcell"
+                    aria-hidden="true"
+                  />
+                );
+              }
+
+              const date = new Date(year, month, day);
+              const dateKey = toDateKey(date);
+              const dayRentals = returnsByDate.get(dateKey) ?? [];
+              const tooltipId = `return-calendar-tooltip-${dateKey}`;
+              const tooltipPosition =
+                index % 7 >= 4 ? "return-calendar-day__tooltip--right" : "";
+              const tooltipVertical =
+                Math.floor(index / 7) >= 4
+                  ? "return-calendar-day__tooltip--above"
+                  : "";
+              const label = formatLongDate(date);
+              const rentalNames = dayRentals
+                .map((rental) => rental.toolName)
+                .filter(Boolean)
+                .join(", ");
+              const currentRental =
+                dayRentals[
+                  Math.min(activeRentalIndex, Math.max(dayRentals.length - 1, 0))
+                ];
+              const imageUrl = currentRental
+                ? getRentalImage(currentRental)
+                : "";
+              const isSelected = selectedDateKey === dateKey;
+
+              return (
                 <div
-                  className={`return-calendar-day__tooltip ${tooltipPosition} ${tooltipVertical}`}
-                  id={tooltipId}
-                  role="group"
-                  aria-label={`${dayRentals.length} retour${dayRentals.length > 1 ? "s" : ""} prévu${dayRentals.length > 1 ? "s" : ""} le ${label}`}
+                  key={dateKey}
+                  className={`return-calendar__day-cell ${
+                    dayRentals.length
+                      ? "return-calendar__day-cell--has-return"
+                      : ""
+                  } ${isSelected ? "return-calendar__day-cell--selected" : ""}`}
+                  role="gridcell"
+                  onMouseEnter={() => {
+                    setActiveRentalIndex(0);
+                    if (selectedDateKey !== dateKey) setSelectedDateKey(null);
+                  }}
                 >
-                  <div
-                    className={`return-calendar-tooltip-item ${
-                      imageUrl
-                        ? ""
-                        : "return-calendar-tooltip-item--no-image"
+                  <button
+                    type="button"
+                    className={`return-calendar-day ${
+                      dayRentals.length ? "return-calendar-day--has-return" : ""
                     }`}
-                    onPointerDown={(event) => {
-                      if (event.target.closest("button")) return;
-                      swipeStartX.current = event.clientX;
-                    }}
-                    onPointerUp={(event) =>
-                      handleSwipeEnd(event, dayRentals.length)
+                    aria-label={
+                      dayRentals.length
+                        ? `${label}, ${dayRentals.length} retour${dayRentals.length > 1 ? "s" : ""} prévu${dayRentals.length > 1 ? "s" : ""} : ${rentalNames}`
+                        : label
                     }
-                    onPointerCancel={() => {
-                      swipeStartX.current = null;
+                    aria-expanded={dayRentals.length ? isSelected : undefined}
+                    aria-controls={dayRentals.length ? tooltipId : undefined}
+                    onFocus={() => {
+                      if (!dayRentals.length) return;
+                      setSelectedDateKey(dateKey);
+                      setActiveRentalIndex(0);
+                    }}
+                    onClick={() => {
+                      if (!dayRentals.length) return;
+                      setSelectedDateKey(dateKey);
+                      setActiveRentalIndex(0);
                     }}
                   >
-                    {imageUrl && (
-                      <img
-                        className="return-calendar-tooltip-item__background"
-                        src={imageUrl}
-                        alt=""
-                        onError={(event) => {
-                          const target = event.currentTarget;
-                          target.style.display = "none";
+                    <span>{day}</span>
+                    {dayRentals.length > 0 && (
+                      <span className="return-calendar-day__marker">
+                        {dayRentals.length}
+                      </span>
+                    )}
+                  </button>
+
+                  {currentRental && (
+                    <div
+                      className={`return-calendar-day__tooltip ${tooltipPosition} ${tooltipVertical}`}
+                      id={tooltipId}
+                      role="group"
+                      aria-label={`${dayRentals.length} retour${dayRentals.length > 1 ? "s" : ""} prévu${dayRentals.length > 1 ? "s" : ""} le ${label}`}
+                    >
+                      <div
+                        className={`return-calendar-tooltip-item ${
+                          imageUrl
+                            ? ""
+                            : "return-calendar-tooltip-item--no-image"
+                        }`}
+                        onPointerDown={(event) => {
+                          if (event.target.closest("button")) return;
+                          swipeStartX.current = event.clientX;
                         }}
-                      />
-                    )}
+                        onPointerUp={(event) =>
+                          handleSwipeEnd(event, dayRentals.length)
+                        }
+                        onPointerCancel={() => {
+                          swipeStartX.current = null;
+                        }}
+                      >
+                        {imageUrl && (
+                          <img
+                            className="return-calendar-tooltip-item__background"
+                            src={imageUrl}
+                            alt=""
+                            onError={(event) => {
+                              const target = event.currentTarget;
+                              target.style.display = "none";
+                            }}
+                          />
+                        )}
 
-                    {dayRentals.length > 1 && (
-                      <>
-                        <button
-                          type="button"
-                          className="return-calendar-tooltip-item__nav return-calendar-tooltip-item__nav--previous"
-                          aria-label="Retour précédent"
-                          onClick={() => changeRental(-1, dayRentals.length)}
-                        >
-                          <ChevronLeft size={15} aria-hidden="true" />
-                        </button>
-                        <span
-                          className="return-calendar-tooltip-item__count"
-                          aria-live="polite"
-                        >
-                          {Math.min(activeRentalIndex, dayRentals.length - 1) + 1}{" "}
-                          / {dayRentals.length}
+                        {dayRentals.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              className="return-calendar-tooltip-item__nav return-calendar-tooltip-item__nav--previous"
+                              aria-label="Retour précédent"
+                              onClick={() =>
+                                changeRental(-1, dayRentals.length)
+                              }
+                            >
+                              <ChevronLeft size={15} aria-hidden="true" />
+                            </button>
+                            <span
+                              className="return-calendar-tooltip-item__count"
+                              aria-live="polite"
+                            >
+                              {Math.min(
+                                activeRentalIndex,
+                                dayRentals.length - 1,
+                              ) + 1}{" "}
+                              / {dayRentals.length}
+                            </span>
+                            <button
+                              type="button"
+                              className="return-calendar-tooltip-item__nav return-calendar-tooltip-item__nav--next"
+                              aria-label="Retour suivant"
+                              onClick={() =>
+                                changeRental(1, dayRentals.length)
+                              }
+                            >
+                              <ChevronRight size={15} aria-hidden="true" />
+                            </button>
+                          </>
+                        )}
+
+                        <span className="return-calendar-tooltip-item__details">
+                          <span className="return-calendar-tooltip-item__name">
+                            {currentRental.toolName ?? "Matériel réservé"}
+                          </span>
+                          <span className="return-calendar-tooltip-item__owner">
+                            {currentRental.ownerName ?? "Loueur"}
+                          </span>
+                          <span className="return-calendar-tooltip-item__date">
+                            {label}
+                            {currentRental.returnTime
+                              ? ` · ${currentRental.returnTime}`
+                              : ""}
+                          </span>
                         </span>
-                        <button
-                          type="button"
-                          className="return-calendar-tooltip-item__nav return-calendar-tooltip-item__nav--next"
-                          aria-label="Retour suivant"
-                          onClick={() => changeRental(1, dayRentals.length)}
-                        >
-                          <ChevronRight size={15} aria-hidden="true" />
-                        </button>
-                      </>
-                    )}
-
-                    <span className="return-calendar-tooltip-item__details">
-                      <span className="return-calendar-tooltip-item__name">
-                        {currentRental.toolName ?? "Matériel réservé"}
-                      </span>
-                      <span className="return-calendar-tooltip-item__owner">
-                        {currentRental.ownerName ?? "Loueur"}
-                      </span>
-                      <span className="return-calendar-tooltip-item__date">
-                        {label}
-                        {currentRental.returnTime
-                          ? ` · ${currentRental.returnTime}`
-                          : ""}
-                      </span>
-                    </span>
-                  </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        ))}
       </div>
     </article>
   );
