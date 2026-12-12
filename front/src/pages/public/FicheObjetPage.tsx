@@ -26,6 +26,7 @@ import {
   resolveFallbackAsset,
   trouverAnnonceParId,
 } from "../../features/catalogue/useRechercheAnnonces";
+import { useDefilementPhotos } from "../../features/catalogue/useDefilementPhotos";
 import {
   activerAbonnementObjet,
   desactiverAbonnementObjet,
@@ -406,7 +407,6 @@ export default function FicheObjetPage() {
   const [enCoursAlerte, setEnCoursAlerte] = useState(false);
   const [profilOuvert, setProfilOuvert] = useState(false);
   const [preuveAcceptee, setPreuveAcceptee] = useState(false);
-  const [photoActive, setPhotoActive] = useState(0);
   const [propositions, setPropositions] = useState<AnnonceRecherche[]>([]);
   const [disponibilites, setDisponibilites] =
     useState<DisponibilitesAnnonce | null>(null);
@@ -414,6 +414,21 @@ export default function FicheObjetPage() {
     "chargement" | "succes" | "erreur"
   >("chargement");
   const [erreurDisponibilites, setErreurDisponibilites] = useState("");
+
+  const photos = useMemo(
+    () => {
+      if (!annonce) return [];
+      return [annonce.photo, ...(annonce.photos ?? [])].filter(
+        (photo, index, list): photo is string =>
+          Boolean(photo) && list.indexOf(photo) === index,
+      );
+    },
+    [annonce],
+  );
+  const [photoActive, setPhotoActive] = useDefilementPhotos(
+    photos.length,
+    annonce?.annonce_id,
+  );
 
   useEffect(() => {
     if (matchingState) {
@@ -642,10 +657,6 @@ export default function FicheObjetPage() {
       (modeRetour === "livraison" ? fraisLivraison : 0)
     : 0;
   const totalEstime = totalLocation * quantite + totalLivraison;
-  const photos = [annonce.photo, ...(annonce.photos ?? [])].filter(
-    (photo, index, list): photo is string =>
-      Boolean(photo) && list.indexOf(photo) === index,
-  );
   const imageSrc = resolveAnnoncePhoto(
     photos[photoActive] ?? null,
     annonce.categorie,
