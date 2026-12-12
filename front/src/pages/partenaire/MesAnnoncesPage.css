@@ -11,3 +11,32 @@
 .annonce-archive-icon { color: #ac4511; }
 .annonce-archive-dialog h2 { margin: .6rem 0; }
 .annonce-archive-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.ws-card-grid.mes-annonces-grille {
+  grid-template-columns: repeat(auto-fill, min(100%, 280px));
+  justify-content: start;
+  gap: 10px;
+}
+
+.mes-annonces-grille .ws-listing {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.mes-annonces-grille .ws-listing-image {
+  height: 140px;
+}
+
+.mes-annonces-grille .ws-listing-body {
+  padding: 12px;
+}
+
+.mes-annonces-grille .ws-actions {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mes-annonces-grille .ws-btn {
+  padding: 6px 8px;
+  font-size: 0.8rem;
+}

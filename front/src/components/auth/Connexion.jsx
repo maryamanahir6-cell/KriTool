@@ -32,12 +32,22 @@ function Connexion({ onInscription, onMotDePasseOublie, onLogin }) {
                 }),
             });
 
-            const resultat = await reponse.json();
-
             if (!reponse.ok) {
-                setErreur(resultat.message || 'Connexion impossible.');
+                const messages = {
+                    401: 'Adresse e-mail ou mot de passe incorrect.',
+                    403: 'La connexion à ce compte est indisponible.',
+                    422: 'Vérifiez votre adresse e-mail et les informations saisies.',
+                    429: 'Trop de tentatives. Patientez avant de réessayer.',
+                };
+
+                setErreur(
+                    messages[reponse.status] ??
+                    'Connexion momentanément indisponible. Réessayez dans quelques instants.'
+                );
                 return;
             }
+
+            const resultat = await reponse.json();
 
             if (typeof resultat.token !== 'string' || !resultat.token) {
                 throw new Error('Le serveur n’a pas renvoyé de jeton de connexion.');
@@ -45,11 +55,11 @@ function Connexion({ onInscription, onMotDePasseOublie, onLogin }) {
 
             await onLogin(resultat.token);
         } catch (error) {
-            setErreur(error.name === 'AbortError'
+            setErreur(error instanceof Error && error.name === 'AbortError'
                 ? 'Le serveur met trop de temps à répondre. Réessaie dans un instant.'
                 : error instanceof TypeError
                     ? 'Impossible de contacter le serveur Laravel.'
-                    : error.message || 'Impossible de contacter le serveur Laravel.');
+                    : 'Connexion momentanément indisponible. Réessayez dans quelques instants.');
         } finally {
             window.clearTimeout(timeout);
             setChargement(false);
