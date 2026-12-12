@@ -8,8 +8,9 @@ import {
   type CategorieAnnonce,
 } from '../../features/annonces/annonces.api';
 
-import { ImagePlus, Trash2, Image as IconePhoto, Package, CalendarDays, Coins, ArrowLeft, Save } from 'lucide-react';
-import { lireGalerie, enregistrerGalerie, type Photo, type PhotoServeur } from './photosAnnonce';
+import { ImagePlus, Trash2, Image as IconePhoto, Package, CalendarDays, Coins, ArrowLeft, Save, ChevronLeft, ChevronRight } from 'lucide-react';
+import { lireGalerie, type Photo, type PhotoServeur } from './photosAnnonce';
+import { useDefilementPhotos } from '../../features/catalogue/useDefilementPhotos';
 import './ModifierAnnoncePage.css';
 
 function Miniature({ item }: { item: Photo }) {
@@ -22,6 +23,32 @@ function Miniature({ item }: { item: Photo }) {
   }, [item]);
   const src = 'photo' in item ? item.photo.url : url;
   return src ? <img src={src} alt={'photo' in item ? 'Photo enregistrée' : item.fichier.name} /> : null;
+}
+
+function Diaporama({ photos, couverture, nom, details }: {
+  photos: Photo[]; couverture: string | null; nom: string; details: string;
+}) {
+  const [position, setPosition] = useDefilementPhotos(photos.length);
+  const index = Math.min(position, Math.max(0, photos.length - 1));
+  const multiple = photos.length > 1;
+
+  function avancer(delta: number) {
+    setPosition((index + delta + photos.length) % photos.length);
+  }
+
+  return <section className="edition-apercu" aria-label="Aperçu des photos de l’annonce">
+    <div className="edition-piste" style={{ transform: 'translateX(-' + index * 100 + '%)' }}>
+      {photos.length ? photos.map((p, i) =>
+        <div className="edition-diapo" key={p.cle} aria-hidden={i !== index}><Miniature item={p} /></div>)
+        : couverture ? <img src={couverture} alt="Couverture actuelle" /> : <IconePhoto size={32} />}
+    </div>
+    <div className="edition-legende"><strong>{nom || 'Équipement'}</strong><span>{details}</span></div>
+    {multiple && <nav className="edition-commandes" aria-label="Commandes du diaporama">
+      <button type="button" onClick={() => avancer(-1)} aria-label="Photo précédente"><ChevronLeft size={16} /></button>
+      <span>{index + 1} / {photos.length}</span>
+      <button type="button" onClick={() => avancer(1)} aria-label="Photo suivante"><ChevronRight size={16} /></button>
+    </nav>}
+  </section>;
 }
 
 type PartenaireContext = { base: string };
@@ -175,6 +202,10 @@ function Edition({ listingId }: { listingId?: string }) {
       setAvisPhotos('Conservez entre 1 et 8 photos.');
       return;
     }
+    if (initiales && (photos.length !== initiales.length || photos.some(p => 'fichier' in p))) {
+      setErreur('Le serveur ne prend pas encore en charge la modification des photos. Aucune modification n’a été envoyée. Restaurez la galerie d’origine pour enregistrer les autres champs.');
+      return;
+    }
     verrou.current = true;
 
     setEnregistrement(true);
@@ -196,20 +227,14 @@ function Edition({ listingId }: { listingId?: string }) {
         date_dispo_debut: champs.date_dispo_debut,
         date_dispo_fin: champs.date_dispo_fin,
       };
-      if (initiales && (photos.length !== initiales.length || photos.some(p => 'fichier' in p))) {
-        await enregistrerGalerie(annonce.annonce_id, donnees, photos, initiales);
-      } else {
-        await modifierAnnoncePartenaire(annonce.annonce_id, donnees);
-      }
+      await modifierAnnoncePartenaire(annonce.annonce_id, donnees);
       navigate(`${base}/annonces`, { state: { notice: 'Annonce modifiée avec succès.' } });
     } catch (cause) {
       const status = cause && typeof cause === 'object' && 'status' in cause ? cause.status : undefined;
       verrou.current = false;
       if (status === 422) setErreur('Certains champs ou fichiers ont été refusés. Vérifiez les dates, les montants et les photos.');
       else if (status === 413) setErreur('L’ensemble des fichiers dépasse la taille acceptée par le serveur.');
-      else if (cause instanceof Error && cause.message === 'Galerie non confirmée') {
-        setErreur('La réponse de KriTool ne confirme pas les photos attendues. Vérifiez la galerie dans un autre onglet avant de renvoyer.');
-      } else setErreur('Enregistrement non confirmé. Votre saisie reste disponible dans cet onglet.');
+      else setErreur('Enregistrement non confirmé. Votre saisie reste disponible dans cet onglet.');
       setEnregistrement(false);
     }
   }
@@ -312,11 +337,8 @@ function Edition({ listingId }: { listingId?: string }) {
             </div>
             <fieldset className="ws-panel edition-photos" disabled={enregistrement}>
               <legend><IconePhoto size={18} /> Photos de l’annonce</legend>
-              <div className="edition-apercu">
-                {photos[0] ? <Miniature item={photos[0]} /> : annonce.photo_url ? <img src={annonce.photo_url} alt="Couverture actuelle" /> : <IconePhoto size={32} />}
-                <div><strong>{champs.nom || 'Équipement'}</strong>
-                  <span>{[champs.ville, champs.prix_par_jour && champs.prix_par_jour + ' MAD / jour'].filter(Boolean).join(' · ')}</span></div>
-              </div>
+              <Diaporama photos={photos} couverture={annonce.photo_url} nom={champs.nom}
+                details={[champs.ville, champs.prix_par_jour && champs.prix_par_jour + ' MAD / jour'].filter(Boolean).join(' · ')} />
               {initiales === null ? <>
                 
                 <p role="status">La galerie complète est indisponible. Vous pouvez modifier les autres informations.</p>

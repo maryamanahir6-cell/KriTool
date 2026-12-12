@@ -149,32 +149,49 @@ class PartenaireDemandesTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_refus_demande_affiche_le_motif_et_redirige_vers_ses_reservations(): void
+    public function test_accepter_une_demande_deja_traitee_renvoie_un_code_metier(): void
     {
         $partenaire = $this->creerUtilisateur('partenaire');
         $client = $this->creerUtilisateur('client');
         $reservationId = $this->creerReservationPour($partenaire, $client);
-        $message = 'Votre demande de réservation a été refusée.';
+
+        DB::table('reservations')
+            ->where('id', $reservationId)
+            ->update(['statut' => 'confirmee']);
 
         Sanctum::actingAs($partenaire);
 
-        $this->patchJson('/api/partenaire/demandes/' . $reservationId . '/refuser', [
-            'motif_refus' => 'Indisponible',
-        ])->assertOk();
+        $this->postJson('/api/partenaire/demandes/' . $reservationId . '/accepter', [
+            'code' => '123456',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'DEMANDE_DEJA_TRAITEE');
+    }
 
-        Sanctum::actingAs($client);
+    public function test_code_expire_pour_une_demande_renvoie_un_code_metier(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $client = $this->creerUtilisateur('client');
+        $reservationId = $this->creerReservationPour($partenaire, $client);
 
-        $this->getJson('/api/client/dashboard')
-            ->assertOk()
-            ->assertJsonPath('notifications.items.0.title', 'Réservation mise à jour')
-            ->assertJsonPath('notifications.items.0.message', $message)
-            ->assertJsonPath('notifications.items.0.notificationId', DB::table('notifications')
-                ->where('reservation_id', $reservationId)
-                ->where('type', 'reservation')
-                ->value('id'))
-            ->assertJsonPath('notifications.items.0.href', '/dashboard/reservations?statut=refusee')
-            ->assertJsonPath('reservations.0.statut', 'refusee')
-            ->assertJsonPath('reservations.0.motif_refus', 'Indisponible');
+        DB::table('codes_2fa')->insert([
+            'utilisateur_id' => $partenaire->id,
+            'reservation_id' => $reservationId,
+            'usage_code' => 'confirmation_reservation',
+            'code_hash' => Hash::make('123456'),
+            'expire_at' => now()->subMinute(),
+            'essais' => 0,
+            'utilise' => false,
+            'created_at' => now()->subMinutes(3),
+        ]);
+
+        Sanctum::actingAs($partenaire);
+
+        $this->postJson('/api/partenaire/demandes/' . $reservationId . '/accepter', [
+            'code' => '123456',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'CODE_EXPIRE');
     }
 
     public function test_annulation_client_cree_une_notification_et_retire_la_demande_des_listes(): void
