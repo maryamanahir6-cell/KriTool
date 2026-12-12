@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Partenaire;
 use App\Http\Controllers\Controller;
 use App\Services\DisponibiliteAnnonce;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -217,7 +218,7 @@ class DemandeController extends Controller
 
         if ($reservation->statut !== 'en_attente') {
             return response()->json([
-                'message' => 'Cette demande ne peut plus être acceptée.'
+                'code' => 'DEMANDE_DEJA_TRAITEE',
             ], 422);
         }
 
@@ -247,7 +248,7 @@ class DemandeController extends Controller
 
         if ($reservation->statut !== 'en_attente') {
             return response()->json([
-                'message' => 'Cette demande n’est plus en attente.'
+                'code' => 'DEMANDE_DEJA_TRAITEE',
             ], 422);
         }
 
@@ -260,14 +261,14 @@ class DemandeController extends Controller
         );
 
         if ($resultat !== 'valide') {
-            $messages = [
-                'expire' => 'Code expiré ou introuvable. Demandez un nouveau code.',
-                'incorrect' => 'Code incorrect.',
-                'limite' => 'Nombre maximal de tentatives atteint. Demandez un nouveau code.',
+            $codes = [
+                'expire' => 'CODE_EXPIRE',
+                'incorrect' => 'CODE_INCORRECT',
+                'limite' => 'CODE_TENTATIVES_MAX',
             ];
 
             return response()->json([
-                'message' => $messages[$resultat] ?? 'Code invalide.'
+                'code' => $codes[$resultat] ?? 'CODE_INCORRECT',
             ], $resultat === 'limite' ? 429 : 422);
         }
 
@@ -282,7 +283,7 @@ class DemandeController extends Controller
             if (!$r || $r->statut !== 'en_attente') {
                 return [
                     'success' => false,
-                    'message' => 'Cette demande n’est plus en attente.'
+                    'code' => 'DEMANDE_DEJA_TRAITEE',
                 ];
             }
 
@@ -324,7 +325,7 @@ class DemandeController extends Controller
             )) {
                 return [
                     'success' => false,
-                    'message' => 'Stock insuffisant pour cette période.'
+                    'code' => 'STOCK_INSUFFISANT',
                 ];
             }
 
@@ -357,7 +358,7 @@ class DemandeController extends Controller
 
         if (!$confirmation['success']) {
             return response()->json([
-                'message' => $confirmation['message']
+                'code' => $confirmation['code'] ?? 'DEMANDE_DEJA_TRAITEE',
             ], 422);
         }
 
@@ -422,11 +423,11 @@ class DemandeController extends Controller
 
         if ($reservation->statut !== 'en_attente') {
             return response()->json([
-                'message' => 'Seules les demandes en attente peuvent être refusées.'
+                'code' => 'DEMANDE_DEJA_TRAITEE',
             ], 422);
         }
 
-        DB::transaction(function () use ($id, $data, $reservation) {
+        $refusee = DB::transaction(function () use ($id, $data, $reservation) {
 
             $r = DB::table('reservations')
                 ->where('id', $id)
@@ -434,7 +435,7 @@ class DemandeController extends Controller
                 ->first();
 
             if (!$r || $r->statut !== 'en_attente') {
-                abort(422, 'Cette demande ne peut plus être refusée.');
+                return false;
             }
 
             DB::table('reservations')
@@ -454,7 +455,15 @@ class DemandeController extends Controller
                 'lu' => false,
                 'created_at' => now(),
             ]);
+
+            return true;
         });
+
+        if (!$refusee) {
+            return response()->json([
+                'code' => 'DEMANDE_DEJA_TRAITEE',
+            ], 422);
+        }
 
         return response()->json([
             'message' => 'Demande refusée avec succès.'
@@ -504,14 +513,14 @@ class DemandeController extends Controller
         );
 
         if ($resultat !== 'valide') {
-            $messages = [
-                'expire' => 'Code expiré ou introuvable. Demandez un nouveau code.',
-                'incorrect' => 'Code incorrect.',
-                'limite' => 'Nombre maximal de tentatives atteint.',
+            $codes = [
+                'expire' => 'CODE_EXPIRE',
+                'incorrect' => 'CODE_INCORRECT',
+                'limite' => 'CODE_TENTATIVES_MAX',
             ];
 
             return response()->json([
-                'message' => $messages[$resultat] ?? 'Code invalide.'
+                'code' => $codes[$resultat] ?? 'CODE_INCORRECT',
             ], $resultat === 'limite' ? 429 : 422);
         }
 
@@ -541,19 +550,25 @@ class DemandeController extends Controller
     {
         $token = $request->header('X-Fiche-Client-Token');
 
-        abort_if(!$token, 403, 'Vérification nécessaire.');
+        if (!$token) {
+            throw new HttpResponseException(response()->json([
+                'code' => 'PROFIL_ACCES_EXPIRE',
+            ], 403));
+        }
 
         $cle = 'fiche_client:' . hash('sha256', $token);
 
         $autorisation = Cache::store('file')->get($cle);
 
-        abort_if(
+        if (
             !$autorisation
             || $autorisation['partenaire_id'] !== $partenaireId
-            || $autorisation['reservation_id'] !== $id,
-            403,
-            'Accès expiré ou non autorisé.'
-        );
+            || $autorisation['reservation_id'] !== $id
+        ) {
+            throw new HttpResponseException(response()->json([
+                'code' => 'PROFIL_ACCES_EXPIRE',
+            ], 403));
+        }
 
         return $autorisation;
     }

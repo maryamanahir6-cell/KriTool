@@ -149,6 +149,51 @@ class PartenaireDemandesTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_accepter_une_demande_deja_traitee_renvoie_un_code_metier(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $client = $this->creerUtilisateur('client');
+        $reservationId = $this->creerReservationPour($partenaire, $client);
+
+        DB::table('reservations')
+            ->where('id', $reservationId)
+            ->update(['statut' => 'confirmee']);
+
+        Sanctum::actingAs($partenaire);
+
+        $this->postJson('/api/partenaire/demandes/' . $reservationId . '/accepter', [
+            'code' => '123456',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'DEMANDE_DEJA_TRAITEE');
+    }
+
+    public function test_code_expire_pour_une_demande_renvoie_un_code_metier(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $client = $this->creerUtilisateur('client');
+        $reservationId = $this->creerReservationPour($partenaire, $client);
+
+        DB::table('codes_2fa')->insert([
+            'utilisateur_id' => $partenaire->id,
+            'reservation_id' => $reservationId,
+            'usage_code' => 'confirmation_reservation',
+            'code_hash' => Hash::make('123456'),
+            'expire_at' => now()->subMinute(),
+            'essais' => 0,
+            'utilise' => false,
+            'created_at' => now()->subMinutes(3),
+        ]);
+
+        Sanctum::actingAs($partenaire);
+
+        $this->postJson('/api/partenaire/demandes/' . $reservationId . '/accepter', [
+            'code' => '123456',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'CODE_EXPIRE');
+    }
+
     public function test_annulation_client_cree_une_notification_et_retire_la_demande_des_listes(): void
     {
         $partenaire = $this->creerUtilisateur('partenaire');
