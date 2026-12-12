@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
 
 class AnnonceController extends Controller
 {
@@ -109,6 +110,15 @@ try {
             foreach ($fichiersEnregistresPHOTOS as $chemin) {
                 Storage::disk('public')->delete($chemin);
             }
+            Log::error('Erreur création annonce partenaire', [
+                'exception' => get_class($e),
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'user_id' => optional($user)->id,
+                'trace' => $e->getTraceAsString(),
+            ]);
+
             throw $e;
         }
 //la reponse en json
