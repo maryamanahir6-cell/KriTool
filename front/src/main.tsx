@@ -1,11 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import '@fontsource-variable/plus-jakarta-sans';
 import App from './App.jsx';
 import { fetchDashboardData } from './api/clientApi.js';
 import { fetchProfile } from './api/profileApi.js';
 import { workspacePreview } from './features/workspace/demoConfig.js';
 import './styles.css';
+
 
 const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase();
 const isClientWorkspace =

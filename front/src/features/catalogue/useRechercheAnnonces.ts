@@ -7,6 +7,7 @@ import type {
   TriAnnonce,
 } from '../annonces/annonces.types';
 import { chargerCategoriesAnnonce } from '../annonces/annonces.api';
+import { asset } from '../../catalogue';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 const initialFiltres: RechercheFiltres = {
@@ -41,13 +42,13 @@ export const ETAT_LABELS: Record<string, string> = {
 };
 
 const fallbackPhotos: Record<string, string> = {
-  perceuses: '/kritool/drill.webp',
-  scies: '/kritool/circular-saw.webp',
-  poncage: '/kritool/orbital-sander.webp',
-  peinture: '/kritool/repair.webp',
-  mesure: '/kritool/spirit-level.webp',
-  jardin: '/kritool/garden.webp',
-  reparation: '/kritool/wrench.webp',
+  perceuses: asset('drill'),
+  scies: asset('circular-saw'),
+  poncage: asset('orbital-sander'),
+  peinture: asset('repair'),
+  mesure: asset('spirit-level'),
+  jardin: asset('garden'),
+  reparation: asset('wrench'),
 };
 
 export function formatDateFR(value: string | null | undefined): string {
@@ -72,7 +73,7 @@ export function resolveFallbackAsset(categorie: string | null | undefined): stri
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
   const key = Object.keys(fallbackPhotos).find((candidate) => normalized.includes(candidate));
-  return key ? fallbackPhotos[key] : '/kritool/wrench.webp';
+  return key ? fallbackPhotos[key] : asset('wrench');
 }
 
 export function resolveAnnoncePhoto(
