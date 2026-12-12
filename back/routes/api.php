@@ -13,7 +13,9 @@ use App\Http\Controllers\AbonnementNotificationController;
 use App\Http\Controllers\ReclamationController;
 use App\Http\Controllers\Client\ReservationController;
 use App\Http\Controllers\Admin\PremiumAdminController;
+use App\Http\Controllers\Partenaire\PaiementPremiumController;
 use App\Http\Controllers\Admin\RevenusAdminController;
+use App\Http\Controllers\Partenaire\TableauBordPartenaireController;
 Route::post('/inscription',[AuthController::class,'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion',[AuthController::class,'connexion'])->middleware('throttle:10,1');
 Route::post('/2fa/verifier',[AuthController::class,'verifierCode'])->middleware('throttle:10,1');
@@ -40,6 +42,12 @@ Route::middleware('auth:sanctum')
         );
 Route::post('/annonces/{id}/premium',[PremiumController::class, 'creerDemandePremium']
         );
+    });
+Route::middleware('auth:sanctum')
+    ->prefix('partenaire/demandes-premium')
+    ->group(function () {
+        Route::post('/{id}/paiement', [PaiementPremiumController::class, 'creerSession'])
+            ->whereNumber('id');
     });
 //pour les demandes premium cote admin 
 
@@ -135,7 +143,14 @@ Route::middleware('auth:sanctum')->group(function () {
     });
     Route::get('/admin/reclamations/comptes', [ReclamationController::class, 'compteurs']);
 });
-?>
-
-
+//tableau de bort de partanaire
+Route::middleware('auth:sanctum')->prefix('partenaire/tableau-bord')
+    ->group(function () {
+Route::get('/statistiques', [ TableauBordPartenaireController::class,
+            'statistiques'
+]);
+Route::get('/activite', [ TableauBordPartenaireController::class,
+            'activite'
+        ]);
+ });
 

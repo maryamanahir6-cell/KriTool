@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useLogout } from "../../hooks/useLogout";
-import logoMark from "../../assets/logoKritool.webp";
+import logoMark from "../../assets/logoKritool.webp?no-inline";
 import "./Navbar.css";
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
@@ -119,7 +119,7 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
       <div className="jir-nav__bar">
         <Link to="/" className="jir-nav__brand" onClick={closeMenu}>
           <span className="jir-nav__brand-icon" aria-hidden="true">
-            <img src={logoMark} className="logo__mark" alt="" />
+            <img src={logoMark} className="logo__mark" alt="" width={72} height={72} />
           </span>
           <span className="jir-nav__brand-text">
             <strong>Kri<span>Tool</span></strong>

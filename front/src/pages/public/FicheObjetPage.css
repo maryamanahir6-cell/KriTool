@@ -2,7 +2,7 @@
   width: min(1320px, calc(100% - clamp(28px, 5vw, 72px)));
   margin-inline: auto;
   padding-block: 28px 60px;
-  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  font-family: "Plus Jakarta Sans Variable", "Segoe UI", sans-serif;
   color: var(--ink, #142836);
 }
 

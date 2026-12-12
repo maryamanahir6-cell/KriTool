@@ -1,12 +1,42 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import "./DashboardAnimation.css";
 import "./Card.css";
 
 export default function DashboardAnimation({ onNewReservation }) {
+  const videoRef = useRef(null);
+  const [playbackError, setPlaybackError] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || prefersReducedMotion || !("IntersectionObserver" in window)) {
+      return;
+    }
+
+    let active = true;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          video.play().catch((error) => {
+            if (active && error.name !== "AbortError") setPlaybackError(true);
+          });
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: 0.1 },
+    );
+
+    observer.observe(video);
+    return () => {
+      active = false;
+      observer.disconnect();
+      video.pause();
+    };
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -40,19 +70,26 @@ export default function DashboardAnimation({ onNewReservation }) {
       </div>
 
       <video
+        ref={videoRef}
         className="dashboard-animation__video"
-        autoPlay={!prefersReducedMotion}
         loop={!prefersReducedMotion}
         muted
         playsInline
         controls={prefersReducedMotion}
-        preload="metadata"
-        poster="/videos/craftsman-tool-logo-poster.jpg"
+        preload="none"
+        poster="/videos/craftsman-tool-logo-poster.webp"
+        aria-hidden={!prefersReducedMotion}
         aria-label="Animation d'un artisan peignant le logo KriTool"
+        onError={() => setPlaybackError(true)}
       >
         <source src="/videos/craftsman-tool-logo.mp4" type="video/mp4" />
         Votre navigateur ne prend pas en charge la lecture des vidéos.
       </video>
+      {playbackError && (
+        <p className="dashboard-animation__video-error" role="status">
+          L’animation vidéo n’a pas pu être lue.
+        </p>
+      )}
     </article>
   );
 }

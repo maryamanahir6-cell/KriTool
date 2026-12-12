@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Mail, Phone, MapPin } from "lucide-react";
-import logoMark from "../../assets/logoKritool.webp";
+import logoMark from "../../assets/logoKritool.webp?no-inline";
 import "./Footer.css";
 
 const COLUMNS = [
@@ -35,7 +35,7 @@ function FooterBrand() {
     <div className="footer__brand">
       <Link to="/" className="logo">
         <span className="logo__icon" aria-hidden="true">
-          <img className="logo__mark" src={logoMark} alt="" />
+          <img className="logo__mark" src={logoMark} alt="" width={72} height={72} />
         </span>
         <span className="logo__text">
           <strong>KriTool</strong>

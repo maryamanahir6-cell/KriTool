@@ -1,6 +1,6 @@
 import { ClipboardList, LayoutGrid, Sparkles, Wallet } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import logo from '../../assets/logoKritool.webp';
+import logo from '../../assets/logoKritool.webp?no-inline';
 import { useLogout } from '../../hooks/useLogout';
 import './AdminLayout.css';
 

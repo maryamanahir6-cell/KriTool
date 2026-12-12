@@ -1,4 +1,5 @@
 import { mockDashboard } from "../data/mockDashboard";
+import { once } from "./once";
 
 const DEMO_DELAY_MS = 250;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");
@@ -26,45 +27,78 @@ function waitForDemoResponse(signal) {
   });
 }
 
-export async function fetchDashboardData({ signal } = {}) {
-  if (USE_MOCK_DASHBOARD) {
-    await waitForDemoResponse(signal);
-    return mockDashboard;
-  }
-
+function fetchDashboardRequest(token) {
   if (!API_BASE_URL) {
     throw new Error("VITE_API_BASE_URL n’est pas configurée.");
   }
 
-  const token = localStorage.getItem("token");
-  if (!token) {
-    throw new Error("Connecte-toi pour accéder au tableau de bord.");
-  }
-
-  const response = await fetch(`${API_BASE_URL}/client/dashboard`, {
+  return fetch(`${API_BASE_URL}/client/dashboard`, {
     headers: {
       Accept: "application/json",
       Authorization: `Bearer ${token}`,
     },
-    signal,
+  }).then(async (response) => {
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("Le serveur a renvoyé une réponse invalide.");
+    }
+
+    if (response.status === 401) {
+      throw new Error("Ta session a expiré. Reconnecte-toi.");
+    }
+
+    if (!response.ok) {
+      throw new Error(result.message || "Impossible de charger le tableau de bord.");
+    }
+
+    return result;
   });
+}
 
-  let result;
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error("Le serveur a renvoyé une réponse invalide.");
+function withAbortSignal(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) {
+    return Promise.reject(new DOMException("Requête annulée.", "AbortError"));
   }
 
-  if (response.status === 401) {
-    throw new Error("Ta session a expiré. Reconnecte-toi.");
+  return new Promise((resolve, reject) => {
+    const cancel = () => {
+      signal.removeEventListener("abort", cancel);
+      reject(new DOMException("Requête annulée.", "AbortError"));
+    };
+
+    signal.addEventListener("abort", cancel, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", cancel);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener("abort", cancel);
+        reject(error);
+      },
+    );
+  });
+}
+
+export function fetchDashboardData({ signal } = {}) {
+  if (USE_MOCK_DASHBOARD) {
+    return waitForDemoResponse(signal).then(() => mockDashboard);
   }
 
-  if (!response.ok) {
-    throw new Error(result.message || "Impossible de charger le tableau de bord.");
+  const token = localStorage.getItem("token");
+  if (!token) {
+    return Promise.reject(
+      new Error("Connecte-toi pour accéder au tableau de bord."),
+    );
   }
 
-  return result;
+  return withAbortSignal(
+    once(`dashboard:${token}`, () => fetchDashboardRequest(token)),
+    signal,
+  );
 }
 
 export async function annulerReservation(id) {

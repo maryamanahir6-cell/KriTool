@@ -44,7 +44,7 @@ function PartnerStory() {
           }}
         >
           <div className="hero-tool__lift">
-            <img className="hero-tool__image" src={drill} alt="" draggable="false" />
+            <img className="hero-tool__image" src={drill} alt="" width={333} height={344} draggable="false" />
           </div>
         </div>
         <div className="kt-partner-scene__badge kt-partner-scene__badge--top">

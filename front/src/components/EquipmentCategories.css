@@ -3,7 +3,7 @@
     margin-inline: auto;
     padding-block: clamp(34px, 4.3vw, 76px);
     color: var(--ink, #182638);
-    font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+    font-family: "Plus Jakarta Sans Variable", "Segoe UI", sans-serif;
 }
 
 .equipment-categories *,

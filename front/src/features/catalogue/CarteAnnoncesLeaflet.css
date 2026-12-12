@@ -112,7 +112,7 @@
   border-radius: 999px;
   background: #142836;
   color: #fff;
-  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  font-family: "Plus Jakarta Sans Variable", "Segoe UI", sans-serif;
   font-size: 12px;
   font-weight: 750;
   white-space: nowrap;
@@ -151,7 +151,7 @@
 
 .kt-map-popup {
   display: grid;
-  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  font-family: "Plus Jakarta Sans Variable", "Segoe UI", sans-serif;
   color: #142836;
 }
 

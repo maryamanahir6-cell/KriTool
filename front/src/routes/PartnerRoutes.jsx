@@ -5,9 +5,10 @@ import MesAnnoncesPage from "../pages/partenaire/MesAnnoncesPage";
 import ModifierAnnoncePage from "../pages/partenaire/ModifierAnnoncePage";
 import {
   ClaimsPage, ClientProfilePage,
-  PartnerOverview, RentalPage, RentalsPage,
+  RentalPage, RentalsPage,
   WorkspaceNotFound,
 } from "../features/workspace/WorkspacePages";
+import TableauBordPartenairePage from "../pages/partenaire/TableauBordPartenairePage";
 import DemandesRecuesPage from "../pages/partenaire/DemandesRecuesPage";
 import DetailDemandePage from "../pages/partenaire/DetailDemandePage";
 import HistoriquePartenairePage from "../pages/partenaire/HistoriquePartenairePage";
@@ -22,7 +23,7 @@ export default function PartnerRoutes({ location, returnTo, profile }) {
     <Routes location={location}>
       <Route path="/partner" element={<DashboardLayout role="partner" returnTo={returnTo} profile={profile} />}>
         <Route index element={<Navigate to="overview" replace />} />
-        <Route path="overview" element={<PartnerOverview />} />
+        <Route path="overview" element={<TableauBordPartenairePage />} />
         <Route path="ajouter-annonce" element={<AjouterAnnonce />} />
         <Route path="annonces" element={<MesAnnoncesPage />} />
         <Route path="annonces/:listingId/modifier" element={<ModifierAnnoncePage />} />

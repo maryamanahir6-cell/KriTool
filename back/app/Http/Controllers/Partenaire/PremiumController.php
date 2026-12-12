@@ -148,6 +148,14 @@ class PremiumController extends Controller
             ->where('d.statut_demande', 'en_attente')
             ->first();
 
+        $aPayer = $this->requeteDemandes()
+    ->where('d.annonce_id', $id)
+    ->where('d.partenaire_id', $user->id)
+    ->where('d.statut_demande', 'acceptee')
+    ->whereIn('d.statut_paiement', ['en_attente', 'autorise'])
+    ->orderByDesc('d.id')
+    ->first();
+
         return response()->json([
             'data' => [
                 'annonce' => [
@@ -162,6 +170,9 @@ class PremiumController extends Controller
                 'demande_en_cours' => $enCours
                     ? $this->formaterDemande($enCours)
                     : null,
+                'demande_a_payer' => $aPayer
+    ? $this->formaterDemande($aPayer)
+    : null,
             ]
         ]);
     }
@@ -198,11 +209,9 @@ class PremiumController extends Controller
                 ->where('statut_demande', 'en_attente')
                 ->exists();
 
-            abort_if(
-                $dejaEnAttente,
-                409,
-                'Une demande Premium est déjà en cours pour cette annonce.'
-            );
+            if ($dejaEnAttente) {
+                return ['error' => 'DEMANDE_DEJA_EN_COURS'];
+            }
 
             // Récupérer le forfait et son prix depuis la base de données
             $requeteForfait = DB::table('forfaits_premium')
@@ -219,7 +228,9 @@ class PremiumController extends Controller
 
             $forfait = $requeteForfait->first();
 
-            abort_if(!$forfait, 422, "Ce forfait n'est plus proposé.");
+            if (!$forfait) {
+                return ['error' => 'FORFAIT_INDISPONIBLE'];
+            }
 
             // Enregistrer la demande
             return DB::table('demandes_premium')->insertGetId([
@@ -232,7 +243,7 @@ class PremiumController extends Controller
                 'montant' => $forfait->prix,
 
                 'statut_demande' => 'en_attente',
-                'statut_paiement' => 'autorise',
+                'statut_paiement' => 'en_attente',
 
                 'date_demande' => now(),
 
@@ -241,6 +252,16 @@ class PremiumController extends Controller
                     ?? 'SIM-' . strtoupper(Str::random(10)),
             ]);
         });
+
+        if (is_array($demandeId)) {
+            $status = $demandeId['error'] === 'DEMANDE_DEJA_EN_COURS'
+                ? 409
+                : 422;
+
+            return response()->json([
+                'code' => $demandeId['error'],
+            ], $status);
+        }
 
         $demande = $this->requeteDemandes()
             ->where('d.id', $demandeId)

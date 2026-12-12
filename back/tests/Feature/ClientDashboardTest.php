@@ -79,6 +79,56 @@ class ClientDashboardTest extends TestCase
             ]);
     }
 
+    public function test_dashboard_retour_utilise_une_url_relative_pour_la_photo(): void
+    {
+        $client = $this->creerUtilisateur('client');
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $categorieId = DB::table('categories')->value('id');
+
+        $this->assertNotNull($categorieId);
+
+        $objetId = DB::table('objets')->insertGetId([
+            'partenaire_id' => $partenaire->id,
+            'categorie_id' => $categorieId,
+            'nom' => 'Objet avec photo',
+            'etat' => 'bon',
+            'quantite' => 1,
+            'caution' => 100,
+            'photo' => 'objets/10/photo.jpg',
+            'archive' => 0,
+            'created_at' => now(),
+        ]);
+        $annonceId = DB::table('annonces')->insertGetId([
+            'objet_id' => $objetId,
+            'prix_par_jour' => 50,
+            'ville' => 'Tanger',
+            'date_dispo_debut' => now()->toDateString(),
+            'date_dispo_fin' => now()->addDays(30)->toDateString(),
+            'livraison_possible' => 0,
+            'frais_livraison' => 0,
+            'statut' => 'active',
+            'created_at' => now(),
+        ]);
+        DB::table('reservations')->insert([
+            'annonce_id' => $annonceId,
+            'client_id' => $client->id,
+            'quantite' => 1,
+            'date_debut' => now()->toDateString(),
+            'date_fin' => now()->addDays(2)->toDateString(),
+            'prix_total' => 100,
+            'statut' => 'confirmee',
+            'caution_montant' => 0,
+            'caution_statut' => 'a_remettre',
+            'created_at' => now(),
+        ]);
+
+        Sanctum::actingAs($client);
+
+        $this->getJson('/api/client/dashboard')
+            ->assertOk()
+            ->assertJsonPath('activeRentals.0.imageUrl', '/storage/objets/10/photo.jpg');
+    }
+
     // 4. Vérifier les statistiques et notifications
     public function test_dashboard_affiche_les_statistiques(): void
     {

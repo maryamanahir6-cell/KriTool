@@ -4,7 +4,7 @@ import {
   Bell,
   LayoutGrid,
   Package,
-  Plus,
+  Plus, History, Sparkles, Wallet,
   ClipboardList,
   CalendarDays,
   CreditCard,
@@ -50,35 +50,40 @@ const CLIENT_NAV_SECTIONS = [
     ],
   },
 ];
-const CLIENT_NAV_ITEMS = CLIENT_NAV_SECTIONS.flatMap(({ items }) => items);
-const PARTNER_NAV_ITEMS = [
-  { to: "/partner/overview", label: "Vue d’ensemble", icon: LayoutGrid },
-  { to: "/partner/annonces", label: "Mes annonces", icon: Package },
-  {
-    to: "/partner/ajouter-annonce",
-    label: "Ajouter un équipement",
-    icon: Plus,
-  },
-  { to: "/partner/demandes", label: "Demandes reçues", icon: ClipboardList },
-  { to: "/partner/notifications", label: "Notifications", icon: Bell },
-  { to: "/partner/claims", label: "Réclamations", icon: AlertCircle },
-  { to: "/partner/settings", label: "Profil", icon: Settings },
+const partnerSections = [
+  { title: "Catalogue", items: [
+    { to: "/partner/annonces", label: "Mes annonces", icon: Package },
+    { to: "/partner/ajouter-annonce", label: "Ajouter un équipement", icon: Plus },
+  ] },
+  { title: "Locations", items: [
+    { to: "/partner/demandes", label: "Demandes reçues", icon: ClipboardList },
+    { to: "/partner/history", label: "Historique", icon: History },
+  ] },
+  { title: "Suivi", items: [
+    { to: "/partner/notifications", label: "Notifications", icon: Bell },
+    { to: "/partner/claims", label: "Réclamations", icon: AlertCircle },
+  ] },
 ];
+const adminSections = [
+  { title: "Gestion", items: [
+    { to: "/admin/claims", label: "Réclamations", icon: AlertCircle },
+    { to: "/admin/premium", label: "Demandes Premium", icon: Sparkles },
+    { to: "/admin/revenus", label: "Revenus", icon: Wallet },
+  ] },
+];
+const menus = {
+  client: { base: "/dashboard", sections: CLIENT_NAV_SECTIONS, label: "Espace client" },
+  partner: { base: "/partner", sections: partnerSections, label: "Espace partenaire" },
+  admin: { base: "/admin", sections: adminSections, label: "Administration" },
+};
 
 export function getWorkspaceSection(role, pathname) {
-  return (
-    (role === "partner" ? PARTNER_NAV_ITEMS : CLIENT_NAV_ITEMS).find(
-      (item) => pathname === item.to || pathname.startsWith(item.to + "/"),
-    )?.label || "Vue d’ensemble"
-  );
+  const { base, sections } = menus[role] ?? menus.client;
+  if (pathname === base + "/settings") return "Profil";
+  const item = sections.flatMap(section => section.items)
+    .find(link => pathname === link.to || pathname.startsWith(link.to + "/"));
+  return item?.label ?? "Vue d’ensemble";
 }
-
-const sections = {
-  "/dashboard/reservations": "Locations",
-  "/partner/annonces": "Catalogue",
-  "/partner/demandes": "Locations",
-  "/partner/notifications": "Compte et assistance",
-};
 
 export default function Sidebar({
   role = "client",
@@ -96,12 +101,16 @@ export default function Sidebar({
   const closeMobile = onCloseMobile ?? (() => {});
   const logout = onLogout ?? fallbackLogout.logout;
   const isLogoutBusy = onLogout ? logoutBusy : fallbackLogout.busy;
-  const navItems = role === "partner" ? PARTNER_NAV_ITEMS : CLIENT_NAV_ITEMS;
-  const navLabel = role === "partner" ? "Espace Partenaire" : "Espace Client";
+  const { base, sections, label } = menus[role];
+  const switchTo = role === "partner" ? "/dashboard/overview"
+    : canAccessPartner(profile) ? "/partner/overview" : "/devenirPartenaire";
+  const switchLabel = role === "partner" ? "Espace client"
+    : canAccessPartner(profile) ? "Espace partenaire" : "Devenir partenaire";
+  const showSwitch = role === "client" || (role === "partner" && profile?.roles?.includes("client"));
 
   const sidebarClassName = [
     "dashboard-sidebar",
-    role === "partner" && "dashboard-sidebar--partner",
+
     isCollapsed && "dashboard-sidebar--collapsed",
     isMobileOpen && "dashboard-sidebar--mobile-open",
   ]
@@ -123,88 +132,32 @@ export default function Sidebar({
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
       >
-        <nav className="sidebar__nav">
-          {role === "partner" ? (
-            navItems.map((item) => (
-              <SidebarLink
-                key={item.to}
-                item={item}
-                isCollapsed={isCollapsed}
-                onCloseMobile={onCloseMobile}
-              />
-            ))
-          ) : (
-            <>
-              <SidebarLink
-                item={{
-                  to: "/dashboard/overview",
-                  label: "Vue d’ensemble",
-                  icon: LayoutGrid,
-                }}
-                isCollapsed={isCollapsed}
-                onCloseMobile={onCloseMobile}
-              />
-              {CLIENT_NAV_SECTIONS.map(({ title, items }) => (
-                <section className="sidebar__section" key={title}>
-                  <h2 className="sidebar__section-title">{title}</h2>
-                  <div className="sidebar__section-items">
-                    {items.map((item) => (
-                      <SidebarLink
-                        key={item.to}
-                        item={item}
-                        isCollapsed={isCollapsed}
-                        onCloseMobile={onCloseMobile}
-                      />
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </>
-          )}
+        <nav className="sidebar__nav" aria-label={label}>
+          <SidebarLink item={{ to: base + "/overview", label: "Vue d’ensemble", icon: LayoutGrid }}
+            isCollapsed={isCollapsed} onCloseMobile={closeMobile} />
+          {sections.map(section => (
+            <section key={section.title} className="sidebar__section">
+              <h2 className="sidebar__section-title">{section.title}</h2>
+              <div className="sidebar__section-items">
+                {section.items.map(item => <SidebarLink key={item.to} item={item}
+                  isCollapsed={isCollapsed} onCloseMobile={closeMobile} />)}
+              </div>
+            </section>
+          ))}
         </nav>
-
         <div className="sidebar__footer">
-          <SidebarLink
-            item={{
-              to: "/dashboard/settings",
-              label: "Profil",
-              icon: Settings,
-            }}
-            isCollapsed={isCollapsed}
-            onCloseMobile={onCloseMobile}
-          />
-          <Link
-            className="sidebar__switch-btn"
-            to={
-              role === "partner"
-                ? "/dashboard/overview"
-                : canAccessPartner(profile)
-                  ? "/partner/overview"
-                  : "/devenirPartenaire"
-            }
-            onClick={onCloseMobile}
-            title={
-              isCollapsed
-                ? role === "partner"
-                  ? "Espace client"
-                  : canAccessPartner(profile)
-                    ? "Espace partenaire"
-                    : "Devenir partenaire"
-                : undefined
-            }
-          >
-            <Handshake size={19} strokeWidth={2} aria-hidden="true" />
-            <span className="sidebar__switch-label">
-              {role === "partner"
-                ? "Espace client"
-                : canAccessPartner(profile)
-                  ? "Espace partenaire"
-                  : "Devenir partenaire"}
-            </span>
-          </Link>
+          {role !== "admin" && <SidebarLink item={{ to: base + "/settings", label: "Profil", icon: Settings }}
+            isCollapsed={isCollapsed} onCloseMobile={closeMobile} />}
+          {showSwitch && <Link className="sidebar__switch-btn" to={switchTo} onClick={closeMobile} aria-label={switchLabel}
+            title={isCollapsed ? switchLabel : undefined}>
+            <Handshake size={19} aria-hidden="true" />
+            <span className="sidebar__switch-label">{switchLabel}</span>
+          </Link>}
+          {fallbackLogout.error && <p role="alert">{fallbackLogout.error}</p>}
           <button
             type="button"
             className="sidebar__logout-btn"
+            aria-label="Déconnexion"
             onClick={logout}
             disabled={isLogoutBusy}
             title={isCollapsed ? "Déconnexion" : undefined}
@@ -231,6 +184,7 @@ function SidebarLink({ item, isCollapsed, onCloseMobile }) {
   const { to, label, icon: Icon, badge } = item;
   return (
     <NavLink
+      aria-label={label}
       to={to}
       onClick={onCloseMobile}
       title={isCollapsed ? label : undefined}

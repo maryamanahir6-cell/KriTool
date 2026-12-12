@@ -18,8 +18,8 @@ function formattedDateInDays(daysFromNow) {
 
 export const mockDashboard = {
   user: {
-    firstName: "Yasmine",
-    initials: "YM",
+    firstName: " ",
+    initials: " ",
   },
   notifications: {
     unreadCount: 3,

@@ -32,6 +32,8 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import Layout from "./components/layout/Layout";
+import { cacheProfile, fetchProfile } from "./api/profileApi.js";
+import { clearOnce } from "./api/once.js";
 import AuthLayout from "./components/auth/AuthLayout";
 import Connexion from "./components/auth/Connexion";
 import Inscription from "./components/auth/Inscription";
@@ -793,28 +795,20 @@ function AppPages() {
   }
 
   async function handleLogin(token: string) {
-    const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
-      /\/+$/,
-      "",
-    );
-    const response = await fetch(`${apiBase}/profile`, {
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
+    let profile;
+    try {
+      profile = await fetchProfile(token);
+    } catch {
       throw new Error("Profil indisponible. Recommence la connexion.");
     }
 
-    const body = await response.json();
-    const profile = body.user ?? body.utilisateur ?? body.data ?? body;
     if (profile.role !== "client" && profile.role !== "partenaire") {
       throw new Error("Aucun espace configuré pour le rôle de ce compte.");
     }
 
+    clearOnce();
     localStorage.setItem("token", token);
+    cacheProfile(token, profile);
     closeAuth();
   }
 

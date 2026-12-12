@@ -1,9 +1,68 @@
+import angleGrinder from './assets/angle-grinder.webp';
+import circularSaw from './assets/circular-saw.webp';
+import diy from './assets/diy.webp';
+import drill from './assets/drill.webp';
+import garden from './assets/garden.webp';
+import hammer from './assets/hammer.webp';
+import handSaw from './assets/hand-saw.webp';
+import logo from './assets/logo.webp';
+import logoKritool from './assets/logoKritool.webp?no-inline';
+import measuringTape from './assets/measuring-tape.webp';
+import orbitalSander from './assets/orbital-sander.webp';
+import outils from './assets/outils.webp';
+import pliers from './assets/pliers.webp';
+import repair from './assets/repair.webp';
+import screwdriverFlathead from './assets/screwdriver-flathead.webp';
+import screwdriverPhillips from './assets/screwdriver-phillips.webp';
+import spiritLevel from './assets/spirit-level.webp';
+import workshop from './assets/workshop.webp';
+import wrench from './assets/wrench.webp';
+import favoriteDrill from './assets/favorites/drill.webp?no-inline';
+import favoriteCircularSaw from './assets/favorites/circular-saw.webp?no-inline';
+import favoriteAngleGrinder from './assets/favorites/angle-grinder.webp?no-inline';
+import favoriteGarden from './assets/favorites/garden.webp?no-inline';
+import favoriteOrbitalSander from './assets/favorites/orbital-sander.webp?no-inline';
+import favoriteSpiritLevel from './assets/favorites/spirit-level.webp?no-inline';
+
 export type Language = 'fr' | 'en' | 'ar';
 export type Copy = readonly [string, string, string];
 export type Category = 'diy' | 'repair' | 'garden';
 
 export const localize = (value: Copy, lang: Language) => value[{ fr: 0, en: 1, ar: 2 }[lang]];
-export const asset = (name: string) => `${import.meta.env.BASE_URL}kritool/${name}.webp`;
+
+const assets: Record<string, string> = {
+  'angle-grinder': angleGrinder,
+  'circular-saw': circularSaw,
+  diy,
+  drill,
+  garden,
+  hammer,
+  'hand-saw': handSaw,
+  logo,
+  logoKritool,
+  'measuring-tape': measuringTape,
+  'orbital-sander': orbitalSander,
+  outils,
+  pliers,
+  repair,
+  'screwdriver-flathead': screwdriverFlathead,
+  'screwdriver-phillips': screwdriverPhillips,
+  'spirit-level': spiritLevel,
+  workshop,
+  wrench,
+};
+
+const favoriteAssets: Record<string, string> = {
+  drill: favoriteDrill,
+  'circular-saw': favoriteCircularSaw,
+  'angle-grinder': favoriteAngleGrinder,
+  garden: favoriteGarden,
+  'orbital-sander': favoriteOrbitalSander,
+  'spirit-level': favoriteSpiritLevel,
+};
+
+export const asset = (name: string) => assets[name] ?? wrench;
+export const favoriteAsset = (name: string) => favoriteAssets[name] ?? asset(name);
 
 export const categories = [
   { id: 'diy', title: ['Bricolage', 'DIY', 'الأشغال اليدوية'], detail: ['Percez, coupez et assemblez.', 'Drill, cut and assemble.', 'احفر واقطع وركّب.'] },

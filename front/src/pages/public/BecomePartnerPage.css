@@ -391,7 +391,7 @@
 .kt-partner-activation__intro h1 {
   max-width: 600px;
   color: #182438;
-  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  font-family: "Plus Jakarta Sans Variable", "Segoe UI", sans-serif;
   font-size: clamp(1.2rem, 3.2vw, 3.25rem);
   font-weight: 200;
   letter-spacing: -0.075em;
@@ -403,7 +403,7 @@
   line-height: 1.5;
 }
 .kt-partner-story h2 {
-  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  font-family: "Plus Jakarta Sans Variable", "Segoe UI", sans-serif;
   font-weight: 450;
   letter-spacing: -0.065em;
 }

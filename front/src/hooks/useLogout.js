@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { clearOnce } from "../api/once";
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api")
   .replace(/\/+$/, "");
@@ -32,6 +33,7 @@ export function useLogout() {
       }
 
       localStorage.removeItem("token");
+      clearOnce();
       navigate("/", { replace: true });
     } catch {
       setError("Déconnexion impossible. Vérifie la connexion et réessaie.");

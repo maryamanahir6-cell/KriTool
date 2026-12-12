@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { listerDemandes } from '../../features/reservations/demandesPartenaire.api';
 import {
-  dateDemande, EnteteDemandes, EtatChargement, statutLibelles, Statut, useChargement,
+  dateDemande, montantDemande, EnteteDemandes, EtatChargement, statutLibelles, Statut, useChargement,
 } from '../../features/reservations/InterfaceDemandes';
 
 const chargerListe = (_id: string, signal: AbortSignal) => listerDemandes(signal);
@@ -41,6 +41,8 @@ export default function DemandesRecuesPage() {
           <h2>{item.equipement_nom}</h2>
           <p>{item.reference} · {item.client_surnom}</p>
           <p>Du {dateDemande(item.date_debut)} au {dateDemande(item.date_fin)}</p>
+          <p>Quantité demandée · {item.quantite ?? '—'}</p>
+          <p>Total à payer · {item.montant_total == null ? '—' : montantDemande(item.montant_total)}</p>
           <Link className="ws-btn" to={`/partner/demandes/${item.id}`} aria-label={`Ouvrir la demande ${item.reference}`}>
             Ouvrir la demande
           </Link>

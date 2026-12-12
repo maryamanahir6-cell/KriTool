@@ -30,18 +30,10 @@
   font-weight: 700;
 }
 
-@media (min-width: 961px) {
-  .dashboard-shell:not(.atelier, .desk):has(#workspace-sidebar.dashboard-sidebar--partner) {
-    padding-inline-end: min(220px, 22vw);
-  }
 
-  .dashboard-shell:not(.atelier, .desk) #workspace-sidebar.dashboard-sidebar--partner {
-    position: fixed;
-    inset: var(--dashboard-topbar-height, 70px) 0 0 auto;
-    width: min(220px, 22vw);
-    height: auto;
-    box-sizing: border-box;
-    padding: 12px 8px;
-    overflow: auto;
-  }
-}
+.workspace-skip { position: fixed; z-index: 100; left: 1rem; top: .4rem; padding: .55rem .9rem;
+  background: white; border-radius: .5rem; transform: translateY(-160%); }
+.workspace-skip:focus { transform: none; }
+.dashboard-content .k-admin-main { min-height: 0; }
+.dashboard-content .k-admin-panel { box-shadow: var(--ws-shadow); }
+#workspace-sidebar .sidebar__footer [role="alert"] { color: white; font-size: .8rem; }
