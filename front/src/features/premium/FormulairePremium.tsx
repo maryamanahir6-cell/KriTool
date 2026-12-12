@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, CheckCircle2, Sparkles, X } from 'lucide-react';
-import { chargerOptionsPremium, creerDemandePremium, type OptionsPremium } from './premium.api';
+import { chargerOptionsPremium, creerDemandePremium, creerSessionPaiementPremium, type OptionsPremium } from './premium.api';
 import './FormulairePremium.css';
 
 type Props = { annonceId: number; nomAnnonce: string; onClose: () => void };
@@ -20,7 +20,9 @@ export default function FormulairePremium({ annonceId, nomAnnonce, onClose }: Pr
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState('');
   const [tentative, setTentative] = useState(0);
-  const demande = options?.demande_en_cours;
+  const demande = options?.demande_a_payer ?? options?.demande_en_cours;
+  const payable = demande?.statut_demande === 'acceptee'
+    && ['en_attente', 'autorise'].includes(demande.statut_paiement);
   const forfait = options?.forfaits.find(option => option.id === forfaitId);
   const indisponible = options?.annonce.statut !== 'active';
   const actif = options?.annonce.premium_actif;
@@ -31,18 +33,25 @@ export default function FormulairePremium({ annonceId, nomAnnonce, onClose }: Pr
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    chargerOptionsPremium(annonceId, controller.signal).then(data => {
-      if (controller.signal.aborted) return;
+    let controller: AbortController;
+    function actualiser() {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      chargerOptionsPremium(annonceId, signal).then(data => {
+      if (signal.aborted) return;
       setOptions(data);
-      setForfaitId(data.forfaits[0]?.id ?? null);
+      setForfaitId(id => data.forfaits.some(f => f.id === id) ? id : data.forfaits[0]?.id ?? null);
       setChargement(false);
     }).catch(cause => {
-      if (controller.signal.aborted) return;
+      if (signal.aborted) return;
       setErreur(messageErreur(cause));
       setChargement(false);
     });
-    return () => controller.abort();
+    }
+    actualiser();
+    window.addEventListener('focus', actualiser);
+    return () => { controller?.abort(); window.removeEventListener('focus', actualiser); };
   }, [annonceId, tentative]);
 
   useEffect(() => {
@@ -51,6 +60,21 @@ export default function FormulairePremium({ annonceId, nomAnnonce, onClose }: Pr
 
   function fermer() {
     if (!envoiEnCours.current) dialogue.current?.close();
+  }
+
+  async function payer() {
+    if (!demande || !payable || envoiEnCours.current) return;
+    envoiEnCours.current = true;
+    setEnvoi(true);
+    setErreur('');
+    try {
+      const url = await creerSessionPaiementPremium(demande.id);
+      window.location.assign(url);
+    } catch (cause) {
+      setErreur(messageErreur(cause));
+      envoiEnCours.current = false;
+      setEnvoi(false);
+    }
   }
 
   async function envoyer() {
@@ -104,10 +128,16 @@ export default function FormulairePremium({ annonceId, nomAnnonce, onClose }: Pr
         </div>
       ) : demande ? (
         <div className="premium-body">
-          <h3 ref={titreEtape} tabIndex={-1}><CheckCircle2 size={20} aria-hidden="true" /> Demande Premium en attente</h3>
+          <h3 ref={titreEtape} tabIndex={-1}><CheckCircle2 size={20} aria-hidden="true" /> {demande.statut_demande === 'acceptee' ? 'Demande Premium acceptée' : 'Demande Premium en attente'}</h3>
           <p>Référence {demande.reference}</p>
           <p>{duree(demande.duree_semaines)} · {argent.format(demande.montant)}</p>
-          <div className="premium-actions"><button className="ws-btn" type="button" onClick={fermer}>Retour à mes annonces</button></div>
+          {erreur && <p role="alert">{erreur}</p>}
+          <div className="premium-actions">
+            <button className="ws-btn" type="button" onClick={fermer} disabled={envoi}>Retour à mes annonces</button>
+            {payable && <button className="ws-btn ws-btn--primary" type="button" onClick={payer} disabled={envoi}>
+              {envoi ? 'Ouverture du paiement…' : 'Payer le forfait'}
+            </button>}
+          </div>
         </div>
       ) : actif || indisponible || !forfait ? (
         <div className="premium-body">

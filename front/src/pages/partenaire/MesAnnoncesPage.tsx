@@ -7,6 +7,7 @@ import {
   type AnnoncePartenaire,
 } from '../../features/annonces/annonces.api';
 
+import { chargerOptionsPremium, creerSessionPaiementPremium } from '../../features/premium/premium.api';
 import FormulairePremium from '../../features/premium/FormulairePremium';
 import './MesAnnoncesPage.css';
 
@@ -20,6 +21,67 @@ function PhotoAnnonce({ url, nom }: { url: string | null; nom: string }) {
 
   if (!url || imageInvalide) return <Package size={48} aria-hidden="true" />;
   return <img src={url} alt={nom} loading="lazy" onError={() => setImageInvalide(true)} />;
+}
+
+function BoutonPremium({ id, ouvert, ouvrir }: { id: number; ouvert: boolean; ouvrir: () => void }) {
+  const [etat, setEtat] = useState<'inconnu' | 'attente' | 'payable' | 'autre'>('inconnu');
+  const [demandeId, setDemandeId] = useState<number>();
+  const [occupe, setOccupe] = useState(false);
+  const verrou = useRef(false);
+  const [erreur, setErreur] = useState('');
+
+  useEffect(() => {
+    if (ouvert) return;
+    let controller: AbortController;
+    function actualiser() {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      chargerOptionsPremium(id, signal).then(options => {
+        if (signal.aborted) return;
+        const d = options.demande_a_payer ?? options.demande_en_cours;
+        setDemandeId(d?.id);
+        if (d?.statut_demande === 'acceptee' && ['en_attente', 'autorise'].includes(d.statut_paiement)) {
+          setEtat('payable');
+        } else {
+          setEtat(d?.statut_demande === 'en_attente' ? 'attente' : 'autre');
+        }
+      }).catch(() => {
+        if (!signal.aborted) {
+          setEtat('inconnu');
+          setDemandeId(undefined);
+        }
+      });
+    }
+    actualiser();
+    window.addEventListener('focus', actualiser);
+    return () => { controller?.abort(); window.removeEventListener('focus', actualiser); };
+  }, [id, ouvert]);
+
+  async function agir() {
+    if (verrou.current) return;
+    if (etat !== 'payable' || demandeId == null) { ouvrir(); return; }
+    verrou.current = true;
+    setOccupe(true);
+    setErreur('');
+    try {
+      const url = await creerSessionPaiementPremium(demandeId);
+      window.location.assign(url);
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : 'Paiement indisponible.');
+      verrou.current = false;
+      setOccupe(false);
+    }
+  }
+
+  return <>
+    <button type="button" className={etat === 'payable' ? 'ws-btn ws-btn--primary' : 'ws-btn'}
+      disabled={occupe} onClick={agir}>
+      <Sparkles size={16} aria-hidden="true" />
+      {occupe ? 'Ouverture…' : etat === 'payable' ? 'Payer' : etat === 'attente' ? 'En attente' : 'Premium'}
+    </button>
+    {erreur && <span role="alert" className="ws-error">{erreur}</span>}
+  </>;
 }
 
 export default function MesAnnoncesPage() {
@@ -154,9 +216,8 @@ export default function MesAnnoncesPage() {
                   {onglet === 'active' ? (
                     <>
                       <Link className="ws-btn" to={`${base}/annonces/${annonce.annonce_id}/modifier`}>Modifier</Link>
-                      <button type="button" className="ws-btn" onClick={() => setAnnoncePremium(annonce.annonce_id)}>
-                        <Sparkles size={16} aria-hidden="true" /> Premium
-                      </button>
+                      <BoutonPremium id={annonce.annonce_id} ouvert={annoncePremium === annonce.annonce_id}
+                        ouvrir={() => setAnnoncePremium(annonce.annonce_id)} />
                       <button className="ws-btn" type="button" disabled={annonceEnCours !== null} onClick={() => {
                         setActionErreur('');
                         setConfirmation(annonce.annonce_id);

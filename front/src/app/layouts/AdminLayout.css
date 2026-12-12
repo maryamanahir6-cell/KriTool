@@ -81,3 +81,14 @@
   .k-admin-dossier, .k-admin-filters, .k-admin-stats { grid-template-columns: minmax(0, 1fr); }
   .k-admin-list > li { align-items: flex-start; flex-wrap: wrap; }
 }
+
+@media (max-width: 760px) {
+  .dashboard-shell:has(.k-admin-main) .topbar__user > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
