@@ -62,11 +62,54 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-height: 232px;
   padding: 13px;
   background: var(--overview-surface);
   border: 1px solid var(--overview-border);
   border-radius: 14px;
   box-shadow: var(--overview-shadow);
+}
+.overview-skeleton-panel,
+.overview-skeleton-calendar {
+  min-height: 232px;
+}
+.overview-skeleton-card,
+.overview-skeleton-line,
+.overview-skeleton-day,
+.overview-skeleton-animation {
+  background: #eef1f4;
+}
+.overview-skeleton-card {
+  min-height: 84px;
+  border-radius: 12px;
+}
+.overview-skeleton-line {
+  display: block;
+  height: 14px;
+  border-radius: 6px;
+}
+.overview-skeleton-line--title {
+  width: 126px;
+}
+.overview-skeleton-line--link {
+  width: 72px;
+}
+.overview-skeleton-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 16px;
+}
+.overview-skeleton-day {
+  min-height: 23px;
+  border-radius: 6px;
+}
+.overview-skeleton-animation {
+  min-height: 210px;
+  border-radius: 14px;
+}
+.overview-skeleton-side {
+  min-height: 200px;
 }
 .overview-side {
   gap: 14px;
@@ -173,6 +216,12 @@ html[data-theme="dark"] .overview-page {
 }
 html[data-theme="dark"] .overview-panel {
   background: var(--overview-surface);
+}
+html[data-theme="dark"] .overview-skeleton-card,
+html[data-theme="dark"] .overview-skeleton-line,
+html[data-theme="dark"] .overview-skeleton-day,
+html[data-theme="dark"] .overview-skeleton-animation {
+  background: #26364a;
 }
 @media (max-width: 1080px) {
   .overview-layout {
