@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Bell, Menu } from "lucide-react";
 import { Link } from "react-router-dom";
 import NotificationPopover from "../notifications/NotificationPopover";
-import logoMark from "../../assets/logoKritool.webp";
+import logoMark from "../../assets/logoKritool.webp?no-inline";
 
 export default function Topbar({
   onOpenMobileMenu,
@@ -59,7 +59,7 @@ export default function Topbar({
           <Menu size={18} aria-hidden="true" />
         </button>
         <Link to="/" className="topbar__brand" aria-label="Retour à l'accueil">
-          <span className="topbar__brand-icon"><img src={logoMark} alt="" /></span>
+          <span className="topbar__brand-icon"><img src={logoMark} alt="" width={72} height={72} /></span>
           <span className="topbar__brand-name">Kri<span>Tool</span></span>
         </Link>
       </div>

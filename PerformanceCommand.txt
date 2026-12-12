@@ -1,6 +1,6 @@
 COMMANDES 
 
-. LARAVEL - PARAMETRES LOCAUX A VERIFIER
+1. LARAVEL - PARAMETRES LOCAUX A VERIFIER
 -----------------------------------------
 Dans back/.env :
 
@@ -16,8 +16,13 @@ Apres toute modification de .env :
 php artisan config:clear
 php artisan config:cache
 
+2- Recupere les changement du package json
+#dans dossier front :
 
-4. CACHES LARAVEL - FACULTATIFS POUR LA PERFORMANCE
+cd front
+npm ci
+
+3. CACHES LARAVEL - FACULTATIFS POUR LA PERFORMANCE
 --------------------------------------------------
 Dans le dossier back :
 
