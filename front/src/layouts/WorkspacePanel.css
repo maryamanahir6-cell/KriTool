@@ -123,20 +123,6 @@
   padding: 15px clamp(12px, 2vw, 20px) 24px;
 }
 
-@media (max-width: 1360px) {
-  .jir-workspace__body .overview-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-  }
-
-  .jir-workspace__body .overview-main { padding-right: 0; }
-  .jir-workspace__body .overview-side {
-    padding: 12px 0 0;
-    border-left: 0;
-    border-top: 1px solid var(--overview-border);
-  }
-}
-
 @media (max-width: 1200px) {
   .jir-workspace__body .overview-top-grid { grid-template-columns: minmax(0, 1fr); }
 }

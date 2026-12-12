@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowUpRight, Check, Package, Sparkles, Users } from "lucide-react";
-import drill from "../../../assets/drill.webp";
+import PromoStory from "../components/PromoStory";
 import "./BecomePartnerPage.css";
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
@@ -15,62 +14,6 @@ const initialForm = {
   ville: "",
   conditions: false,
 };
-
-function PartnerStory() {
-  return (
-    <aside className="kt-partner-story" aria-labelledby="partner-story-title">
-      <div className="kt-partner-story__glow" aria-hidden="true" />
-      <div className="kt-partner-story__topline">
-        <Sparkles size={15} /> L’espace partenaire
-      </div>
-      <h2 id="partner-story-title">
-        <span></span>
-        <strong>Transformez vos outils en opportunités.</strong>
-      </h2>
-      <p className="kt-partner-story__lead">
-        Une vitrine simple pour partager votre matériel avec les personnes qui
-        en ont besoin.
-      </p>
-      <div className="kt-partner-scene" aria-hidden="true">
-        <div className="kt-partner-scene__orbit kt-partner-scene__orbit--one" />
-        <div className="kt-partner-scene__orbit kt-partner-scene__orbit--two" />
-        <div
-          className="hero-tool"
-          data-tool="perceuse"
-          style={{
-            "--tool-angle": "-14deg",
-            "--tool-duration": "6.6s",
-            "--tool-delay": "0s",
-          }}
-        >
-          <div className="hero-tool__lift">
-            <img className="hero-tool__image" src={drill} alt="" width={333} height={344} draggable="false" />
-          </div>
-        </div>
-        <div className="kt-partner-scene__badge kt-partner-scene__badge--top">
-          <Package size={15} /> Publiez
-        </div>
-        <div className="kt-partner-scene__badge kt-partner-scene__badge--left">
-          <Users size={15} /> Recevez
-        </div>
-        <div className="kt-partner-scene__badge kt-partner-scene__badge--right">
-          <ArrowUpRight size={15} /> Développez
-        </div>
-      </div>
-      <ul className="kt-partner-story__benefits">
-        <li>
-          <Check size={16} /> Gérez vos annonces depuis un seul espace
-        </li>
-        <li>
-          <Check size={16} /> Échangez avec des clients de votre ville
-        </li>
-        <li>
-          <Check size={16} /> Gardez aussi votre espace client
-        </li>
-      </ul>
-    </aside>
-  );
-}
 
 export default function BecomePartnerPage() {
   const navigate = useNavigate();
@@ -177,7 +120,7 @@ export default function BecomePartnerPage() {
             </Link>
           </div>
         </div>
-        <PartnerStory />
+        <PromoStory />
       </section>
     );
   if (loading)
@@ -197,7 +140,7 @@ export default function BecomePartnerPage() {
             Accéder à l’espace partenaire
           </Link>
         </div>
-        <PartnerStory />
+        <PromoStory />
       </section>
     );
 
@@ -283,7 +226,7 @@ export default function BecomePartnerPage() {
           </button>
         </form>
       </div>
-      <PartnerStory />
+      <PromoStory />
     </section>
   );
 }

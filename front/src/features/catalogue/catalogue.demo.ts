@@ -17,12 +17,6 @@ import screwdriverPhillips from '../../assets/screwdriver-phillips.webp';
 import spiritLevel from '../../assets/spirit-level.webp';
 import workshop from '../../assets/workshop.webp';
 import wrench from '../../assets/wrench.webp';
-import favoriteDrill from '../../assets/favorites/drill.webp?no-inline';
-import favoriteCircularSaw from '../../assets/favorites/circular-saw.webp?no-inline';
-import favoriteAngleGrinder from '../../assets/favorites/angle-grinder.webp?no-inline';
-import favoriteGarden from '../../assets/favorites/garden.webp?no-inline';
-import favoriteOrbitalSander from '../../assets/favorites/orbital-sander.webp?no-inline';
-import favoriteSpiritLevel from '../../assets/favorites/spirit-level.webp?no-inline';
 
 export type Language = 'fr' | 'en' | 'ar';
 export type Copy = readonly [string, string, string];
@@ -52,17 +46,7 @@ const assets: Record<string, string> = {
   wrench,
 };
 
-const favoriteAssets: Record<string, string> = {
-  drill: favoriteDrill,
-  'circular-saw': favoriteCircularSaw,
-  'angle-grinder': favoriteAngleGrinder,
-  garden: favoriteGarden,
-  'orbital-sander': favoriteOrbitalSander,
-  'spirit-level': favoriteSpiritLevel,
-};
-
 export const asset = (name: string) => assets[name] ?? wrench;
-export const favoriteAsset = (name: string) => favoriteAssets[name] ?? asset(name);
 
 export const categories = [
   { id: 'diy', title: ['Bricolage', 'DIY', 'الأشغال اليدوية'], detail: ['Percez, coupez et assemblez.', 'Drill, cut and assemble.', 'احفر واقطع وركّب.'] },

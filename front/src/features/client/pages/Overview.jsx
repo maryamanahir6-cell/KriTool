@@ -11,7 +11,6 @@ import StateCard from "../components/StateCard";
 import WelcomeBanner from "../components/WelcomeBanner";
 import DashboardAnimation from "../components/DashboardAnimation";
 import ReturnCalendar from "../components/ReturnCalendar";
-import AvailableFavoritesCard from "../components/AvailableFavoritesCard";
 import styles from "./Overview.module.css";
 
 const STAT_VISUALS = [
@@ -88,9 +87,6 @@ export default function Overview() {
             <div className={styles["overview-skeleton-animation"]} />
           </div>
 
-          <aside className={styles["overview-side"]} aria-label="Chargement des favoris">
-            <div className={`${styles["overview-skeleton-card"]} ${styles["overview-skeleton-side"]}`} />
-          </aside>
         </div>
       </div>
     );
@@ -183,11 +179,6 @@ export default function Overview() {
           <DashboardAnimation onNewReservation={() => navigate("/explorer")} />
         </div>
 
-        <aside className={styles["overview-side"]} aria-label="Favoris disponibles">
-          <AvailableFavoritesCard
-            favoriteIds={data?.availableFavoriteIds ?? []}
-          />
-        </aside>
       </div>
     </div>
   );

@@ -5,20 +5,7 @@ import ExplorerPage from "../features/public/pages/ExplorerPage";
 import EquipmentCategories from "../features/catalogue/components/EquipmentCategories";
 import FicheObjetPage from "../features/public/pages/FicheObjetPage";
 import BecomePartnerPage from "../features/public/pages/BecomePartnerPage";
-
-const helpSteps = [
-  ["Trouvez un outil", "Comparez les annonces par ville et catégorie sur Explorer."],
-  ["Consultez l’annonce", "Vérifiez l’équipement, le prix et les conditions du partenaire."],
-  ["Préparez votre location", "Les modalités de remise, de retour et de caution se conviennent avec le partenaire."],
-];
-
-function HowItWorks() {
-  return <section className="kt-section kt-container">
-    <h1>Comment ça marche</h1>
-    <ol>{helpSteps.map(([title, description]) => <li key={title}><h2>{title}</h2><p>{description}</p></li>)}</ol>
-    <Link className="kt-button kt-button-orange" to="/explorer">Explorer les équipements</Link>
-  </section>;
-}
+import FaqPage from "../features/public/pages/FaqPage";
 
 function NotFound() {
   return <section className="kt-section kt-container">
@@ -35,7 +22,7 @@ export default function PublicRoutes({ location, authOpen, workspaceOpen, onClos
         <Route index element={<Home />} />
         <Route path="/explorer" element={<ExplorerPage />} />
         <Route path="/categories" element={<EquipmentCategories standalone />} />
-        <Route path="/commentCaMarche" element={<HowItWorks />} />
+        <Route path="/faq" element={<FaqPage />} />
         <Route path="/devenirPartenaire" element={<BecomePartnerPage />} />
         <Route path="/devenirPartenir" element={<Navigate to="/devenirPartenaire" replace />} />
         <Route path="/equipement/:id" element={<FicheObjetPage />} />

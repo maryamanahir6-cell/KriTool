@@ -1,0 +1,231 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
+  align-items: start;
+  gap: clamp(24px, 4vw, 46px);
+  max-width: 1160px;
+}
+
+:global(.kt-section).page {
+  padding-block-start: clamp(12px, 1.5vw, 20px);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  overflow: visible;
+  font-family: "Plus Jakarta Sans Variable", "Segoe UI", sans-serif;
+}
+
+.intro {
+  margin-bottom: 0;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: #e9682e;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.intro h1 {
+  max-width: 620px;
+  margin: 0 0 12px;
+  color: #182438;
+  font-size: clamp(1.55rem, 2.4vw, 2rem);
+  font-weight: 450;
+  letter-spacing: -0.065em;
+  line-height: 1.12;
+}
+
+.intro > p:not(.eyebrow) {
+  max-width: 560px;
+  margin: 0 0 18px;
+  color: #66758a;
+  line-height: 1.65;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.secondaryAction {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  color: #245d89;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.whyRent h2,
+.questionSection h2 {
+  margin: 0 0 12px;
+  color: #182438;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.whyRent ul {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.whyRent li {
+  color: #66758a;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.whyRent li strong {
+  color: #182438;
+}
+
+.questionSection {
+  min-width: 0;
+}
+
+.questions {
+  display: grid;
+  gap: 10px;
+}
+
+.question {
+  padding: 15px 0;
+  border: 0;
+  border-bottom: 1px solid #e4e9ef;
+  border-radius: 0;
+  background: transparent;
+}
+
+.question summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #182438;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+  list-style: none;
+}
+
+.question summary::-webkit-details-marker {
+  display: none;
+}
+
+.question summary::after {
+  color: #e9682e;
+  content: "+";
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.question[open] summary::after {
+  content: "−";
+}
+
+.question p {
+  margin: 12px 0 0;
+  color: #66758a;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.question a {
+  color: #245d89;
+  font-weight: 700;
+}
+
+:global(.kt-partner-story--booking) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 14px;
+  height: auto;
+  min-height: 0;
+}
+
+.page :global(.kt-partner-story--booking .kt-partner-story__topline) {
+  font-size: 0.72rem;
+}
+
+.page :global(.kt-partner-story--booking) h2 {
+  max-width: 380px;
+  margin: 12px 0 8px;
+  font-size: clamp(1.35rem, 2vw, 1.8rem);
+  line-height: 1.12;
+}
+
+.page :global(.kt-partner-story--booking) h2 strong {
+  font-size: 1em;
+  font-weight: 500;
+}
+
+.page :global(.kt-partner-story--booking .kt-partner-story__lead) {
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.page :global(.kt-partner-story--booking .kt-partner-scene) {
+  flex: 0 0 220px;
+  height: 220px;
+  min-height: 220px;
+  max-height: 220px;
+}
+
+.page :global(.kt-partner-story--booking .kt-partner-scene__badge) {
+  font-size: 0.72rem;
+}
+
+.page :global(.kt-partner-story--booking .kt-partner-story__steps) {
+  display: grid;
+  gap: 9px;
+  padding-inline-start: 1.25rem;
+  margin: 0;
+  color: #d9e7ed;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.page :global(.kt-partner-story--booking .kt-partner-story__steps li::marker) {
+  color: #ffbd8f;
+  font-weight: 800;
+}
+
+.page :global(.kt-partner-story--booking .kt-partner-story__steps strong) {
+  color: #fff;
+}
+
+.page :global(.kt-partner-story--booking > .kt-button) {
+  align-self: flex-start;
+  margin-top: 0;
+}
+
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .whyRent ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .question {
+    padding-block: 13px;
+  }
+}

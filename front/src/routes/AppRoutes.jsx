@@ -16,7 +16,13 @@ function normalize(path) {
   return path.replace(/\/+$/, "").toLowerCase() || "/";
 }
 
-const returnablePaths = new Set(["/", "/explorer", "/categories", "/commentcamarche", "/devenirpartenaire"]);
+const returnablePaths = new Set([
+  "/",
+  "/explorer",
+  "/categories",
+  "/faq",
+  "/devenirpartenaire",
+]);
 
 function readPublicLocation() {
   try {

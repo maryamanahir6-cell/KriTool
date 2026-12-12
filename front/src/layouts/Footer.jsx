@@ -9,7 +9,6 @@ const COLUMNS = [
     links: [
       { label: "Toutes les annonces", to: "/explorer" },
       { label: "Catégories", to: "/categories" },
-      { label: "Comment ca marche?", to: "/commentCaMarche" },
     ],
   },
   {
@@ -25,7 +24,7 @@ const COLUMNS = [
     links: [
       { label: "Nous Contacter", to: "/contact" },
       { label: "Conditions d'utilisation", to: "/Terms" },
-      { label: "Questions fréquentes", to: "/FAQ" },
+      { label: "Questions fréquentes", to: "/faq" },
     ],
   },
 ];

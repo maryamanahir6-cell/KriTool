@@ -52,8 +52,7 @@ const LINKS = [
   { to: "/", label: "Accueil" },
   { to: "/explorer", label: "Explorer" },
   { to: "/categories", label: "Catégories" },
-  { to: "/commentCaMarche", label: "Comment ça marche" },
-  { to: "/devenirPartenaire", label: "Devenir partenaire" },
+  { to: "/faq", label: "FAQ" },
 ];
 
 function NavigationLinks({ onNavigate }) {
