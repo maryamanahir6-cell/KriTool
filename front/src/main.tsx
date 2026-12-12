@@ -8,6 +8,7 @@ import { fetchProfile } from './api/profileApi.js';
 import { workspacePreview } from './features/workspace/demoConfig.js';
 import './styles.css';
 
+
 const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase();
 const isClientWorkspace =
   pathname === '/dashboard' ||
