@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { requetePartenaire } from '../../features/annonces/annonces.api';
 import { dateDemande, EnteteDemandes, erreurDemande } from '../../features/reservations/InterfaceDemandes';
 import { workspacePreview } from '../../features/workspace/demoConfig';
@@ -130,7 +130,48 @@ export default function ProfilPartenairePage() {
   const [code, setCode] = useState('');
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState('');
+  const [sessionVerifiee, setSessionVerifiee] = useState<boolean>();
   const verrou = useRef(false);
+
+  async function chargerProfilAvecSession() {
+    const autorisation = await requetePartenaire<{ profil_token: string }>(
+      `${api}/autoriser`,
+      { method: 'POST' },
+    );
+
+    const reponse = await requetePartenaire<ReponseProfilPartenaire>(api, {
+      headers: { 'X-Profil-Token': autorisation.profil_token },
+    });
+
+    setProfil({
+      ...reponse.profil,
+      note_moyenne: reponse.evaluation.nombre_avis > 0
+        ? reponse.evaluation.note_moyenne
+        : null,
+      nombre_avis: reponse.evaluation.nombre_avis,
+      avis_publies: reponse.evaluation.avis,
+    });
+  }
+
+  useEffect(() => {
+    if (workspacePreview) {
+      setSessionVerifiee(false);
+      return;
+    }
+
+    let actif = true;
+    requetePartenaire<{ verifie: boolean }>(`${api}/verification`)
+      .then(async ({ verifie }) => {
+        if (!actif) return;
+        setSessionVerifiee(verifie);
+        if (verifie) await chargerProfilAvecSession();
+      })
+      .catch(cause => {
+        if (actif) setErreur(erreurDemande(cause));
+      });
+
+    return () => { actif = false; };
+  }, []);
 
   async function executer(operation: () => Promise<void>) {
     if (verrou.current) return;
@@ -171,31 +212,20 @@ export default function ProfilPartenairePage() {
     );
 
     if (!verification?.profil_token?.trim()) {
-      throw new Error('L’autorisation de consultation est indisponible. Demandez un nouveau code.');
+      throw new Error('La vérification de session est indisponible.');
     }
 
-    const reponse = await requetePartenaire<ReponseProfilPartenaire>(api, {
-      headers: { 'X-Profil-Token': verification.profil_token },
-    });
-    if (!reponse?.profil || !reponse?.evaluation || !Array.isArray(reponse.evaluation.avis)) {
-      throw new Error('La réponse du profil est incomplète.');
-    }
-    setCode('');
-    setProfil({
-      ...reponse.profil,
-      note_moyenne: reponse.evaluation.nombre_avis > 0
-        ? reponse.evaluation.note_moyenne
-        : null,
-      nombre_avis: reponse.evaluation.nombre_avis,
-      avis_publies: reponse.evaluation.avis,
-    });
+    setSessionVerifiee(true);
+    await chargerProfilAvecSession();
   }
 
   return (
     <div className="ws-page">
       <EnteteDemandes titre="Profil" />
 
-      {profil ? <InformationsProfil profil={profil} /> : (
+      {profil ? <InformationsProfil profil={profil} /> : sessionVerifiee === undefined ? (
+        <p role="status">Chargement…</p>
+      ) : (
         <section className="ws-panel">
           <header className="ws-panel-heading"><h2>Vérification du compte</h2></header>
           <form className="ws-form" aria-busy={enCours} onSubmit={event => {
