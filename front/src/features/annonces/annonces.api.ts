@@ -202,7 +202,6 @@ export async function publierAnnonce(fields: AnnonceFields, photos: File[]): Pro
     etat: fields.etat,
     quantite: fields.quantite,
     caution: fields.caution,
-    valeur: fields.valeur,
     prix_par_jour: fields.prix,
     ville: fields.ville.trim(),
     date_dispo_debut: fields.debut,

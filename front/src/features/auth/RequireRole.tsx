@@ -4,6 +4,7 @@ import Sidebar from "../../components/layout/Sidebar";
 import Topbar from "../../components/layout/Topbar";
 import { clearOnce } from "../../api/once";
 import { fetchProfile } from "../../api/profileApi";
+import { clearSessionToken, getSessionToken } from "./sessionToken";
 
 type WorkspaceProfile = {
   name?: string;
@@ -23,7 +24,7 @@ type Props = {
 type Status = "loading" | "allowed" | "login" | "forbidden" | "error";
 
 export default function RequireRole({ role, children, render }: Props) {
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   const location = useLocation();
   const [status, setStatus] = useState<Status>("loading");
   const [authorized, setAuthorized] = useState<{
@@ -68,8 +69,8 @@ export default function RequireRole({ role, children, render }: Props) {
             : undefined;
 
         if (statusCode === 401) {
-          if (localStorage.getItem("token") === token) {
-            localStorage.removeItem("token");
+          if (getSessionToken() === token) {
+            clearSessionToken(token);
             clearOnce();
           }
           setStatus("login");

@@ -64,9 +64,13 @@ export default function Topbar({
         </Link>
       </div>
       <div className="topbar__actions">
-        <Link to="/" className="topbar__home-link">
+        <a
+          href="/?public=1"
+          className="topbar__home-link"
+          onClick={() => sessionStorage.setItem("kritool.publicOverride", "1")}
+        >
           Retour au site <ArrowUpRight size={16} aria-hidden="true" />
-        </Link>
+        </a>
 
         {notificationMode === "link" && <Link className="topbar__icon-btn" to="/partner/notifications" aria-label="Notifications"><Bell size={17} /></Link>}
         {notificationMode === "popover" && <div

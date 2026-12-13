@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { AnnonceRecherche } from "../../features/annonces/annonces.types";
+import { getSessionToken } from "../../features/auth/sessionToken";
 import CarteAnnonceDetail from "../../features/catalogue/CarteAnnonceDetail";
 import {
   ETAT_LABELS,
@@ -101,7 +102,7 @@ function estDisponibiliteAnnonce(
 }
 
 async function envoyerReservation(payload: Record<string, unknown>) {
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   const response = await fetch(`${apiBase}/reservations`, {
     method: "POST",
     headers: {

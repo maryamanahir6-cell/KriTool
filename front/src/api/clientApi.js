@@ -1,5 +1,6 @@
 import { mockDashboard } from "../data/mockDashboard";
 import { once } from "./once";
+import { getSessionToken } from "../features/auth/sessionToken";
 
 const DEMO_DELAY_MS = 250;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");
@@ -88,7 +89,7 @@ export function fetchDashboardData({ signal } = {}) {
     return waitForDemoResponse(signal).then(() => mockDashboard);
   }
 
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   if (!token) {
     return Promise.reject(
       new Error("Connecte-toi pour accéder au tableau de bord."),
@@ -106,7 +107,7 @@ export async function annulerReservation(id) {
     throw new Error("VITE_API_BASE_URL n’est pas configurée.");
   }
 
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   if (!token) {
     throw new Error("Connecte-toi pour annuler cette réservation.");
   }

@@ -11,12 +11,13 @@ import MotDePasseOublie from "../components/auth/MotDePasseOublie";
 import VerificationEmail from "../components/auth/VerificationEmail";
 import { cacheProfile, fetchProfile } from "../api/profileApi";
 import { clearOnce } from "../api/once";
+import { saveSessionToken } from "../features/auth/sessionToken";
 
 export default function AuthRoutes({ location, background, onClose }) {
   const navigate = useNavigate();
   const email = location.state?.email;
 
-  async function handleLoginVerified(token) {
+  async function handleLoginVerified(token, remember = false) {
     let profile;
     try {
       profile = await fetchProfile(token);
@@ -26,7 +27,7 @@ export default function AuthRoutes({ location, background, onClose }) {
 
     if (profile.role === "admin" || profile.role === "administrateur") {
       clearOnce();
-      localStorage.setItem("token", token);
+      saveSessionToken(token, remember);
       cacheProfile(token, profile);
       navigate("/admin/overview", { replace: true });
       return;
@@ -37,7 +38,7 @@ export default function AuthRoutes({ location, background, onClose }) {
     }
 
     clearOnce();
-    localStorage.setItem("token", token);
+    saveSessionToken(token, remember);
     cacheProfile(token, profile);
     const returnPath = typeof background === "string" ? background : background?.pathname;
     const publicPages = ["/", "/explorer", "/categories", "/commentcamarche", "/devenirpartenaire"];

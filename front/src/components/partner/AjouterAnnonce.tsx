@@ -21,7 +21,6 @@ const initialFields: AnnonceFields = {
   marque: '',
   modele: '',
   quantite: '1',
-  valeur: '',
   fraisLivraison: '0',
   description: '',
   etat: 'neuf',
@@ -84,7 +83,6 @@ export default function AjouterAnnonce() {
             categorie: /^[1-9][0-9]*$/.test(stored.categorie) ? stored.categorie : '',
             ville: ancienneVille ?? stored.ville,
             quantite: '1',
-            valeur: '',
             fraisLivraison: '0',
             remise: 'retrait',
           });

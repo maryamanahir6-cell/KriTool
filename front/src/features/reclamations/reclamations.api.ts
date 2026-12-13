@@ -1,11 +1,12 @@
 import type {
   DossierReclamable, NouvelleReclamation, Reclamation, StatutReclamation,
 } from './reclamations.types';
+import { getSessionToken } from '../auth/sessionToken';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 
 async function requete(path: string, init: RequestInit = {}): Promise<Response> {
-  const token = localStorage.getItem('token');
+  const token = getSessionToken();
   if (!token) throw new Error('Connecte-toi pour gérer tes réclamations.');
 
   let response: Response;

@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useLogout } from "../../hooks/useLogout";
+import { getSessionToken } from "../../features/auth/sessionToken";
 import logoMark from "../../assets/logoKritool.webp?no-inline";
 import "./Navbar.css";
 
@@ -76,7 +77,7 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
   const { pathname } = location;
   const menuOpen = openPath === pathname;
   const authState = { authBackground: location };
-  const dashboard = usePublicWorkspace(authOpen ? null : localStorage.getItem("token"));
+  const dashboard = usePublicWorkspace(authOpen ? null : getSessionToken());
   const { logout, busy, error } = useLogout();
 
   useEffect(() => {

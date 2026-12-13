@@ -40,7 +40,6 @@ class AnnonceController extends Controller
             'modele'       => 'nullable|string|max:80',
             'etat'         => 'required|in:neuf,bon,use',
             'caution'      => 'required|numeric|min:0|max:99999999',
-            'valeur'       => 'nullable|numeric|min:0|max:99999999',
 
             // Annonce
             'prix_par_jour' => 'required|numeric|gt:0|max:99999999',
@@ -92,7 +91,6 @@ class AnnonceController extends Controller
                     'etat' => $d['etat'],
                     'quantite' => 1,
                     'caution' => $d['caution'],
-                    'valeur' => $d['valeur'] ?? null,
                     'archive' => 0,
                     'created_at' => now(),
                 ]);

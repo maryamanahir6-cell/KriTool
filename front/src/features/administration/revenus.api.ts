@@ -1,3 +1,5 @@
+import { getSessionToken } from '../auth/sessionToken';
+
 export type FiltresRevenus =
   | { filtre: 'aujourd_hui' }
   | { filtre: 'personnalise'; date_debut: string; date_fin: string };
@@ -56,7 +58,7 @@ function texte(value: unknown, nom: string): string {
 }
 
 async function requete(path: string, filtres: FiltresRevenus, signal: AbortSignal, page?: number) {
-  const token = localStorage.getItem('token');
+  const token = getSessionToken();
   if (!token) throw new Error('Connectez-vous avec un compte administrateur pour consulter les revenus.');
 
   const params = new URLSearchParams({ filtre: filtres.filtre });

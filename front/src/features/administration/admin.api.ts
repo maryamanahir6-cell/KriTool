@@ -1,6 +1,7 @@
 export const demandes = {
   en_attente: 'En attente', acceptee: 'Acceptée', refusee: 'Refusée',
 } as const;
+import { getSessionToken } from '../auth/sessionToken';
 
 export const paiements = {
   en_attente: 'En attente', autorise: 'Autorisé', confirme: 'Confirmé',
@@ -34,7 +35,7 @@ const objet = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
 async function requete(path: string, options: RequestInit = {}) {
-  const token = localStorage.getItem('token');
+  const token = getSessionToken();
   if (!token) throw new Error('Connectez-vous avec un compte administrateur pour accéder aux demandes Premium.');
 
   const response = await fetch(base + path, {

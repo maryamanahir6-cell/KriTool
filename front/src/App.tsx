@@ -33,6 +33,7 @@ import {
 } from "react-router-dom";
 import Layout from "./components/layout/Layout";
 import { cacheProfile, fetchProfile } from "./api/profileApi.js";
+import { saveSessionToken } from "./features/auth/sessionToken";
 import { clearOnce } from "./api/once.js";
 import AuthLayout from "./components/auth/AuthLayout";
 import Connexion from "./components/auth/Connexion";
@@ -794,7 +795,7 @@ function AppPages() {
     });
   }
 
-  async function handleLogin(token: string) {
+  async function handleLogin(token: string, remember = false) {
     let profile;
     try {
       profile = await fetchProfile(token);
@@ -807,7 +808,7 @@ function AppPages() {
     }
 
     clearOnce();
-    localStorage.setItem("token", token);
+    saveSessionToken(token, remember);
     cacheProfile(token, profile);
     closeAuth();
   }

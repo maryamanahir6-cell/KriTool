@@ -6,6 +6,7 @@ import App from './App.jsx';
 import { fetchDashboardData } from './api/clientApi.js';
 import { fetchProfile } from './api/profileApi.js';
 import { workspacePreview } from './features/workspace/demoConfig.js';
+import { getSessionToken } from './features/auth/sessionToken';
 import './styles.css';
 
 
@@ -16,7 +17,7 @@ const isClientWorkspace =
   pathname === '/client/overview';
 const isPartnerWorkspace =
   pathname === '/partner' || pathname.startsWith('/partner/');
-const token = localStorage.getItem('token');
+const token = getSessionToken();
 
 if (!workspacePreview && token && (isClientWorkspace || isPartnerWorkspace)) {
   // React's route consumers handle these same promises after mounting.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight, Check, Package, Sparkles, Users } from "lucide-react";
+import { getSessionToken } from "../../features/auth/sessionToken";
 import drill from "../../assets/drill.webp";
 import "./BecomePartnerPage.css";
 
@@ -74,7 +75,7 @@ function PartnerStory() {
 
 export default function BecomePartnerPage() {
   const navigate = useNavigate();
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(Boolean(token));
