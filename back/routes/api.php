@@ -80,6 +80,9 @@ Route::patch('/reservations/{id}/annuler', [ReservationController::class, 'annul
 Route::middleware('auth:sanctum')->group(function(){
     Route::post('/deconnexion',[AuthController::class,'deconnexion']);
     Route::get('/profile',[AuthController::class ,'profile']);
+    Route::patch('/profile/partenaire', [AuthController::class, 'activerPartenaire']);
+    Route::patch('/profile/client', [AuthController::class, 'activerClient']);
+    Route::patch('/profile/role', [AuthController::class, 'changerEspace']);
      // Dashboard client
     Route::get('/client/dashboard', [DashboardController::class, 'index']);
     });

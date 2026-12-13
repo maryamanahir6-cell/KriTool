@@ -4,7 +4,7 @@ import { AUTH_PATHS } from "./authPaths";
 import { workspacePreview } from "../features/workspace/demoConfig";
 import RequireRole from "../features/auth/RequireRole";
 
-const AdminRoutes = lazy(() => import("../app/router/adminRoutes"));
+const AdminRoutes = lazy(() => import("./AdminRoutes"));
 const AuthRoutes = lazy(() => import("./AuthRoutes"));
 const ClientRoutes = lazy(() => import("./ClientRoutes"));
 const PartnerRoutes = lazy(() => import("./PartnerRoutes"));
@@ -16,7 +16,13 @@ function normalize(path) {
   return path.replace(/\/+$/, "").toLowerCase() || "/";
 }
 
-const returnablePaths = new Set(["/", "/explorer", "/categories", "/commentcamarche", "/devenirpartenaire"]);
+const returnablePaths = new Set([
+  "/",
+  "/explorer",
+  "/categories",
+  "/faq",
+  "/devenirpartenaire",
+]);
 
 function readPublicLocation() {
   try {

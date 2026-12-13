@@ -1,0 +1,45 @@
+.annonceArchiveDialog {
+  width: min(28rem, calc(100% - 2rem));
+  margin: auto;
+  padding: 1.5rem;
+  color: var(--dashboard-ink);
+  border: 1px solid var(--dashboard-line);
+  border-radius: 1rem;
+  background: white;
+}
+:global(html[data-theme="dark"]) .annonceArchiveDialog {
+  background: var(--ws-surface);
+}
+.annonceArchiveDialog::backdrop { background: rgb(16 21 34 / 55%); }
+.annonceArchiveIcon { color: #ac4511; }
+.annonceArchiveDialog h2 { margin: .6rem 0; }
+.annonceArchiveActions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+:global(.ws-card-grid).mesAnnoncesGrille {
+  grid-template-columns: repeat(auto-fill, min(100%, 280px));
+  justify-content: start;
+  gap: 10px;
+}
+
+.mesAnnoncesGrille :global(.ws-listing) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.mesAnnoncesGrille :global(.ws-listing-image) {
+  height: 140px;
+}
+
+.mesAnnoncesGrille :global(.ws-listing-body) {
+  padding: 12px;
+}
+
+.mesAnnoncesGrille :global(.ws-actions) {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mesAnnoncesGrille :global(.ws-btn) {
+  padding: 6px 8px;
+  font-size: 0.8rem;
+}

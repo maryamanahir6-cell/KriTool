@@ -248,3 +248,53 @@
 .kt-result-card__body { gap: 5px; padding: 8px 9px; }
 .kt-result-card__details { padding: 8px 10px; }
 .kt-result-card__footer { padding-top: 8px; }
+
+:root[data-theme="dark"] .kt-result-card__media {
+  background: linear-gradient(145deg, #23343e, #172732);
+}
+
+:root[data-theme="dark"] .kt-result-badge--rating {
+  border: 1px solid #354956;
+  background: #172732;
+  color: #f0f5f8;
+}
+
+:root[data-theme="dark"] .kt-result-tag {
+  background: #203746;
+  color: #b7dcfa;
+}
+
+:root[data-theme="dark"] .kt-result-tag--etat {
+  background: #49301f;
+  color: #ffd09b;
+}
+
+:root[data-theme="dark"] .kt-result-card__details {
+  border: 1px solid #354956;
+  background: #111d25;
+}
+
+:root[data-theme="dark"] .kt-result-card__price strong {
+  color: #ffad71;
+}
+
+:root[data-theme="dark"] .kt-result-card__map-btn {
+  border-color: #354956;
+  background: #172732;
+  color: #f0f5f8;
+}
+
+:root[data-theme="dark"] .kt-result-card__map-btn:hover {
+  border-color: #8fcafa;
+  background: #203746;
+  color: #8fcafa;
+}
+
+:root[data-theme="dark"] .kt-result-card__link {
+  background: #f47721;
+  color: #fff;
+}
+
+:root[data-theme="dark"] .kt-result-card__link:hover {
+  background: #e06512;
+}

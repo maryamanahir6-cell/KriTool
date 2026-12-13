@@ -23,8 +23,8 @@ import {
   Star,
 } from "lucide-react";
 
-import { annulerReservation, fetchDashboardData } from "../../api/clientApi";
-import { asset } from "../../catalogue";
+import { annulerReservation, fetchDashboardData } from "../client/api/clientApi";
+import { asset } from "../catalogue/catalogue.demo";
 import { chargerAnnoncesPartenaire } from "../annonces/annonces.api";
 import { workspacePreview } from "./demoConfig";
 import {
@@ -32,8 +32,8 @@ import {
   FenetreDemande,
   statutLibelles,
 } from "../reservations/InterfaceDemandes";
-import StateCard from "../../components/dashboard/StateCard";
-import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
+import StateCard from "../client/components/StateCard";
+import WelcomeBanner from "../client/components/WelcomeBanner";
 import drill from "../../assets/drill.webp";
 import saw from "../../assets/circular-saw.webp";
 import sander from "../../assets/orbital-sander.webp";

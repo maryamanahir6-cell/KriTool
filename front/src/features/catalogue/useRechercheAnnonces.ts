@@ -7,7 +7,7 @@ import type {
   TriAnnonce,
 } from '../annonces/annonces.types';
 import { chargerCategoriesAnnonce } from '../annonces/annonces.api';
-import { asset } from '../../catalogue';
+import { asset } from './catalogue.demo';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 const initialFiltres: RechercheFiltres = {

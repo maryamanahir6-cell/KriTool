@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller {
 
@@ -26,6 +27,7 @@ $data=$request->validate([
 ]);
 $data['mot_de_passe']=Hash::make($data['mot_de_passe']);
 $data['double_auth_active']=true;
+$data['roles']=[$data['role']];
 //creer utilsateur
 $user=Utilisateur::create($data);
 //envoyer le code de verif
@@ -143,7 +145,81 @@ public function deconnexion(Request $request){
 //GET/API/PROFILE
 //recupere les infos de l'utilisateur actiuelle
 public function Profile(Request $request){
-    return response()->json($request->user()->only(['id','nom','prenom','surnom','email','role']));
+    $user = $request->user();
+    return response()->json($user->only(['id','nom','prenom','surnom','email','role']) + [
+        'roles' => $user->workspaceRoles(),
+    ]);
+}
+
+public function activerPartenaire(Request $request)
+{
+    return $this->activerSecondEspace($request, 'partenaire');
+}
+
+public function activerClient(Request $request)
+{
+    return $this->activerSecondEspace($request, 'client');
+}
+
+private function activerSecondEspace(Request $request, string $roleCible)
+{
+    $user = $request->user();
+    $data = $request->validate([
+        'surnom' => [
+            'required',
+            'string',
+            'max:50',
+            Rule::unique('utilisateurs', 'surnom')->ignore($user->id),
+        ],
+    ]);
+    $roles = $user->workspaceRoles();
+    $roleActuelAttendu = $roleCible === 'client' ? 'partenaire' : 'client';
+
+    abort_if(
+        $user->role !== $roleActuelAttendu
+            || in_array($roleCible, $roles, true),
+        409,
+        'Cet espace est déjà activé ou ne correspond pas à votre espace actuel.'
+    );
+
+    $roles[] = 'client';
+    $roles[] = 'partenaire';
+    $user->surnom = $data['surnom'];
+    $user->roles = array_values(array_unique($roles));
+    $user->role = $roleCible;
+    $user->save();
+
+    return response()->json([
+        'message' => 'Espace ' . $roleCible . ' activé.',
+        'user' => $user->only(['id', 'nom', 'prenom', 'surnom', 'email', 'role']) + [
+            'roles' => $user->workspaceRoles(),
+        ],
+    ]);
+}
+
+public function changerEspace(Request $request)
+{
+    $user = $request->user();
+    $data = $request->validate([
+        'role' => 'required|in:client,partenaire',
+    ]);
+    $roles = $user->workspaceRoles();
+
+    abort_unless(
+        in_array($data['role'], $roles, true),
+        403,
+        'Vous ne disposez pas de cet espace.'
+    );
+
+    $user->role = $data['role'];
+    $user->save();
+
+    return response()->json([
+        'message' => 'Espace changé.',
+        'user' => $user->only(['id', 'nom', 'prenom', 'surnom', 'email', 'role']) + [
+            'roles' => $user->workspaceRoles(),
+        ],
+    ]);
 }
 // pour le mot de pase oublier
 public function envoyerCodeReset(Request $request){

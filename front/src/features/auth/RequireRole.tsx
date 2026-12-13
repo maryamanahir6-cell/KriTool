@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import Sidebar from "../../components/layout/Sidebar";
-import Topbar from "../../components/layout/Topbar";
-import { clearOnce } from "../../api/once";
-import { fetchProfile } from "../../api/profileApi";
+import Sidebar from "../../layouts/Sidebar";
+import Topbar from "../../layouts/Topbar";
+import { clearOnce } from "../../shared/api/once";
+import { fetchProfile } from "./api/profileApi";
 
 type WorkspaceProfile = {
   name?: string;
@@ -11,6 +11,7 @@ type WorkspaceProfile = {
   surnom?: string;
   nom?: string;
   prenom?: string;
+  roles?: string[];
   role: string;
 };
 

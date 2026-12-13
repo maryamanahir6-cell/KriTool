@@ -456,6 +456,7 @@ CREATE TABLE `utilisateurs` (
   `adresse` varchar(255) NOT NULL COMMENT 'Transmise au partenaire apres confirmation',
   `ville` varchar(80) NOT NULL,
   `role` enum('client','partenaire','admin') NOT NULL DEFAULT 'client',
+  `roles` json DEFAULT NULL,
   `double_auth_active` tinyint(1) NOT NULL DEFAULT 0 COMMENT '2FA activee ou non',
   `double_auth_secret` varchar(64) DEFAULT NULL COMMENT 'Cle secrete si 2FA par application (TOTP)',
   `statut_compte` enum('actif','suspendu') NOT NULL DEFAULT 'actif',

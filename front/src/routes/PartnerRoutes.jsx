@@ -1,22 +1,22 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import DashboardLayout from "../components/layout/DashboardLayout";
-import AjouterAnnonce from "../components/partner/AjouterAnnonce";
-import MesAnnoncesPage from "../pages/partenaire/MesAnnoncesPage";
-import ModifierAnnoncePage from "../pages/partenaire/ModifierAnnoncePage";
+import DashboardLayout from "../layouts/DashboardLayout";
+import AjouterAnnonce from "../features/partner/pages/AjouterAnnonce";
+import MesAnnoncesPage from "../features/partner/pages/MesAnnoncesPage";
+import ModifierAnnoncePage from "../features/partner/pages/ModifierAnnoncePage";
 import {
   ClaimsPage, ClientProfilePage,
   RentalPage, RentalsPage,
   WorkspaceNotFound,
 } from "../features/workspace/WorkspacePages";
-import TableauBordPartenairePage from "../pages/partenaire/TableauBordPartenairePage";
-import DemandesRecuesPage from "../pages/partenaire/DemandesRecuesPage";
-import DetailDemandePage from "../pages/partenaire/DetailDemandePage";
-import HistoriquePartenairePage from "../pages/partenaire/HistoriquePartenairePage";
-import ProfilPartenairePage from "../pages/partenaire/ProfilPartenairePage";
-import FicheClientPage from "../pages/partenaire/FicheClientPage";
+import TableauBordPartenairePage from "../features/partner/pages/TableauBordPartenairePage";
+import DemandesRecuesPage from "../features/partner/pages/DemandesRecuesPage";
+import DetailDemandePage from "../features/partner/pages/DetailDemandePage";
+import HistoriquePartenairePage from "../features/partner/pages/HistoriquePartenairePage";
+import ProfilPartenairePage from "../features/partner/pages/ProfilPartenairePage";
+import FicheClientPage from "../features/partner/pages/FicheClientPage";
 import { workspacePreview } from "../features/workspace/demoConfig";
-import NotificationsPartenairePage from "../pages/partenaire/NotificationsPartenairePage";
-import ReclamationsPage from "../pages/compte/ReclamationsPage";
+import NotificationsPartenairePage from "../features/partner/pages/NotificationsPartenairePage";
+import ReclamationsPage from "../features/account/pages/ReclamationsPage";
 
 export default function PartnerRoutes({ location, returnTo, profile }) {
   return (
