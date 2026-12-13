@@ -20,6 +20,7 @@ type ChampsFormulaire = {
   marque: string;
   modele: string;
   etat: string;
+
   caution: string;
 
   prix_par_jour: string;
@@ -35,6 +36,7 @@ const etatInitial: ChampsFormulaire = {
   marque: '',
   modele: '',
   etat: 'bon',
+
   caution: '0',
 
   prix_par_jour: '',
@@ -51,6 +53,7 @@ function champsDepuisAnnonce(annonce: AnnoncePartenaire): ChampsFormulaire {
     marque: annonce.marque ?? '',
     modele: annonce.modele ?? '',
     etat: annonce.etat,
+
     caution: String(annonce.caution),
 
     prix_par_jour: String(annonce.prix_par_jour),
@@ -177,6 +180,7 @@ function Edition({ listingId }: { listingId?: string }) {
         marque: champs.marque.trim(),
         modele: champs.modele.trim(),
         etat: champs.etat,
+
         caution: Number(champs.caution),
 
         prix_par_jour: Number(champs.prix_par_jour),
