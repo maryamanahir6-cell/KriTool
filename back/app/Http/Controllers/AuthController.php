@@ -145,7 +145,16 @@ public function deconnexion(Request $request){
 //GET/API/PROFILE
 //recupere les infos de l'utilisateur actiuelle
 public function Profile(Request $request){
-    return response()->json($request->user()->only(['id','nom','prenom','surnom','email','role']));
+    $user = $request->user();
+    $roles = $user->roles ?? [];
+    if (is_string($roles)) {
+        $roles = json_decode($roles, true);
+    }
+
+    return response()->json(array_merge(
+        $user->only(['id','nom','prenom','surnom','email','role']),
+        ['roles' => is_array($roles) ? $roles : []],
+    ));
 }
 // pour le mot de pase oublier
 public function envoyerCodeReset(Request $request){

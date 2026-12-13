@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Client\DashboardController;
 use App\Http\Controllers\Client\ReservationController;
 use App\Http\Controllers\Partenaire\AnnonceController;
+use App\Http\Controllers\Partenaire\ActiverEspaceClientController;
 use App\Http\Controllers\Partenaire\DemandeController;
 use App\Http\Controllers\Partenaire\NotificationController;
 use App\Http\Controllers\Partenaire\PaiementPremiumController;
@@ -37,6 +38,7 @@ Route::get('/recherche/{id}', [RechercheController::class, 'afficher'])->whereNu
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/deconnexion', [AuthController::class, 'deconnexion']);
     Route::get('/profile', [AuthController::class, 'profile']);
+    Route::patch('/profile/client', ActiverEspaceClientController::class);
     Route::get('/client/dashboard', [DashboardController::class, 'index']);
     Route::post('/reservations', [ReservationController::class, 'creer'])->middleware('throttle:10,1');
     Route::patch('/reservations/{id}/annuler', [ReservationController::class, 'annuler'])->whereNumber('id');

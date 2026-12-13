@@ -1,22 +1,17 @@
 import { Link, NavLink } from "react-router-dom";
-
 import {
   AlertCircle,
   Bell,
-  CalendarDays,
+  LayoutGrid,
+  Package,
+  Plus, History, Sparkles, Wallet,
   ClipboardList,
+  CalendarDays,
   CreditCard,
   Handshake,
-  History,
-  LayoutGrid,
   LogOut,
-  Package,
-  Plus,
   Settings,
-  Sparkles,
-  Wallet,
 } from "lucide-react";
-
 import { useLogout } from "../../hooks/useLogout";
 import "./Sidebar.css";
 import "./WorkspaceSidebarFix.css";
@@ -35,11 +30,7 @@ const CLIENT_NAV_SECTIONS = [
   {
     title: "Paiements",
     items: [
-      {
-        to: "/dashboard/payments",
-        label: "Paiements",
-        icon: CreditCard,
-      },
+      { to: "/dashboard/payments", label: "Paiements", icon: CreditCard },
     ],
   },
   {
@@ -55,123 +46,43 @@ const CLIENT_NAV_SECTIONS = [
   {
     title: "Support",
     items: [
-      {
-        to: "/dashboard/claims",
-        label: "Réclamations",
-        icon: AlertCircle,
-      },
+      { to: "/dashboard/claims", label: "Réclamations", icon: AlertCircle },
     ],
   },
 ];
-
 const partnerSections = [
-  {
-    title: "Catalogue",
-    items: [
-      {
-        to: "/partner/annonces",
-        label: "Mes annonces",
-        icon: Package,
-      },
-      {
-        to: "/partner/ajouter-annonce",
-        label: "Ajouter un équipement",
-        icon: Plus,
-      },
-    ],
-  },
-  {
-    title: "Locations",
-    items: [
-      {
-        to: "/partner/demandes",
-        label: "Demandes reçues",
-        icon: ClipboardList,
-      },
-      {
-        to: "/partner/history",
-        label: "Historique",
-        icon: History,
-      },
-    ],
-  },
-  {
-    title: "Suivi",
-    items: [
-      {
-        to: "/partner/paiements",
-        label: "Suivi des paiements",
-        icon: Wallet,
-      },
-      {
-        to: "/partner/notifications",
-        label: "Notifications",
-        icon: Bell,
-      },
-      {
-        to: "/partner/claims",
-        label: "Réclamations",
-        icon: AlertCircle,
-      },
-    ],
-  },
+  { title: "Catalogue", items: [
+    { to: "/partner/annonces", label: "Mes annonces", icon: Package },
+    { to: "/partner/ajouter-annonce", label: "Ajouter un équipement", icon: Plus },
+  ] },
+  { title: "Locations", items: [
+    { to: "/partner/demandes", label: "Demandes reçues", icon: ClipboardList },
+    { to: "/partner/history", label: "Historique", icon: History },
+    { to: "/partner/paiements", label: "Suivi des paiements", icon: Wallet },
+  ] },
+  { title: "Suivi", items: [
+    { to: "/partner/notifications", label: "Notifications", icon: Bell },
+    { to: "/partner/claims", label: "Réclamations", icon: AlertCircle },
+  ] },
 ];
-
 const adminSections = [
-  {
-    title: "Gestion",
-    items: [
-      {
-        to: "/admin/claims",
-        label: "Réclamations",
-        icon: AlertCircle,
-      },
-      {
-        to: "/admin/premium",
-        label: "Demandes Premium",
-        icon: Sparkles,
-      },
-      {
-        to: "/admin/revenus",
-        label: "Revenus",
-        icon: Wallet,
-      },
-    ],
-  },
+  { title: "Gestion", items: [
+    { to: "/admin/claims", label: "Réclamations", icon: AlertCircle },
+    { to: "/admin/premium", label: "Demandes Premium", icon: Sparkles },
+    { to: "/admin/revenus", label: "Revenus", icon: Wallet },
+  ] },
 ];
-
 const menus = {
-  client: {
-    base: "/dashboard",
-    sections: CLIENT_NAV_SECTIONS,
-    label: "Espace client",
-  },
-  partner: {
-    base: "/partner",
-    sections: partnerSections,
-    label: "Espace partenaire",
-  },
-  admin: {
-    base: "/admin",
-    sections: adminSections,
-    label: "Administration",
-  },
+  client: { base: "/dashboard", sections: CLIENT_NAV_SECTIONS, label: "Espace client" },
+  partner: { base: "/partner", sections: partnerSections, label: "Espace partenaire" },
+  admin: { base: "/admin", sections: adminSections, label: "Administration" },
 };
 
 export function getWorkspaceSection(role, pathname) {
   const { base, sections } = menus[role] ?? menus.client;
-
-  if (pathname === `${base}/settings`) {
-    return "Profil";
-  }
-
-  const item = sections
-    .flatMap((section) => section.items)
-    .find(
-      (link) =>
-        pathname === link.to || pathname.startsWith(`${link.to}/`)
-    );
-
+  if (pathname === base + "/settings") return "Profil";
+  const item = sections.flatMap(section => section.items)
+    .find(link => pathname === link.to || pathname.startsWith(link.to + "/"));
   return item?.label ?? "Vue d’ensemble";
 }
 
@@ -187,51 +98,37 @@ export default function Sidebar({
   logoutBusy = false,
 }) {
   const fallbackLogout = useLogout();
-
   const mobileOpen = isMobileOpen ?? false;
   const closeMobile = onCloseMobile ?? (() => {});
   const logout = onLogout ?? fallbackLogout.logout;
   const isLogoutBusy = onLogout ? logoutBusy : fallbackLogout.busy;
-
-  const { base, sections, label } = menus[role] ?? menus.client;
-  const hasPartnerAccess = canAccessPartner(profile);
-
-  const switchTo =
-    role === "partner"
-      ? "/dashboard/overview"
-      : hasPartnerAccess
-        ? "/partner/overview"
-        : "/devenirPartenaire";
-
-  const switchLabel =
-    role === "partner"
-      ? "Espace client"
-      : hasPartnerAccess
-        ? "Espace partenaire"
-        : "Devenir partenaire";
-
-  const showSwitch =
-    role === "client" ||
-    (role === "partner" && profile?.roles?.includes("client"));
+  const { base, sections, label } = menus[role];
+  const clientActif = profile?.role === "client" ||
+    (Array.isArray(profile?.roles) && profile.roles.includes("client"));
+  const switchTo = role === "partner" ? (clientActif ? "/dashboard/overview" : "/partner/devenir-client")
+    : canAccessPartner(profile) ? "/partner/overview" : "/devenirPartenaire";
+  const switchLabel = role === "partner" ? (clientActif ? "Espace client" : "Devenir client")
+    : canAccessPartner(profile) ? "Espace partenaire" : "Devenir partenaire";
+  const showSwitch = role === "client" || role === "partner";
 
   const sidebarClassName = [
     "dashboard-sidebar",
+
     isCollapsed && "dashboard-sidebar--collapsed",
-    mobileOpen && "dashboard-sidebar--mobile-open",
+    isMobileOpen && "dashboard-sidebar--mobile-open",
   ]
     .filter(Boolean)
     .join(" ");
 
   return (
     <>
-      {mobileOpen && (
+      {mobileOpen && isMobileOpen !== undefined && (
         <div
           className="sidebar-backdrop"
           onClick={closeMobile}
           aria-hidden="true"
         />
       )}
-
       <aside
         id="workspace-sidebar"
         className={sidebarClassName}
@@ -239,62 +136,27 @@ export default function Sidebar({
         onMouseLeave={onMouseLeave}
       >
         <nav className="sidebar__nav" aria-label={label}>
-          <SidebarLink
-            item={{
-              to: `${base}/overview`,
-              label: "Vue d’ensemble",
-              icon: LayoutGrid,
-            }}
-            isCollapsed={isCollapsed}
-            onCloseMobile={closeMobile}
-          />
-
-          {sections.map((section) => (
+          <SidebarLink item={{ to: base + "/overview", label: "Vue d’ensemble", icon: LayoutGrid }}
+            isCollapsed={isCollapsed} onCloseMobile={closeMobile} />
+          {sections.map(section => (
             <section key={section.title} className="sidebar__section">
               <h2 className="sidebar__section-title">{section.title}</h2>
-
               <div className="sidebar__section-items">
-                {section.items.map((item) => (
-                  <SidebarLink
-                    key={item.to}
-                    item={item}
-                    isCollapsed={isCollapsed}
-                    onCloseMobile={closeMobile}
-                  />
-                ))}
+                {section.items.map(item => <SidebarLink key={item.to} item={item}
+                  isCollapsed={isCollapsed} onCloseMobile={closeMobile} />)}
               </div>
             </section>
           ))}
         </nav>
-
         <div className="sidebar__footer">
-          {role !== "admin" && (
-            <SidebarLink
-              item={{
-                to: `${base}/settings`,
-                label: "Profil",
-                icon: Settings,
-              }}
-              isCollapsed={isCollapsed}
-              onCloseMobile={closeMobile}
-            />
-          )}
-
-          {showSwitch && (
-            <Link
-              className="sidebar__switch-btn"
-              to={switchTo}
-              onClick={closeMobile}
-              aria-label={switchLabel}
-              title={isCollapsed ? switchLabel : undefined}
-            >
-              <Handshake size={19} aria-hidden="true" />
-              <span className="sidebar__switch-label">{switchLabel}</span>
-            </Link>
-          )}
-
+          {role !== "admin" && <SidebarLink item={{ to: base + "/settings", label: "Profil", icon: Settings }}
+            isCollapsed={isCollapsed} onCloseMobile={closeMobile} />}
+          {showSwitch && <Link className="sidebar__switch-btn" to={switchTo} onClick={closeMobile} aria-label={switchLabel}
+            title={isCollapsed ? switchLabel : undefined}>
+            <Handshake size={19} aria-hidden="true" />
+            <span className="sidebar__switch-label">{switchLabel}</span>
+          </Link>}
           {fallbackLogout.error && <p role="alert">{fallbackLogout.error}</p>}
-
           <button
             type="button"
             className="sidebar__logout-btn"
@@ -323,11 +185,10 @@ function canAccessPartner(profile) {
 
 function SidebarLink({ item, isCollapsed, onCloseMobile }) {
   const { to, label, icon: Icon, badge } = item;
-
   return (
     <NavLink
-      to={to}
       aria-label={label}
+      to={to}
       onClick={onCloseMobile}
       title={isCollapsed ? label : undefined}
       className={({ isActive }) =>
