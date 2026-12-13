@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, Package, Plus, Sparkles } from 'lucide-react';
 import { Link, useLocation, useOutletContext } from 'react-router-dom';
+import NotificationPartenaire from '../../components/partner/NotificationPartenaire';
 import {
   changerStatutAnnoncePartenaire,
   chargerAnnoncesPartenaire,
   type AnnoncePartenaire,
 } from '../../features/annonces/annonces.api';
 
-import { chargerOptionsPremium, creerSessionPaiementPremium } from '../../features/premium/premium.api';
+import { chargerOptionsPremium } from '../../features/premium/premium.api';
 import FormulairePremium from '../../features/premium/FormulairePremium';
 import './MesAnnoncesPage.css';
 
@@ -23,14 +24,12 @@ function PhotoAnnonce({ url, nom }: { url: string | null; nom: string }) {
   return <img src={url} alt={nom} loading="lazy" onError={() => setImageInvalide(true)} />;
 }
 
-function BoutonPremium({ id, ouvert, ouvrir }: { id: number; ouvert: boolean; ouvrir: () => void }) {
+function BoutonPremium({ id, photoUrl, ouvert, ouvrir }: {
+  id: number; photoUrl: string | null; ouvert: boolean; ouvrir: () => void;
+}) {
   const [etat, setEtat] = useState<'inconnu' | 'attente' | 'payable' | 'autre' | 'erreur'>('inconnu');
   const [tentative, setTentative] = useState(0);
   const [demandeId, setDemandeId] = useState<number>();
-  const [occupe, setOccupe] = useState(false);
-  const verrou = useRef(false);
-  const [erreur, setErreur] = useState('');
-
   useEffect(() => {
     if (ouvert) return;
     let controller: AbortController;
@@ -60,39 +59,16 @@ function BoutonPremium({ id, ouvert, ouvrir }: { id: number; ouvert: boolean; ou
     return () => { controller?.abort(); window.removeEventListener('focus', actualiser); };
   }, [id, ouvert, tentative]);
 
-  async function agir() {
-    if (verrou.current || etat === 'inconnu') return;
-    if (etat === 'erreur') {
-      setEtat('inconnu');
-      setTentative(n => n + 1);
-      return;
-    }
-    if (etat !== 'payable' || demandeId == null) { ouvrir(); return; }
-    verrou.current = true;
-    setOccupe(true);
-    setErreur('');
-    try {
-      const url = await creerSessionPaiementPremium(demandeId);
-      window.location.assign(url);
-    } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : 'Paiement indisponible.');
-      verrou.current = false;
-      setOccupe(false);
-    }
+  if (etat === 'inconnu') return <span className="ws-btn" role="status" aria-label="Chargement du statut Premium">…</span>;
+  if (etat === 'payable' && demandeId) {
+    return <Link className="ws-btn ws-btn--primary" to={`/partner/premium/${demandeId}/paiement`}
+      state={{ photoAnnonce: photoUrl }}>
+      <Sparkles size={16} aria-hidden="true" /> Payer</Link>;
   }
-
-  if (etat === 'inconnu' && !occupe) {
-    return <span className="ws-btn" role="status" aria-label="Vérification du statut Premium">…</span>;
-  }
-
-  return <>
-    <button type="button" className={etat === 'payable' ? 'ws-btn ws-btn--primary' : 'ws-btn'}
-      disabled={occupe} onClick={agir}>
-      <Sparkles size={16} aria-hidden="true" />
-      {occupe ? 'Ouverture…' : etat === 'payable' ? 'Payer' : etat === 'attente' ? 'En attente' : etat === 'erreur' ? 'Réessayer' : 'Premium'}
-    </button>
-    {erreur && <span role="alert" className="ws-error">{erreur}</span>}
-  </>;
+  return <button type="button" className="ws-btn" onClick={etat === 'erreur' ? () => setTentative(n => n + 1) : ouvrir}>
+    <Sparkles size={16} aria-hidden="true" />
+    {etat === 'attente' ? 'En attente' : etat === 'erreur' ? 'Réessayer' : 'Premium'}
+  </button>;
 }
 
 export default function MesAnnoncesPage() {
@@ -185,7 +161,7 @@ export default function MesAnnoncesPage() {
         </div>
       </header>
 
-      {message && <p className="ws-feedback" role="status">{message}</p>}
+      {message && <NotificationPartenaire message={message} onDismiss={() => setMessage('')} />}
       {actionErreur && !annonceAArchiver && <p className="ws-error" role="alert">{actionErreur}</p>}
 
       <div className="ws-tabs" aria-label="État des annonces">
@@ -227,7 +203,8 @@ export default function MesAnnoncesPage() {
                   {onglet === 'active' ? (
                     <>
                       <Link className="ws-btn" to={`${base}/annonces/${annonce.annonce_id}/modifier`}>Modifier</Link>
-                      <BoutonPremium id={annonce.annonce_id} ouvert={annoncePremium === annonce.annonce_id}
+                      <BoutonPremium id={annonce.annonce_id} photoUrl={annonce.photo_url}
+                        ouvert={annoncePremium === annonce.annonce_id}
                         ouvrir={() => setAnnoncePremium(annonce.annonce_id)} />
                       <button className="ws-btn" type="button" disabled={annonceEnCours !== null} onClick={() => {
                         setActionErreur('');
@@ -293,6 +270,7 @@ export default function MesAnnoncesPage() {
         key={annonceChoisie.annonce_id}
         annonceId={annonceChoisie.annonce_id}
         nomAnnonce={annonceChoisie.nom}
+        photoAnnonce={annonceChoisie.photo_url}
         onClose={() => setAnnoncePremium(null)}
       />}
     </div>

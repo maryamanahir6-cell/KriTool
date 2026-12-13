@@ -1,0 +1,28 @@
+.hist-page {color:#152850; min-width:0}
+.hist-banner {position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:center; gap:14px; padding:18px clamp(16px,2.5vw,32px); min-height:96px; border-radius:15px; background:linear-gradient(90deg,#f0f4ff 10%,#f0f4fff2 46%,#edf2f8aa 78%),url('../../assets/workshop.webp') center 52%/cover}
+.hist-page .hist-banner h1 {font-size:clamp(24px,2.2vw,34px);line-height:1.15;margin:0;color:#112653}
+.hist-banner p {margin:5px 0 0;font-size:.87rem;color:#425576}
+.hist-history {width:34px;height:34px;flex:none}
+.hist-calendar {margin-left:auto;position:relative;transform:rotate(7deg);margin-right:6%;color:#2b5690}
+.hist-calendar svg:first-child {width:57px;height:57px;fill:#fffaf1;stroke-width:1.7}
+.hist-calendar svg:last-child {position:absolute;width:27px;height:27px;bottom:1px;right:-10px;fill:white;color:#df731f;stroke-width:2.6}
+.hist-panel {background:white;border:1px solid #dbe4ed;border-radius:15px;padding:0 15px 7px;box-shadow:0 5px 20px #19385e08;min-width:0}
+.hist-heading {display:flex;align-items:center;gap:8px;padding:14px 3px 11px;color:#1f4682}
+.hist-heading h2 {font-size:1rem;line-height:1.25;margin:0;color:#162b50}
+.hist-heading span,.hist-status,.hist-link {border-radius:999px;font-size:.75rem;font-weight:650;white-space:nowrap}
+.hist-heading span {padding:3px 9px;background:#edf4ff;color:#245797}
+.hist-scroll {overflow-x:auto}
+.hist-page table {width:100%;border-collapse:collapse;min-width:700px;font-size:.82rem;text-align:left}
+.hist-page thead th {background:#eff3fa;color:#31486d;padding:9px 10px}
+.hist-page thead th span,.hist-link,.hist-status,.hist-equipment {display:inline-flex;align-items:center;gap:6px}
+.hist-page tbody :is(td,th) {padding:6px 10px;border-bottom:1px solid #edf0f5;line-height:1.35}
+.hist-page tbody tr:last-child > * {border-bottom:0}
+.hist-equipment {gap:9px}
+.hist-photo {display:grid;place-items:center;width:45px;height:35px;flex:none;overflow:hidden;border-radius:6px;background:#edf3fa;color:#426b9b}
+.hist-photo img {width:100%;height:100%;object-fit:cover}
+.hist-equipment small {display:block;color:#61728d;font-weight:400}
+.hist-amount {font-weight:700;white-space:nowrap}
+.hist-status {background:#e5f5eb;color:#176441;padding:3px 8px}
+.hist-link {padding:5px 10px;border:1px solid #95add4;color:#214c91;text-decoration:none}
+.hist-link:hover,.hist-link:focus-visible {background:#eef5ff}
+@media(max-width:600px){.hist-calendar{display:none}.hist-panel{padding-inline:8px}.hist-banner{min-height:85px}.hist-history{width:27px}}
