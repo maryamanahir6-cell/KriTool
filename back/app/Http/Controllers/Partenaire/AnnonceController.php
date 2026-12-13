@@ -114,17 +114,31 @@ class AnnonceController extends Controller
                     'statut' => 'active',
                     'created_at' => now(),
                 ]);
+                $abonnes = DB::table('abonnements_notification')
+                    ->where('partenaire_id', $user->id)
+                    ->pluck('client_id');
+
+                if ($abonnes->isNotEmpty()) {
+                    $notifications = $abonnes->map(fn ($clientId) => [
+                        'utilisateur_id' => $clientId,
+                        'type' => 'annonce',
+                        'annonce_id' => $annonceId,
+                        'message' => "Nouvelle annonce de {$d['nom']} publiée par un partenaire que vous suivez.",
+                        'lu' => 0,
+                        'created_at' => now(),
+                    ])->all();
+
+                    DB::table('notifications')->insert($notifications);
+                }
 
                 // Enregistrement des photos
                 foreach ($request->file('photos', []) as $ordre => $fichier) {
-
                     $chemin = $fichier->store(
                         "objets/{$objetId}",
                         'public'
                     );
 
                     $fichiersEnregistresPHOTOS[] = $chemin;
-
                     DB::table('photos_objets')->insert([
                         'objet_id' => $objetId,
                         'chemin' => $chemin,
@@ -491,6 +505,41 @@ class AnnonceController extends Controller
             'frais_livraison'
         ];
 
+        $libellesChamps = [
+            'prix_par_jour' => 'prix journalier',
+            'caution' => 'caution',
+            'frais_livraison' => 'frais de livraison',
+        ];
+        $changementsNotifies = [];
+
+        foreach ($libellesChamps as $champ => $libelle) {
+            if (!array_key_exists($champ, $d)) {
+                continue;
+            }
+
+            $ancienneValeur = $annonce->{$champ};
+            $nouvelleValeur = $d[$champ];
+
+            if ($ancienneValeur === null || $nouvelleValeur === null) {
+                $identiques = $ancienneValeur === $nouvelleValeur;
+            } elseif (is_numeric($ancienneValeur) && is_numeric($nouvelleValeur)) {
+                $identiques = (float) $ancienneValeur === (float) $nouvelleValeur;
+            } else {
+                $identiques = (string) $ancienneValeur === (string) $nouvelleValeur;
+            }
+
+            if (!$identiques) {
+                $changementsNotifies[] = $libelle;
+            }
+        }
+
+        $changementsNotifies = array_values(array_unique($changementsNotifies));
+
+        $messageModification = $changementsNotifies
+            ? 'L’annonce "' . $annonce->nom . '" a été mise à jour : '
+                . implode(' ; ', $changementsNotifies) . '.'
+            : null;
+
         // Gestion de la galerie
         $idsASupprimer = array_map(
             'intval',
@@ -533,6 +582,7 @@ class AnnonceController extends Controller
                 $galerieModifiee,
                 $idsASupprimer,
                 $fichiersEnregistres,
+                $messageModification,
                 &$anciensCheminsASupprimer
             ) {
 
@@ -562,6 +612,14 @@ class AnnonceController extends Controller
                     DB::table('annonces')
                         ->where('id', $annonce->annonce_id)
                         ->update($ann);
+                }
+
+                if ($messageModification !== null) {
+                    $this->notifierAbonnesObjet(
+                        (int) $annonce->objet_id,
+                        (int) $annonce->annonce_id,
+                        $messageModification
+                    );
                 }
 
                 // Si la galerie n'a pas été modifiée, on s'arrête ici
@@ -705,6 +763,30 @@ class AnnonceController extends Controller
         ]);
     }
 
+    private function notifierAbonnesObjet(
+        int $objetId,
+        int $annonceId,
+        string $message
+    ): void {
+        $clients = DB::table('abonnements_notification')
+            ->where('objet_id', $objetId)
+            ->pluck('client_id');
+
+        if ($clients->isEmpty()) {
+            return;
+        }
+
+        DB::table('notifications')->insert(
+            $clients->map(fn ($clientId) => [
+                'utilisateur_id' => $clientId,
+                'type' => 'annonce',
+                'annonce_id' => $annonceId,
+                'message' => $message,
+                'lu' => 0,
+                'created_at' => now(),
+            ])->all()
+        );
+    }
 
     // =====================================================
     // 10. CHANGER LE STATUT D'UNE ANNONCE

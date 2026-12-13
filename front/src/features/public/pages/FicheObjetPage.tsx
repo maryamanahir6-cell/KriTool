@@ -4,7 +4,6 @@ import {
   Bell,
   BellRing,
   CheckCircle2,
-  ChevronLeft,
   ChevronRight,
   Clock3,
   Heart,
@@ -32,108 +31,17 @@ import {
   desactiverAbonnementObjet,
   verifierAbonnementObjet,
 } from "../../notifications/abonnements.api";
+import {
+  chargerProfilPublicPartenaire,
+  modifierAbonnementPartenaire,
+  type ProfilPublicPartenaire,
+} from "../../partenaires/profilPublicPartenaire.api";
 import "./FicheObjetPage.css";
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
   /\/+$/,
   "",
 );
-
-type AvisPartenairePublic = {
-  auteur: string | null;
-  note: number;
-  commentaire: string;
-  date_publication: string | null;
-};
-
-type ProfilPartenairePublic = {
-  profil: {
-    id: number;
-    nom_affiche: string;
-    surnom: string | null;
-    ville: string | null;
-  };
-  evaluation: {
-    note_moyenne: number | null;
-    nombre_avis: number;
-    avis: AvisPartenairePublic[];
-  };
-  abonne: boolean;
-};
-
-function estObjet(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function estProfilPartenairePublic(
-  value: unknown,
-): value is ProfilPartenairePublic {
-  if (!estObjet(value) || !estObjet(value.profil) || !estObjet(value.evaluation)) {
-    return false;
-  }
-
-  const { profil, evaluation } = value;
-  const noteMoyenne = evaluation.note_moyenne;
-  const avisValides =
-    Array.isArray(evaluation.avis) &&
-    evaluation.avis.every(
-      (avis) =>
-        estObjet(avis) &&
-        (typeof avis.auteur === "string" || avis.auteur === null) &&
-        typeof avis.note === "number" &&
-        typeof avis.commentaire === "string" &&
-        (typeof avis.date_publication === "string" ||
-          avis.date_publication === null),
-    );
-
-  return (
-    typeof profil.id === "number" &&
-    Number.isSafeInteger(profil.id) &&
-    typeof profil.nom_affiche === "string" &&
-    (typeof profil.surnom === "string" || profil.surnom === null) &&
-    (typeof profil.ville === "string" || profil.ville === null) &&
-    (typeof noteMoyenne === "number" || noteMoyenne === null) &&
-    typeof evaluation.nombre_avis === "number" &&
-    Number.isSafeInteger(evaluation.nombre_avis) &&
-    avisValides &&
-    typeof value.abonne === "boolean"
-  );
-}
-
-type ReservationConfirmee = {
-  date_debut: string;
-  date_fin: string;
-  quantite: number;
-};
-
-type DisponibilitesAnnonce = {
-  quantite_totale: number;
-  reservations: ReservationConfirmee[];
-};
-
-function estDisponibiliteAnnonce(
-  value: unknown,
-): value is DisponibilitesAnnonce {
-  if (!value || typeof value !== "object") return false;
-  const data = value as Record<string, unknown>;
-  return (
-    typeof data.quantite_totale === "number" &&
-    Number.isSafeInteger(data.quantite_totale) &&
-    data.quantite_totale >= 0 &&
-    Array.isArray(data.reservations) &&
-    data.reservations.every((reservation) => {
-      if (!reservation || typeof reservation !== "object") return false;
-      const item = reservation as Record<string, unknown>;
-      return (
-        typeof item.date_debut === "string" &&
-        typeof item.date_fin === "string" &&
-        typeof item.quantite === "number" &&
-        Number.isSafeInteger(item.quantite) &&
-        item.quantite >= 0
-      );
-    })
-  );
-}
 
 async function envoyerReservation(payload: Record<string, unknown>) {
   const token = localStorage.getItem("token");
@@ -155,139 +63,25 @@ async function envoyerReservation(payload: Record<string, unknown>) {
   return result;
 }
 
-function CalendrierLectureSeule({
-  debut,
-  fin,
-  stock,
-  reservations,
-  chargement,
-  erreur,
-}: {
-  debut: string;
-  fin: string;
-  stock: number;
-  reservations: ReservationConfirmee[];
-  chargement: boolean;
-  erreur: string;
-}) {
-  const [mois, setMois] = useState(
-    () => new Date(`${debut.slice(0, 7)}-01T12:00:00`),
-  );
-  const premierJour = new Date(mois.getFullYear(), mois.getMonth(), 1).getDay();
-  const decalage = premierJour === 0 ? 6 : premierJour - 1;
-  const jours = new Date(mois.getFullYear(), mois.getMonth() + 1, 0).getDate();
-  const debutDate = debut.slice(0, 10);
-  const finDate = fin.slice(0, 10);
-  const aujourdHui = todayIso();
-  return (
-    <section className="kt-calendar" aria-labelledby="availability-title">
-      <div className="kt-calendar__head">
-        <div>
-          <span className="kt-eyebrow">Disponibilité</span>
-          <h2 id="availability-title">Voir le calendrier</h2>
-        </div>
-        <div className="kt-calendar__nav">
-          <button
-            type="button"
-            aria-label="Mois précédent"
-            onClick={() =>
-              setMois(new Date(mois.getFullYear(), mois.getMonth() - 1, 1))
-            }
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <strong>
-            {new Intl.DateTimeFormat("fr-FR", {
-              month: "long",
-              year: "numeric",
-            }).format(mois)}
-          </strong>
-          <button
-            type="button"
-            aria-label="Mois suivant"
-            onClick={() =>
-              setMois(new Date(mois.getFullYear(), mois.getMonth() + 1, 1))
-            }
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      </div>
-      <div className="kt-calendar__weekdays">
-        {["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((day) => (
-          <span key={day}>{day}</span>
-        ))}
-      </div>
-      <div className="kt-calendar__days">
-        {Array.from({ length: decalage + jours }, (_, index) => {
-          const day = index - decalage + 1;
-          if (day < 1) return <span key={index} />;
-          const iso = `${mois.getFullYear()}-${String(mois.getMonth() + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-          const dansPeriode =
-            iso >= debutDate && iso <= finDate && iso >= aujourdHui;
-          const quantiteReservee = reservations.reduce(
-            (total, reservation) =>
-              total +
-              (iso >= reservation.date_debut.slice(0, 10) &&
-              iso <= reservation.date_fin.slice(0, 10)
-                ? reservation.quantite
-                : 0),
-            0,
-          );
-          const disponible =
-            !chargement && !erreur && dansPeriode && quantiteReservee < stock;
-          const complet = !chargement && !erreur && dansPeriode && !disponible;
-          return (
-            <span
-              key={iso}
-              className={
-                disponible ? "is-available" : complet ? "is-unavailable" : ""
-              }
-            >
-              {day}
-            </span>
-          );
-        })}
-      </div>
-      {chargement ? (
-        <p className="kt-calendar__legend" role="status">
-          Chargement des disponibilités…
-        </p>
-      ) : erreur ? (
-        <p className="kt-calendar__legend" role="alert">
-          {erreur}
-        </p>
-      ) : (
-        <p className="kt-calendar__legend">
-          <i /> Disponible <i className="is-unavailable" /> Complet · du{" "}
-          {formatDateFR(debut)} au {formatDateFR(fin)}
-        </p>
-      )}
-    </section>
-  );
-}
-
 function FenetreProfilPartenaire({
-  profil,
-  etatProfil,
-  erreurProfil,
-  enCoursAbonnement,
-  erreurAbonnement,
-  onAbonner,
-  onRetry,
+  partenaireId,
+  onRequireLogin,
   onClose,
 }: {
-  profil: ProfilPartenairePublic | null;
-  etatProfil: "chargement" | "succes" | "erreur";
-  erreurProfil: string;
-  enCoursAbonnement: boolean;
-  erreurAbonnement: string;
-  onAbonner: () => void;
-  onRetry: () => void;
+  partenaireId: number;
+  onRequireLogin: () => void;
   onClose: () => void;
 }) {
   const fenetre = useRef<HTMLDialogElement>(null);
-  const notePartenaire = profil?.evaluation.note_moyenne ?? null;
+  const [profil, setProfil] = useState<ProfilPublicPartenaire | null>(null);
+  const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState("");
+  const [erreurAbonnement, setErreurAbonnement] = useState("");
+  const [abonnementActif, setAbonnementActif] = useState(false);
+  const [enCoursAbonnement, setEnCoursAbonnement] = useState(false);
+  const [tentativeProfil, setTentativeProfil] = useState(0);
+
+  const notePartenaire = profil?.note_moyenne ?? null;
   const noteEtoiles =
     notePartenaire === null
       ? 0
@@ -297,6 +91,55 @@ function FenetreProfilPartenaire({
     const element = fenetre.current;
     if (element && !element.open) element.showModal();
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setChargement(true);
+    setErreur("");
+    setProfil(null);
+
+    chargerProfilPublicPartenaire(partenaireId, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setProfil(result);
+        setAbonnementActif(result.abonne);
+      })
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        setErreur(
+          cause instanceof Error
+            ? cause.message
+            : "Impossible de charger le profil partenaire.",
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setChargement(false);
+      });
+
+    return () => controller.abort();
+  }, [partenaireId, tentativeProfil]);
+
+  const basculerAbonnement = async () => {
+    if (!localStorage.getItem("token")) {
+      onRequireLogin();
+      return;
+    }
+
+    setEnCoursAbonnement(true);
+    setErreurAbonnement("");
+    try {
+      await modifierAbonnementPartenaire(partenaireId, abonnementActif);
+      setAbonnementActif(!abonnementActif);
+    } catch (cause) {
+      setErreurAbonnement(
+        cause instanceof Error
+          ? cause.message
+          : "Impossible de modifier l’abonnement.",
+      );
+    } finally {
+      setEnCoursAbonnement(false);
+    }
+  };
 
   return (
     <dialog
@@ -329,8 +172,8 @@ function FenetreProfilPartenaire({
             <span className="kt-eyebrow">Profil partenaire</span>
             <div className="kt-partner-dialog__name-row">
               <h2 id="partner-dialog-title">
-                {profil?.profil.nom_affiche ||
-                  (etatProfil === "chargement"
+                {profil?.nom_affiche ||
+                  (chargement
                     ? "Chargement du profil…"
                     : "Profil partenaire")}
               </h2>
@@ -338,9 +181,9 @@ function FenetreProfilPartenaire({
                 <div
                   className="kt-partner-dialog__stars"
                   aria-label={
-                    notePartenaire === null
-                      ? "Aucune note"
-                      : `Note ${notePartenaire.toFixed(1)} sur 5`
+                    notePartenaire !== null
+                      ? `Note ${notePartenaire.toFixed(1)} sur 5`
+                      : "Aucune note"
                   }
                 >
                   {Array.from({ length: 5 }, (_, index) => (
@@ -352,66 +195,60 @@ function FenetreProfilPartenaire({
                   ))}
                 </div>
                 <strong>
-                  {notePartenaire === null
-                    ? "Aucune note"
-                    : `${notePartenaire.toFixed(1)} / 5`}
+                  {notePartenaire !== null
+                    ? `${notePartenaire.toFixed(1)} / 5`
+                    : "Aucune note"}
                 </strong>
               </div>
             </div>
-            {profil && <p>{profil.profil.ville || "Ville non renseignée"}</p>}
+            <p>{profil?.ville || "Ville non renseignée"}</p>
           </div>
         </div>
         <button
           type="button"
-          className={`kt-partner-dialog__subscribe${profil?.abonne ? " is-active" : ""}`}
-          onClick={onAbonner}
-          disabled={enCoursAbonnement || !profil}
+          className={`kt-partner-dialog__subscribe${abonnementActif ? " is-active" : ""}`}
+          onClick={basculerAbonnement}
+          disabled={enCoursAbonnement || chargement || Boolean(erreur)}
         >
-          {profil?.abonne ? (
+          {abonnementActif ? (
             <BellRing size={17} aria-hidden="true" />
           ) : (
             <Bell size={17} aria-hidden="true" />
           )}
           {enCoursAbonnement
             ? "Mise à jour…"
-            : etatProfil === "chargement"
-              ? "Chargement…"
-              : profil?.abonne
+            : abonnementActif
               ? "Abonné"
               : "S’abonner"}
         </button>
-        {erreurAbonnement && (
-          <p className="kt-partner-dialog__empty" role="alert">
-            {erreurAbonnement}
-          </p>
-        )}
+        {chargement && <p role="status">Chargement du profil…</p>}
+        {erreur && <p role="alert">{erreur}</p>}
+        {erreurAbonnement && <p role="alert">{erreurAbonnement}</p>}
         <section
           className="kt-partner-dialog__reviews"
           aria-labelledby="partner-reviews-title"
         >
           <h3 id="partner-reviews-title">Avis des clients</h3>
-          {etatProfil === "chargement" && (
-            <p className="kt-partner-dialog__empty" role="status">
-              Chargement des avis…
-            </p>
-          )}
-          {etatProfil === "erreur" && (
+          {erreur && (
             <div className="kt-partner-dialog__empty" role="alert">
-              <p>{erreurProfil}</p>
-              <button type="button" onClick={onRetry}>
+              <p>{erreur}</p>
+              <button
+                type="button"
+                onClick={() => setTentativeProfil((value) => value + 1)}
+              >
                 Réessayer
               </button>
             </div>
           )}
-          {etatProfil === "succes" &&
-            profil?.evaluation.avis.map((commentaire, index) => {
+          {profil?.avis.length ? (
+            profil.avis.map((commentaire, index) => {
               const noteEtoiles = Math.max(
                 0,
                 Math.min(5, Math.floor(commentaire.note)),
               );
               return (
                 <article
-                  key={`${commentaire.auteur ?? "client"}-${index}`}
+                  key={`${commentaire.auteur || "client"}-${commentaire.date_publication ?? ""}-${index}`}
                   className="kt-partner-dialog__review"
                 >
                   <div>
@@ -432,13 +269,12 @@ function FenetreProfilPartenaire({
                   </div>
                 </article>
               );
-            })}
-          {etatProfil === "succes" &&
-            profil?.evaluation.avis.length === 0 && (
+            })
+          ) : profil && profil.avis.length === 0 && !erreur && !chargement ? (
             <p className="kt-partner-dialog__empty">
               Aucun avis publié pour ce partenaire.
             </p>
-            )}
+          ) : null}
         </section>
       </div>
     </dialog>
@@ -471,7 +307,7 @@ export default function FicheObjetPage() {
   );
   const [statut, setStatut] = useState<
     "chargement" | "succes" | "erreur" | "introuvable"
-  >(matchingState ? "succes" : "chargement");
+  >("chargement");
   const [erreur, setErreur] = useState("");
 
   const [dateDebut, setDateDebut] = useState("");
@@ -484,28 +320,12 @@ export default function FicheObjetPage() {
   const [modePaiement, setModePaiement] = useState<"main" | "en_ligne">("main");
   const [envoi, setEnvoi] = useState(false);
   const [retour, setRetour] = useState("");
+  const [demandeEnvoyee, setDemandeEnvoyee] = useState(false);
   const [alerteActivee, setAlerteActivee] = useState(false);
   const [enCoursAlerte, setEnCoursAlerte] = useState(false);
   const [profilOuvert, setProfilOuvert] = useState(false);
-  const [profilPartenaire, setProfilPartenaire] =
-    useState<ProfilPartenairePublic | null>(null);
-  const [etatProfilPartenaire, setEtatProfilPartenaire] = useState<
-    "chargement" | "succes" | "erreur"
-  >("chargement");
-  const [erreurProfilPartenaire, setErreurProfilPartenaire] = useState("");
-  const [enCoursAbonnementPartenaire, setEnCoursAbonnementPartenaire] =
-    useState(false);
-  const [erreurAbonnementPartenaire, setErreurAbonnementPartenaire] =
-    useState("");
-  const [retryProfilPartenaire, setRetryProfilPartenaire] = useState(0);
   const [preuveAcceptee, setPreuveAcceptee] = useState(false);
   const [propositions, setPropositions] = useState<AnnonceRecherche[]>([]);
-  const [disponibilites, setDisponibilites] =
-    useState<DisponibilitesAnnonce | null>(null);
-  const [etatDisponibilites, setEtatDisponibilites] = useState<
-    "chargement" | "succes" | "erreur"
-  >("chargement");
-  const [erreurDisponibilites, setErreurDisponibilites] = useState("");
 
   const photos = useMemo(
     () => {
@@ -523,9 +343,9 @@ export default function FicheObjetPage() {
   );
 
   useEffect(() => {
+    setDemandeEnvoyee(false);
     if (matchingState) {
       setAnnonce(matchingState);
-      setStatut("succes");
     } else if (!Number.isInteger(numericId) || numericId <= 0) {
       setAnnonce(null);
       setStatut("introuvable");
@@ -533,7 +353,7 @@ export default function FicheObjetPage() {
     }
 
     const controller = new AbortController();
-    if (!matchingState) setStatut("chargement");
+    setStatut("chargement");
     setErreur("");
 
     trouverAnnonceParId(numericId, controller.signal)
@@ -559,46 +379,6 @@ export default function FicheObjetPage() {
 
     return () => controller.abort();
   }, [numericId, matchingState]);
-
-  useEffect(() => {
-    if (!annonce) return undefined;
-    const controller = new AbortController();
-    setEtatDisponibilites("chargement");
-    setErreurDisponibilites("");
-
-    fetch(`${apiBase}/recherche/${annonce.annonce_id}/disponibilites`, {
-      headers: { Accept: "application/json" },
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const result: unknown = await response.json().catch(() => null);
-        if (!response.ok) {
-          throw new Error(
-            `Impossible de charger les disponibilités (HTTP ${response.status}).`,
-          );
-        }
-        if (!estDisponibiliteAnnonce(result)) {
-          throw new Error("La réponse des disponibilités est invalide.");
-        }
-        return result;
-      })
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setDisponibilites(result);
-        setEtatDisponibilites("succes");
-      })
-      .catch((cause: unknown) => {
-        if (controller.signal.aborted) return;
-        setEtatDisponibilites("erreur");
-        setErreurDisponibilites(
-          cause instanceof Error
-            ? cause.message
-            : "Impossible de charger les disponibilités.",
-        );
-      });
-
-    return () => controller.abort();
-  }, [annonce?.annonce_id]);
 
   useEffect(() => {
     if (!annonce) return undefined;
@@ -659,55 +439,6 @@ export default function FicheObjetPage() {
     };
   }, [annonce?.annonce_id]);
 
-  useEffect(() => {
-    if (!profilOuvert || !annonce) return undefined;
-
-    const controller = new AbortController();
-    const token = localStorage.getItem("token");
-    setProfilPartenaire(null);
-    setEtatProfilPartenaire("chargement");
-    setErreurProfilPartenaire("");
-    setErreurAbonnementPartenaire("");
-
-    fetch(`${apiBase}/partenaires/${annonce.partenaire_id}/profil`, {
-      headers: {
-        Accept: "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const result: unknown = await response.json().catch(() => null);
-        if (!response.ok) {
-          const message =
-            estObjet(result) && typeof result.message === "string"
-              ? result.message
-              : `Impossible de charger le profil (HTTP ${response.status}).`;
-          throw new Error(message);
-        }
-        if (!estProfilPartenairePublic(result)) {
-          throw new Error("La réponse du profil partenaire est invalide.");
-        }
-        return result;
-      })
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setProfilPartenaire(result);
-        setEtatProfilPartenaire("succes");
-      })
-      .catch((cause: unknown) => {
-        if (controller.signal.aborted) return;
-        setEtatProfilPartenaire("erreur");
-        setErreurProfilPartenaire(
-          cause instanceof Error
-            ? cause.message
-            : "Impossible de charger le profil partenaire.",
-        );
-      });
-
-    return () => controller.abort();
-  }, [profilOuvert, annonce?.partenaire_id, retryProfilPartenaire]);
-
   const minDate = useMemo(() => {
     const today = todayIso();
     if (!annonce?.date_dispo_debut) return today;
@@ -725,6 +456,18 @@ export default function FicheObjetPage() {
       Math.round((Date.parse(dateFin) - Date.parse(dateDebut)) / 86_400_000) + 1
     );
   }, [dateDebut, dateFin]);
+
+  if (demandeEnvoyee) {
+    return (
+      <section className="kt-fiche kt-fiche--state">
+        <h1>Demande envoyée</h1>
+        <p>Cette annonce n’est plus disponible pendant le traitement de votre demande.</p>
+        <Link className="kt-fiche-back-btn" to="/dashboard/reservations">
+          Voir mes réservations
+        </Link>
+      </section>
+    );
+  }
 
   if (statut === "chargement") {
     return (
@@ -827,7 +570,7 @@ export default function FicheObjetPage() {
         mode_retour: modeRetour,
         mode_paiement: modePaiement,
       });
-      setRetour("Votre demande a bien été envoyée au partenaire.");
+      setDemandeEnvoyee(true);
     } catch (error) {
       setRetour(
         error instanceof Error
@@ -840,6 +583,11 @@ export default function FicheObjetPage() {
   };
 
   const basculerAlerte = async () => {
+    if (!localStorage.getItem("token")) {
+      ouvrirConnexion();
+      return;
+    }
+
     setEnCoursAlerte(true);
     setRetour("");
     try {
@@ -860,52 +608,6 @@ export default function FicheObjetPage() {
       );
     } finally {
       setEnCoursAlerte(false);
-    }
-  };
-
-  const basculerAbonnementPartenaire = async () => {
-    if (!profilPartenaire || enCoursAbonnementPartenaire) return;
-    if (!localStorage.getItem("token")) {
-      ouvrirConnexion();
-      return;
-    }
-
-    setEnCoursAbonnementPartenaire(true);
-    setErreurAbonnementPartenaire("");
-    try {
-      const response = await fetch(
-        `${apiBase}/partenaires/${profilPartenaire.profil.id}/abonnement`,
-        {
-          method: profilPartenaire.abonne ? "DELETE" : "PUT",
-          headers: {
-            Accept: "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        },
-      );
-      const result: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        const message =
-          estObjet(result) && typeof result.message === "string"
-            ? result.message
-            : `Impossible de mettre à jour l’abonnement (HTTP ${response.status}).`;
-        throw new Error(message);
-      }
-      const abonne = estObjet(result) ? result.abonne : undefined;
-      if (typeof abonne !== "boolean") {
-        throw new Error("La réponse d’abonnement est invalide.");
-      }
-      setProfilPartenaire((current) =>
-        current ? { ...current, abonne } : current,
-      );
-    } catch (cause: unknown) {
-      setErreurAbonnementPartenaire(
-        cause instanceof Error
-          ? cause.message
-          : "Impossible de mettre à jour l’abonnement.",
-      );
-    } finally {
-      setEnCoursAbonnementPartenaire(false);
     }
   };
 
@@ -969,13 +671,13 @@ export default function FicheObjetPage() {
               disabled={enCoursAlerte}
               aria-label={
                 alerteActivee
-                  ? "Désactiver les notifications de cet objet"
-                  : "Recevoir les notifications de cet objet"
+                  ? "Désactiver les notifications de modifications de cet objet"
+                  : "Être averti si le partenaire modifie cet objet"
               }
               title={
                 alerteActivee
-                  ? "Notifications activées"
-                  : "Recevoir les notifications"
+                  ? "Notifications de modifications activées"
+                  : "Être averti si le partenaire modifie cet objet"
               }
             >
               {alerteActivee ? (
@@ -1106,14 +808,6 @@ export default function FicheObjetPage() {
               </span>
             </div>
           </div>
-          <CalendrierLectureSeule
-            debut={annonce.date_dispo_debut}
-            fin={annonce.date_dispo_fin}
-            stock={disponibilites?.quantite_totale ?? 0}
-            reservations={disponibilites?.reservations ?? []}
-            chargement={etatDisponibilites === "chargement"}
-            erreur={etatDisponibilites === "erreur" ? erreurDisponibilites : ""}
-          />
         </div>
 
         <section
@@ -1145,6 +839,7 @@ export default function FicheObjetPage() {
                   <span>Date de début</span>
                   <input
                     type="date"
+                    required
                     min={minDate}
                     max={maxDate}
                     value={dateDebut}
@@ -1159,6 +854,7 @@ export default function FicheObjetPage() {
                   <span>Date de fin</span>
                   <input
                     type="date"
+                    required
                     min={dateDebut || minDate}
                     max={maxDate}
                     value={dateFin}
@@ -1326,13 +1022,8 @@ onClick={(event) => {
       </section>
       {profilOuvert && (
         <FenetreProfilPartenaire
-          profil={profilPartenaire}
-          etatProfil={etatProfilPartenaire}
-          erreurProfil={erreurProfilPartenaire}
-          enCoursAbonnement={enCoursAbonnementPartenaire}
-          erreurAbonnement={erreurAbonnementPartenaire}
-          onAbonner={basculerAbonnementPartenaire}
-          onRetry={() => setRetryProfilPartenaire((value) => value + 1)}
+          partenaireId={annonce.partenaire_id}
+          onRequireLogin={ouvrirConnexion}
           onClose={() => setProfilOuvert(false)}
         />
       )}

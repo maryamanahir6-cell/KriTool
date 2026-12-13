@@ -3,8 +3,7 @@ import { once } from "../../../shared/api/once";
 
 const DEMO_DELAY_MS = 250;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");
-const USE_MOCK_DASHBOARD =
-  import.meta.env.VITE_USE_MOCK_DASHBOARD === "true";
+const USE_MOCK_DASHBOARD = import.meta.env.VITE_USE_MOCK_DASHBOARD === "true";
 
 function waitForDemoResponse(signal) {
   return new Promise((resolve, reject) => {
@@ -50,7 +49,9 @@ function fetchDashboardRequest(token) {
     }
 
     if (!response.ok) {
-      throw new Error(result.message || "Impossible de charger le tableau de bord.");
+      throw new Error(
+        result.message || "Impossible de charger le tableau de bord.",
+      );
     }
 
     return result;
@@ -111,35 +112,41 @@ export async function annulerReservation(id) {
     throw new Error("Connecte-toi pour annuler cette réservation.");
   }
 
-  const response = await fetch(
-    `${API_BASE_URL}/reservations/${encodeURIComponent(id)}/annuler`,
-    {
-      method: "PATCH",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  let result;
   try {
-    result = await response.json();
-  } catch {
-    throw new Error("Le serveur a renvoyé une réponse invalide.");
-  }
-
-  if (response.status === 401) {
-    throw new Error("Ta session a expiré. Reconnecte-toi.");
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      result?.message || "Impossible d’annuler cette réservation.",
+    const response = await fetch(
+      `${API_BASE_URL}/reservations/${encodeURIComponent(id)}/annuler`,
+      {
+        method: "PATCH",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
     );
-  }
 
-  return result;
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("Le serveur a renvoyé une réponse invalide.");
+    }
+
+    if (response.status === 401) {
+      throw new Error("Ta session a expiré. Reconnecte-toi.");
+    }
+
+    if (!response.ok) {
+      const error = new Error(
+        result?.message || "Impossible d’annuler cette réservation.",
+      );
+      error.status = response.status;
+      throw error;
+    }
+
+    return result;
+  } finally {
+    clearOnce(`dashboard:${token}`);
+  }
 }
 
 async function patchNotificationRead(path) {
@@ -172,7 +179,9 @@ async function patchNotificationRead(path) {
   }
 
   if (!response.ok) {
-    throw new Error(result?.message || "Impossible de modifier la notification.");
+    throw new Error(
+      result?.message || "Impossible de modifier la notification.",
+    );
   }
 
   return result;

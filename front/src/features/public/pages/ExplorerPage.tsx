@@ -57,16 +57,12 @@ export default function ExplorerPage() {
   const [focusedAnnonce, setFocusedAnnonce] = useState<AnnonceRecherche | null>(
     null,
   );
-  const [focusMapOnly, setFocusMapOnly] = useState(Boolean(focusAnnonce));
 
-  const initialFiltresRef = useRef(filtres);
   const mapAnnonces = focusedMode
     ? focusedAnnonce
       ? [focusedAnnonce]
       : []
-    : focusMapOnly && focusAnnonce
-      ? [focusAnnonce]
-      : annonces;
+    : annonces;
 
   const resultsRef = useRef<HTMLElement | null>(null);
   const mapWrapRef = useRef<HTMLDivElement | null>(null);
@@ -78,18 +74,6 @@ export default function ExplorerPage() {
   useEffect(() => {
     setPrixMaxInput(filtres.prixMax);
   }, [filtres.prixMax]);
-
-  useEffect(() => {
-    const initial = initialFiltresRef.current;
-    const filtersChanged =
-      initial.q !== filtres.q ||
-      initial.ville !== filtres.ville ||
-      initial.categorieId !== filtres.categorieId ||
-      initial.prixMax !== filtres.prixMax ||
-      initial.tri !== filtres.tri ||
-      initial.page !== filtres.page;
-    if (filtersChanged) setFocusMapOnly(false);
-  }, [filtres]);
 
   // Mise à jour automatique de la recherche et de la carte lors de la saisie texte / prix max
   useEffect(() => {
@@ -144,10 +128,20 @@ export default function ExplorerPage() {
     const controller = new AbortController();
     trouverAnnonceParId(numericId, controller.signal)
       .then((annonce) => {
-        if (!controller.signal.aborted) setFocusedAnnonce(annonce);
+        if (controller.signal.aborted) return;
+        if (!annonce) {
+          setFocusedMode(false);
+          setSelectedAnnonceId(null);
+          setFocusedAnnonce(null);
+          return;
+        }
+        setFocusedAnnonce(annonce);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setFocusedAnnonce(null);
+        if (controller.signal.aborted) return;
+        setFocusedMode(false);
+        setSelectedAnnonceId(null);
+        setFocusedAnnonce(null);
       });
     const timer = window.setTimeout(() => {
       mapWrapRef.current?.scrollIntoView({
@@ -171,20 +165,6 @@ export default function ExplorerPage() {
       ? "succes"
       : "chargement"
     : statut;
-
-  useEffect(() => {
-    if (!focusAnnonce) return;
-    setSelectedAnnonceId(focusAnnonce.annonce_id);
-    const timer = window.setTimeout(
-      () =>
-        mapWrapRef.current?.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        }),
-      80,
-    );
-    return () => window.clearTimeout(timer);
-  }, [focusAnnonce]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

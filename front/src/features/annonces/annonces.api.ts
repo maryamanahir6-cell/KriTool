@@ -59,6 +59,7 @@ const messagesErreurApi: Record<string, string> = {
   DEMANDE_DEJA_TRAITEE: 'Cette demande a déjà été traitée.',
   DEMANDE_DEJA_EN_COURS: 'Une demande Premium est déjà en cours pour cette annonce.',
   FORFAIT_INDISPONIBLE: 'Ce forfait Premium n’est plus disponible.',
+  OBJET_DEJA_RESERVE: 'Cet objet a déjà une réservation active.',
   PROFIL_ACCES_EXPIRE: 'L’autorisation de consultation a expiré. Demandez un nouveau code.',
   SERVICE_INDISPONIBLE: 'Le service est momentanément indisponible. Réessayez dans quelques instants.',
   STOCK_INSUFFISANT: 'Le stock est insuffisant pour cette période.',
