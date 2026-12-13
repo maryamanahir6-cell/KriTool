@@ -71,8 +71,10 @@ Route::middleware('auth:sanctum')->group(function () {
         });
 
         Route::prefix('profil')->group(function () {
+            Route::get('/verification', [ProfilPartenaireController::class, 'verification2faStatut']);
             Route::post('/envoyer-code', [ProfilPartenaireController::class, 'envoyerCode'])->middleware('throttle:3,1');
             Route::post('/verifier-code', [ProfilPartenaireController::class, 'verifierCode'])->middleware('throttle:5,1');
+            Route::post('/autoriser', [ProfilPartenaireController::class, 'autoriser']);
             Route::get('/', [ProfilPartenaireController::class, 'afficherProfil']);
         });
 
