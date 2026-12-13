@@ -11,6 +11,7 @@ import {
   verifierCodeSession,
 } from '../../features/reservations/demandesPartenaire.api';
 import {
+  CompteAReboursDemande,
   dateDemande,
   EnteteDemandes,
   statutLibelles,
@@ -90,6 +91,7 @@ const etats = {
   terminee: { Icone: CheckCheck, texte: 'La période de location est terminée.' },
   refusee: { Icone: X, texte: 'La demande de réservation a été refusée.' },
   annulee: { Icone: Ban, texte: 'La réservation a été annulée.' },
+  expiree: { Icone: Clock3, texte: 'Le délai de réponse est dépassé.' },
 };
 
 function DetailDemande({ id }: { id: string }) {
@@ -226,6 +228,12 @@ function DetailDemande({ id }: { id: string }) {
                 </dl>
               </div></div>
               <ConditionsReservation demande={demande} />
+              {demande.statut === 'en_attente' && demande.temps_restant_secondes != null && (
+                <CompteAReboursDemande
+                  tempsRestantSecondes={demande.temps_restant_secondes}
+                  onExpire={reessayer}
+                />
+              )}
               {demande.statut === 'refusee' && demande.motif_refus && <div className="dossier-motif"><strong>Motif du refus</strong><p>{demande.motif_refus}</p></div>}
 {demande.statut === 'en_attente' && (
             <div className="ws-actions">
