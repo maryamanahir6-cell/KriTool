@@ -1,3 +1,4 @@
+import { getSessionToken } from '../auth/sessionToken';
 import type { AnnonceFields } from '../../data/annonceDraft';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
@@ -51,29 +52,8 @@ type AnnoncePubliee = {
   photos: string[];
 };
 
-const messagesErreurApi: Record<string, string> = {
-  CODE_EXPIRE: 'Le code a expiré. Demandez un nouveau code.',
-  CODE_INCORRECT: 'Le code saisi est incorrect.',
-  CODE_TENTATIVES_MAX: 'Le nombre maximal de tentatives est atteint. Demandez un nouveau code.',
-  DEMANDE_DEJA_TRAITEE: 'Cette demande a déjà été traitée.',
-  DEMANDE_DEJA_EN_COURS: 'Une demande Premium est déjà en cours pour cette annonce.',
-  FORFAIT_INDISPONIBLE: 'Ce forfait Premium n’est plus disponible.',
-  PROFIL_ACCES_EXPIRE: 'L’autorisation de consultation a expiré. Demandez un nouveau code.',
-  SERVICE_INDISPONIBLE: 'Le service est momentanément indisponible. Réessayez dans quelques instants.',
-  STOCK_INSUFFISANT: 'Le stock est insuffisant pour cette période.',
-};
-
-function messageErreurHttp(status: number): string {
-  if (status === 401) return 'Ta session a expiré. Reconnecte-toi.';
-  if (status === 403) return 'Cette action est réservée aux partenaires.';
-  if (status === 422) return 'Vérifiez les informations saisies puis réessayez.';
-  if (status === 429) return 'Trop de tentatives. Patientez avant de réessayer.';
-  if (status >= 500) return 'Le service est momentanément indisponible. Réessayez dans quelques instants.';
-  return 'La requête n’a pas pu aboutir. Réessayez.';
-}
-
 export async function requetePartenaire<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = localStorage.getItem('token');
+  const token = getSessionToken();
   if (!token) throw new Error('Connecte-toi avec ton compte partenaire.');
 
   let response: Response;
@@ -90,19 +70,19 @@ export async function requetePartenaire<T>(path: string, init: RequestInit = {})
     throw new Error('Impossible de joindre le serveur. Vérifie ta connexion puis réessaie.');
   }
 
+  const result: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null);
-    const code = body && typeof body === 'object' && 'code' in body
-      && typeof body.code === 'string'
-      ? body.code
-      : undefined;
+    if (response.status === 401) throw new Error('Ta session a expiré. Reconnecte-toi.');
+    if (response.status === 403) throw new Error('Cette action est réservée aux partenaires.');
+
+    const body = result as { errors?: Record<string, string[]>; message?: string; code?: string } | null;
+    const errors = body?.errors ? Object.values(body.errors).flat() : [];
     throw Object.assign(
-      new Error((code && messagesErreurApi[code]) || messageErreurHttp(response.status)),
-      { status: response.status, code },
+      new Error(errors.join(' ') || body?.message || `La requête a échoué (HTTP ${response.status}).`),
+      { status: response.status, code: body?.code },
     );
   }
 
-  const result: unknown = await response.json().catch(() => null);
   return result as T;
 }
 
@@ -130,7 +110,6 @@ export type ModificationAnnonce = {
   modele: string;
   etat: string;
   caution: number;
-  valeur: number | null;
   prix_par_jour: number;
   ville: string;
   date_dispo_debut: string;
@@ -140,12 +119,27 @@ export type ModificationAnnonce = {
 export async function modifierAnnoncePartenaire(
   id: number,
   fields: ModificationAnnonce,
+  photo?: File | null,
 ): Promise<AnnoncePartenaire> {
-  const result = await requetePartenaire<{ data?: AnnoncePartenaire }>(`/partenaire/annonces/${id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(fields),
-  });
+  let requete: RequestInit;
+  if (photo) {
+    const body = new FormData();
+    body.set('_method', 'PATCH');
+    for (const [champ, valeur] of Object.entries(fields)) {
+      body.set(champ, String(valeur));
+    }
+    body.set('photo', photo);
+    requete = { method: 'POST', body };
+  } else {
+    requete = {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fields),
+    };
+  }
+  const result = await requetePartenaire<{ data?: AnnoncePartenaire }>(
+    `/partenaire/annonces/${id}`, requete,
+  );
   if (!result?.data || result.data.annonce_id !== id) {
     throw new Error('La réponse de modification est invalide.');
   }
@@ -185,7 +179,7 @@ export async function chargerCategoriesAnnonce(signal: AbortSignal): Promise<Cat
 }
 
 export async function publierAnnonce(fields: AnnonceFields, photos: File[]): Promise<AnnoncePubliee> {
-  const token = localStorage.getItem('token');
+  const token = getSessionToken();
   if (!token) throw new Error('Connecte-toi avec ton compte partenaire.');
 
   const livraison = fields.remise === 'livraison';

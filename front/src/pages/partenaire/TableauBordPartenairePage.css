@@ -1,0 +1,20 @@
+.partenaire-activite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.k-admin-main:has(> .partenaire-activite) {
+  container-type: inline-size;
+}
+
+@container (min-width: 900px) {
+  .partenaire-activite {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.partenaire-activite .k-revenue-table td {
+  overflow-wrap: anywhere;
+}

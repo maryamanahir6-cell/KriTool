@@ -1,0 +1,119 @@
+.dossier-page {color:#182b4c}
+.dossier-retour,.dossier-titre,.dossier-identite,.dossier-faits dt,.dossier-total span {display:flex;align-items:center;gap:8px}
+.dossier-retour {align-self:start;width:fit-content;color:#34527a;text-decoration:none;font-weight:600;font-size:.88rem}
+.dossier-retour:hover{text-decoration:underline}
+.dossier-titre {gap:15px;padding:16px 18px;background:linear-gradient(105deg,#eaf1ff,#f6f8fc);border-radius:15px}
+.dossier-titre>span,.dossier-identite>span,.dossier-symbole {display:grid;place-items:center;flex:none}
+.dossier-titre>span {width:52px;height:52px;background:white;color:#305f9a;border-radius:14px}
+.dossier-titre h1 {margin:0;font-size:clamp(24px,3vw,34px);line-height:1.15}
+.dossier-titre p,.dossier-identite h2,.dossier-etat p,.dossier-motif p {margin:4px 0 0}
+.dossier-colonnes {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start}
+.dossier-droite,.dossier-fiche {display:grid;gap:12px;min-width:0}
+.dossier-colonnes .ws-panel {min-width:0;padding:clamp(14px,1.7vw,24px);border:1px solid #dfe7f1;border-radius:16px;background:#fff;box-shadow:0 5px 22px #20385a09}
+.dossier-colonnes h2 {font-size:1.04rem}
+.dossier-produit {display:grid;grid-template-columns:minmax(120px,.9fr) minmax(0,1.1fr);gap:18px;margin:16px 0}
+.dossier-produit h3 {margin:1px 0 12px;font-size:1.35rem;overflow-wrap:anywhere}
+.dossier-photo {min-height:150px;display:grid;place-items:center;background:#f1f4f8;color:#71859b;border-radius:12px;overflow:hidden}
+.dossier-photo img {width:100%;height:180px;display:block;object-fit:contain}
+.dossier-faits {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin:0}
+.dossier-faits dt,.dossier-identite small {font-size:.8rem;color:#516986}.dossier-faits dd {font-weight:650;margin:4px 0;font-size:.92rem}
+.dossier-total {display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e2e8ee;padding-top:14px}.dossier-total strong{color:#ac4513;font-size:1.35rem}
+.dossier-reservation>.ws-actions,.dossier-motif {margin-top:16px}
+.dossier-motif {background:#fff4f2;border-radius:10px;padding:12px;overflow-wrap:anywhere}
+.dossier-colonnes .dossier-etat {--tone:#245b98;--pale:#e7f1fc;text-align:center;background:linear-gradient(140deg,white 12%,var(--pale))}
+.dossier-etat.etat-terminee,.dossier-etat.etat-confirmee {--tone:#157146;--pale:#e1f5ea}
+.dossier-etat.etat-en_attente {--tone:#975110;--pale:#fff0d8}
+.dossier-etat.etat-refusee {--tone:#a73735;--pale:#fce8e6}
+.dossier-etat.etat-annulee {--tone:#566274;--pale:#e9edf2}
+.dossier-etat h2 {text-align:left;margin:0}.dossier-etat strong{color:var(--tone);font-size:1.32rem}.dossier-etat p{font-size:.87rem}
+.dossier-symbole {margin:12px auto 8px;border-radius:50%;color:white;background:var(--tone);width:48px;height:48px;border:4px solid var(--pale)}
+.dossier-identite {gap:11px;margin-bottom:12px}.dossier-identite>span{background:#edf3fa;color:#34668f;width:43px;height:43px;border-radius:50%}
+.dossier-fiche .ws-panel {box-shadow:none;padding:12px}.dossier-client .ws-actions{flex-wrap:wrap}.dossier-client{overflow-wrap:anywhere}
+@media(max-width:860px){.dossier-colonnes{grid-template-columns:1fr}}
+@media(max-width:540px){.dossier-produit{grid-template-columns:1fr}.dossier-photo img{height:155px}}
+
+.dossier-conditions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.dossier-conditions section {border:1px solid #dfe7f1;border-radius:12px;padding:12px;background:#fafcff}
+.dossier-conditions h3 {margin:0 0 8px;font-size:.96rem;color:#233d64}
+.dossier-conditions dl {margin:0}
+.dossier-conditions dl>div {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;padding:6px 0;border-top:1px solid #e8edf4;font-size:.84rem}
+.dossier-conditions dt {color:#536986}
+.dossier-conditions dd {margin:0;font-weight:650}
+.dossier-conditions .dossier-total {grid-column:1/-1;gap:10px;flex-wrap:wrap}
+@media(max-width:650px){.dossier-conditions{grid-template-columns:1fr}}
+
+/* En-tête illustré avec les deux visuels déjà présents dans KriTool. */
+.dossier-page {
+  --ink: #15294b;
+  --rule: #e0e7f1;
+  width: 100%;
+  gap: 16px;
+  color: var(--ink);
+}
+.dossier-page .dossier-retour {color:#254c85}
+.dossier-titre {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 110px;
+  box-sizing: border-box;
+  padding: 20px clamp(16px, 2vw, 32px);
+  border: 1px solid #dce5f1;
+  background: #edf3fc;
+}
+.dossier-titre::before, .dossier-titre::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  pointer-events: none;
+  z-index: -1;
+}
+.dossier-titre::before {
+  width: 55%;
+  background: linear-gradient(90deg,#edf3fc 0%,#edf3fcbb 30%,#edf3fc45 85%), url('../../assets/workshop.webp') center 54% / cover;
+}
+.dossier-titre::after {
+  width: 28%;
+  background: url('../../assets/drill.webp') 70% center / auto 92% no-repeat;
+}
+.dossier-titre>span {position:relative;color:#234c8d;box-shadow:0 4px 14px #284f8615}
+.dossier-mini-clock {position:absolute;bottom:4px;right:3px;background:#be4808;border:2px solid white;border-radius:50%;color:white}
+.dossier-titre h1 {letter-spacing:-.045em}
+.dossier-titre p {font-size:.84rem;color:#516782;font-weight:600}
+.dossier-colonnes {grid-template-columns:minmax(0,1.92fr) minmax(260px,1fr)}
+.dossier-reservation>.ws-panel-heading {padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.dossier-reservation>.ws-panel-heading h2, .dossier-conditions h3, .dossier-etat h2 {
+  display:flex;align-items:center;gap:9px;
+}
+.dossier-produit {align-items:center;grid-template-columns:minmax(120px,.78fr) minmax(0,1.22fr);margin:16px 0 20px}
+.dossier-photo {min-height:0;background:#f0f3f8;aspect-ratio:1.95}
+.dossier-photo img {width:100%;height:100%;min-height:0;object-fit:contain}
+.dossier-faits>div+div {border-left:1px solid var(--rule);padding-left:12px}
+.dossier-produit h3 {font-size:clamp(1.25rem,2vw,1.8rem);letter-spacing:-.035em}
+.dossier-conditions section {padding:13px 15px;background:linear-gradient(135deg,#f7f9fd,#f0f4fa);border:0}
+.dossier-conditions h3 {margin-bottom:10px}
+.dossier-conditions dl>div {border-color:#dee6f1;padding:7px 0}
+.dossier-conditions dd, .dossier-total strong {font-variant-numeric:tabular-nums}
+.dossier-total {padding:12px 15px;background:linear-gradient(100deg,#edf3fd,#fff7ef);border:0;border-radius:10px}
+.dossier-total span {font-weight:700}
+.dossier-total strong {color:#af4409}
+.dossier-reservation>.ws-actions .ws-btn,.dossier-client>.ws-btn {border-radius:24px;min-height:40px;padding:8px 16px}
+.dossier-reservation>.ws-actions .ws-btn--primary {background:#ae4106;color:white;border-color:#ae4106}
+.dossier-colonnes .dossier-etat {
+  background:radial-gradient(ellipse at 99% -40%,var(--pale) 0 42%,transparent 43%),linear-gradient(145deg,#fff,var(--pale));
+  border:5px solid white;
+}
+.dossier-etat h2 svg {color:var(--tone)}
+.dossier-symbole {margin:18px auto 9px;width:54px;height:54px;box-shadow:0 0 0 4px var(--pale)}
+.dossier-etat p {margin:5px 0 2px}
+.dossier-client .dossier-identite {padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.dossier-client .dossier-fiche .ws-empty {padding:8px 0;background:transparent}
+@media(max-width:900px){.dossier-colonnes{grid-template-columns:1fr}}
+@media(max-width:540px){
+  .dossier-titre {min-height:92px;gap:10px;padding:14px}
+  .dossier-titre::after {display:none}
+  .dossier-titre::before {width:30%;opacity:.38}
+  .dossier-titre h1 {font-size:1.32rem}
+  .dossier-produit {grid-template-columns:1fr;gap:12px}
+  .dossier-photo img {height:100%}
+}

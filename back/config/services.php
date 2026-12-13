@@ -34,5 +34,8 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+        'premium' => [
+        'simulation' => env('PREMIUM_SIMULATION', false),
+    ],
 
 ];

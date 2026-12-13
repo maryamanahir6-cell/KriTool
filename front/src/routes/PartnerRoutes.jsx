@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import AjouterAnnonce from "../components/partner/AjouterAnnonce";
+import PaiementPremiumPage from "../pages/partenaire/PaiementPremiumPage";
 import MesAnnoncesPage from "../pages/partenaire/MesAnnoncesPage";
 import ModifierAnnoncePage from "../pages/partenaire/ModifierAnnoncePage";
 import {
@@ -34,6 +35,7 @@ export default function PartnerRoutes({ location, returnTo, profile }) {
         <Route path="history" element={workspacePreview ? <RentalsPage section="history" /> : <HistoriquePartenairePage />} />
         <Route path="notifications" element={<NotificationsPartenairePage />} />
         <Route path="claims" element={workspacePreview ? <ClaimsPage /> : <ReclamationsPage />} />
+        <Route path="premium/:id/paiement" element={<PaiementPremiumPage />} />
         <Route path="premium" element={<Navigate to="/partner/annonces" replace />} />
         <Route path="settings" element={<ProfilPartenairePage />} />
         <Route path="*" element={<WorkspaceNotFound />} />

@@ -2,15 +2,15 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, CloudUpload, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cities } from '../../catalogue';
-import { clearAnnonceDraft, readAnnonceDraft, saveAnnonceDraft, type AnnonceFields } from '../../data/annonceDraft';
+import { clearAnnonceDraft, readAnnonceDraft, type AnnonceFields } from '../../data/annonceDraft';
 import { chargerCategoriesAnnonce, publierAnnonce, type CategorieAnnonce } from '../../features/annonces/annonces.api';
+import NotificationPartenaire from './NotificationPartenaire';
 import './AjouterAnnonce.css';
 
-const MAX_PHOTOS = 8;
+const MAX_PHOTOS = 1;
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 const formats = ['image/png', 'image/jpeg'];
 const etats = { neuf: 'Comme neuf', bon: 'Bon état', use: 'Usagé' };
-const modes = { retrait: 'Retrait sur place', livraison: 'Retrait ou livraison' };
 const argent = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' });
 
 const initialFields: AnnonceFields = {
@@ -50,8 +50,8 @@ export default function AjouterAnnonce() {
   const [fields, setFields] = useState(initialFields);
   const [photos, setPhotos] = useState<File[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
+  const [publicationNotice, setPublicationNotice] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [formError, setFormError] = useState('');
   const [categories, setCategories] = useState<CategorieAnnonce[]>([]);
@@ -80,8 +80,15 @@ export default function AjouterAnnonce() {
             ...stored,
             categorie: /^[1-9][0-9]*$/.test(stored.categorie) ? stored.categorie : '',
             ville: ancienneVille ?? stored.ville,
+            quantite: '1',
+            valeur: '',
+            fraisLivraison: '0',
+            remise: 'retrait',
           });
-          setPhotos(draft.photos);
+          setPhotos(draft.photos.slice(0, MAX_PHOTOS));
+          if (draft.photos.length > MAX_PHOTOS) {
+            setNotice('Votre brouillon contenait plusieurs images. Une seule a été conservée.');
+          }
         }
       } catch {
         if (mounted) setNotice('Le brouillon local n’a pas pu être chargé.');
@@ -123,24 +130,25 @@ export default function AjouterAnnonce() {
   }
 
   function addPhotos(files: FileList | null) {
-    if (!files || loading || saving || publishing) return;
-    const accepted = [...photos];
+    if (!files || loading || publishing) return;
+    const selected = Array.from(files);
     const problems = new Set<string>();
 
-    for (const file of files) {
-      if (!formats.includes(file.type) || file.size === 0 || file.size > MAX_PHOTO_SIZE) {
-        problems.add('Chaque photo doit être un JPG ou PNG de 5 Mo maximum.');
-        continue;
-      }
-      if (accepted.some((photo) => photoKey(photo) === photoKey(file))) continue;
-      if (accepted.length >= MAX_PHOTOS) {
-        problems.add('Tu peux ajouter jusqu’à 8 photos.');
-        break;
-      }
-      accepted.push(file);
+    if (selected.length > MAX_PHOTOS) {
+      problems.add('Une seule image peut être ajoutée. Seule la première image sélectionnée sera conservée.');
     }
 
-    setPhotos(accepted);
+    const file = selected[0];
+    if (!file) return;
+    if (!formats.includes(file.type) || file.size === 0 || file.size > MAX_PHOTO_SIZE) {
+      problems.add('L’image doit être un fichier JPG ou PNG de 5 Mo maximum.');
+      setPhotoError([...problems].join(' '));
+      return;
+    }
+
+    setPhotos(current => current.some(photo => photoKey(photo) === photoKey(file))
+      ? current
+      : [file]);
     setPhotoError([...problems].join(' '));
     setFormError('');
     setNotice('');
@@ -151,19 +159,6 @@ export default function AjouterAnnonce() {
     setPhotoError('');
     setFormError('');
     setNotice('');
-  }
-
-  async function saveDraft() {
-    setSaving(true);
-    setNotice('');
-    try {
-      await saveAnnonceDraft({ fields, photos });
-      setNotice('Brouillon enregistré sur ce navigateur.');
-    } catch {
-      setNotice('Le brouillon n’a pas pu être enregistré. Vérifie le stockage de ton navigateur.');
-    } finally {
-      setSaving(false);
-    }
   }
 
   function openPreview(event: FormEvent<HTMLFormElement>) {
@@ -194,17 +189,17 @@ export default function AjouterAnnonce() {
     setPublishError('');
 
     try {
-      const annonce = await publierAnnonce(fields, photos);
+      await publierAnnonce(fields, photos);
       preview.current?.close();
       setFields(initialFields);
       setPhotos([]);
       setPhotoError('');
-      const message = `Annonce publiée (n° ${annonce.annonce_id}).`;
+      setNotice('');
+      setPublicationNotice('Annonce publiée avec succès.');
       try {
         await clearAnnonceDraft();
-        setNotice(message);
       } catch {
-        setNotice(`${message} L’ancien brouillon n’a pas pu être supprimé de ce navigateur.`);
+        setNotice('L’ancien brouillon n’a pas pu être supprimé de ce navigateur.');
       }
     } catch (error) {
       setPublishError(error instanceof Error ? error.message : 'Impossible de publier l’annonce.');
@@ -219,6 +214,7 @@ export default function AjouterAnnonce() {
 
   return (
     <div className="pa-shell pa-shell--embedded">
+      {publicationNotice && <NotificationPartenaire message={publicationNotice} onDismiss={() => setPublicationNotice('')} />}
       <section className="pa-content" aria-labelledby="pa-title">
         <header className="pa-heading">
           <Link className="ws-btn" to="/partner/annonces">Retour aux annonces</Link>
@@ -227,14 +223,14 @@ export default function AjouterAnnonce() {
         </header>
 
         <form onSubmit={openPreview}>
-          <fieldset className="pa-form" disabled={loading || saving || publishing}>
+          <fieldset className="pa-form" disabled={loading || publishing}>
             <section className="pa-card" aria-labelledby="pa-photos">
-              <h2 id="pa-photos">Photos</h2>
+              <h2 id="pa-photos">Photo de l’équipement</h2>
               <div
                 className={dragging ? 'pa-dropzone pa-dropzone-active' : 'pa-dropzone'}
                 onDragOver={(event) => {
                   event.preventDefault();
-                  if (!loading && !saving && !publishing) setDragging(true);
+                  if (!loading && !publishing) setDragging(true);
                 }}
                 onDragLeave={(event) => {
                   if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
@@ -247,13 +243,12 @@ export default function AjouterAnnonce() {
                 }}
               >
                 <CloudUpload size={24} aria-hidden="true" />
-                <strong>Déposez vos photos ici</strong>
-                <span>JPG ou PNG · 8 photos maximum · 5 Mo par photo</span>
+                <strong>{photos.length ? 'Une image est sélectionnée · cliquez pour la remplacer' : 'Déposez une image ici'}</strong>
+                <span>Une seule image · JPG ou PNG · 5 Mo maximum</span>
                 <input
                   ref={picker}
                   type="file"
                   accept="image/jpeg,image/png"
-                  multiple
                   hidden
                   onChange={(event) => {
                     addPhotos(event.currentTarget.files);
@@ -261,16 +256,16 @@ export default function AjouterAnnonce() {
                   }}
                 />
                 <button type="button" className="pa-button" onClick={() => picker.current?.click()}>
-                  Parcourir
+                  {photos.length ? 'Remplacer l’image' : 'Choisir une image'}
                 </button>
               </div>
               {photoError && <p className="pa-error" role="alert">{photoError}</p>}
               {photos.length > 0 && (
                 <ul className="pa-photo-list">
-                  {photos.map((file, index) => (
+                  {photos.map((file) => (
                     <li key={photoKey(file)}>
-                      <Photo file={file} alt={`Photo ${index + 1} de l’équipement`} />
-                      <button type="button" className="pa-remove" aria-label={`Retirer la photo ${index + 1}`} onClick={() => removePhoto(file)}>
+                      <Photo file={file} alt="Aperçu de la photo de l’équipement" />
+                      <button type="button" className="pa-remove" aria-label="Retirer la photo de l’équipement" onClick={() => removePhoto(file)}>
                         <X size={16} aria-hidden="true" />
                       </button>
                     </li>
@@ -330,22 +325,6 @@ export default function AjouterAnnonce() {
                   <input type="number" min="0" max="99999999" step="0.01" required value={fields.caution} onChange={(event) => changeField('caution', event.target.value)} placeholder="500" />
                 </label>
                 <label>
-                  Valeur estimée (MAD, facultative)
-                  <input type="number" min="0" max="99999999" step="0.01" value={fields.valeur} onChange={(event) => changeField('valeur', event.target.value)} />
-                </label>
-                <label className="pa-wide pa-delivery">
-                  Mode de remise
-                  <select value={fields.remise} onChange={(event) => changeField('remise', event.target.value)}>
-                    {Object.entries(modes).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                  </select>
-                </label>
-                {fields.remise === 'livraison' && (
-                  <label>
-                    Frais de livraison (MAD)
-                    <input type="number" min="0" max="99999999" step="0.01" required value={fields.fraisLivraison} onChange={(event) => changeField('fraisLivraison', event.target.value)} />
-                  </label>
-                )}
-                <label>
                   Disponible à partir du
                   <input type="date" required value={fields.debut} onChange={(event) => changeField('debut', event.target.value)} />
                 </label>
@@ -357,9 +336,6 @@ export default function AjouterAnnonce() {
             </section>
 
             <div className="pa-actions">
-              <button type="button" className="pa-button" onClick={saveDraft}>
-                {saving ? 'Enregistrement…' : 'Enregistrer le brouillon'}
-              </button>
               <button ref={previewButton} type="submit" disabled={loadingCategories || !!categoryError} className="pa-button pa-primary">
                 Prévisualiser l’annonce <ArrowRight size={17} aria-hidden="true" />
               </button>
@@ -387,17 +363,13 @@ export default function AjouterAnnonce() {
           <dl className="pa-summary">
             <div><dt>Prix par jour</dt><dd>{argent.format(Number(fields.prix))}</dd></div>
             <div><dt>Caution</dt><dd>{argent.format(Number(fields.caution))}</dd></div>
+<<<<<<< HEAD
             <div><dt>Mode de remise</dt><dd>{modes[fields.remise as keyof typeof modes]}</dd></div>
             {fields.remise === 'livraison' && <div><dt>Frais de livraison</dt><dd>{argent.format(Number(fields.fraisLivraison))}</dd></div>}
+=======
+>>>>>>> origin/94-modifications-de-l-interface-partenaire
             <div><dt>Disponibilité</dt><dd>{fields.debut} au {fields.fin}</dd></div>
           </dl>
-          {photos.length > 1 && (
-            <ul className="pa-photo-list">
-              {photos.slice(1).map((file, index) => (
-                <li key={photoKey(file)}><Photo file={file} alt={`Photo ${index + 2} de l’équipement`} /></li>
-              ))}
-            </ul>
-          )}
           {publishError && <p role="alert" className="pa-error">{publishError}</p>}
           <div className="pa-actions">
             <button type="button" className="pa-button pa-primary" disabled={publishing} onClick={handlePublish}>
