@@ -28,6 +28,8 @@ type PaiementLocation = {
   id: number;
   reference_transaction: string | null;
   montant: number | string;
+  montant_partenaire: number | string;
+  commission_plateforme: number | string;
   date_paiement: string | null;
   reservation_id: number;
   reference_reservation: string | null;
@@ -175,7 +177,7 @@ export default function SuiviPaiementsPage() {
     ? (paiementsLocation ?? []).map(paiement => ({
       id: `location-${paiement.id}`,
       reference: paiement.reference_transaction || `Paiement #${paiement.id}`,
-      montant: devise.format(Number(paiement.montant)),
+      montant: `+ ${devise.format(Number(paiement.montant_partenaire))}`,
       statut: 'paye',
       date: paiement.date_paiement,
       detail: { type: 'location', operation: paiement },
@@ -199,7 +201,7 @@ export default function SuiviPaiementsPage() {
       <header className="pv-hero">
         <nav><Link to="/partner/overview">Espace partenaire</Link> › Paiements</nav>
         <h1 id="pv-title">Paiements reçus</h1>
-        <p>Retrouvez les règlements de vos clients pour la location de vos équipements.</p>
+        <p>Votre part correspond à 94 % du prix de location. Les frais de livraison reviennent intégralement au partenaire.</p>
         <video className="pv-hero-video" src={videoPortefeuille} autoPlay muted loop playsInline aria-hidden="true" />
       </header>
 
@@ -355,7 +357,9 @@ export default function SuiviPaiementsPage() {
                   {modal.detail.operation.reference_transaction || `Paiement #${modal.detail.operation.id}`}
                 </p>
                 <dl>
-                  <div><dt>Montant</dt><dd>{devise.format(Number(modal.detail.operation.montant))}</dd></div>
+                  <div><dt>Payé par le client</dt><dd>{devise.format(Number(modal.detail.operation.montant))}</dd></div>
+                  <div><dt>Commission plateforme (6 %)</dt><dd>{devise.format(Number(modal.detail.operation.commission_plateforme))}</dd></div>
+                  <div><dt>Votre part</dt><dd>{devise.format(Number(modal.detail.operation.montant_partenaire))}</dd></div>
                   <div><dt>Statut</dt><dd>Payé</dd></div>
                   <div><dt>Date</dt><dd>{afficherDate(modal.detail.operation.date_paiement)}</dd></div>
                   <div><dt>Client</dt><dd>{modal.detail.operation.client}</dd></div>

@@ -9,6 +9,15 @@ use Illuminate\Support\Facades\DB;
 
 class VersementController extends Controller
 {
+    private function partPartenaire(string $montantPaye): string
+    {
+        return "GREATEST(
+            LEAST(($montantPaye), r.total_a_payer)
+            - ROUND(LEAST(($montantPaye), r.prix_total) * 0.06, 2),
+            0
+        )";
+    }
+
     private function partenaire(Request $request): int
     {
         abort_unless($request->user()->role === 'partenaire', 403);
@@ -22,15 +31,16 @@ class VersementController extends Controller
 
     private function bilan(int $id): array
     {
-        // Une réservation créditée au plus à hauteur de son total hors caution.
+        // La commission de 6 % porte sur le prix de location, pas sur la livraison.
+        $partPartenaire = $this->partPartenaire('SUM(p.montant)');
         $locations = DB::table('paiements as p')
             ->join('reservations as r', 'r.id', '=', 'p.reservation_id')
             ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
             ->join('objets as o', 'o.id', '=', 'a.objet_id')
             ->where('o.partenaire_id', $id)->where('r.statut', 'terminee')
             ->where('p.type_paiement', 'location')->where('p.statut', 'confirme')
-            ->groupBy('r.id', 'r.total_a_payer')
-            ->selectRaw('ROUND(100 * LEAST(SUM(p.montant), r.total_a_payer)) AS credit');
+            ->groupBy('r.id', 'r.total_a_payer', 'r.prix_total')
+            ->selectRaw("ROUND(100 * ($partPartenaire)) AS credit");
         $gagne = (int) DB::query()->fromSub($locations, 'locations')->sum('credit');
         $reserve = (int) $this->versements($id)->whereIn('statut', ['paye', 'en_attente'])->sum('montant_centimes');
         return ['total_gagne' => $gagne, 'disponible' => max(0, $gagne - $reserve)];
@@ -54,6 +64,8 @@ class VersementController extends Controller
     public function paiementsLocations(Request $request)
     {
         $id = $this->partenaire($request);
+        $partPartenaire = $this->partPartenaire('p.montant');
+        $commission = 'ROUND(LEAST(p.montant, r.prix_total) * 0.06, 2)';
 
         $paiements = DB::table('paiements as p')
             ->join('reservations as r', 'r.id', '=', 'p.reservation_id')
@@ -68,6 +80,8 @@ class VersementController extends Controller
                 'p.id',
                 'p.reference_transaction',
                 'p.montant',
+                DB::raw("$partPartenaire as montant_partenaire"),
+                DB::raw("$commission as commission_plateforme"),
                 'p.date_paiement',
                 'r.id as reservation_id',
                 'r.date_debut',

@@ -37,6 +37,7 @@ class PremiumAdminController extends Controller
         $query = DB::table('demandes_premium as d')
             ->join('utilisateurs as u', 'u.id', '=', 'd.partenaire_id')
             ->join('annonces as a', 'a.id', '=', 'd.annonce_id')
+            ->join('objets as o', 'o.id', '=', 'a.objet_id')
             ->join('forfaits_premium as f', 'f.id', '=', 'd.forfait_id')
             ->select(
                 'd.id',
@@ -51,6 +52,7 @@ class PremiumAdminController extends Controller
                 'u.prenom as partenaire_prenom',
                 'u.email as partenaire_email',
                 'a.id as annonce_id',
+                'o.photo as annonce_photo',
                 'a.ville',
                 'f.id as forfait_id',
                 'f.duree_semaines',
@@ -94,6 +96,7 @@ class PremiumAdminController extends Controller
                 'a.premium_debut',
                 'a.premium_fin',
                 'o.nom as objet_nom',
+                'o.photo as annonce_photo',
                 'f.duree_semaines',
                 'f.prix as prix_forfait'
             )

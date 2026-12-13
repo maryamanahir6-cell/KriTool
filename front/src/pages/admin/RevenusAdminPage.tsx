@@ -98,7 +98,7 @@ export default function RevenusAdminPage() {
   const [tentative, setTentative] = useState(0);
   const filtresInvalides = mode === 'personnalise' && (!dateDebut || !dateFin || dateFin < dateDebut);
   const icones = useMemo(() => [
-    { Icon: Home, label: 'Total des locations', value: stats?.montant_locations, className: 'locations', note: 'Montant des locations' },
+    { Icon: Home, label: 'Volume des locations', value: stats?.montant_locations, className: 'locations', note: 'Montant payé avant commission' },
     { Icon: Star, label: 'Commissions (6 %)', value: stats?.commissions_locations, className: 'commissions', note: 'Sur les locations' },
     { Icon: Crown, label: 'Revenus Premium', value: stats?.revenus_premium, className: 'premium', note: 'Paiements Premium' },
     { Icon: Coins, label: 'Revenu total', value: stats?.revenu_total_plateforme, className: 'total', note: 'Revenu de la plateforme' },
@@ -183,7 +183,7 @@ export default function RevenusAdminPage() {
         ))}
       </section>
 
-      <section className="k-admin-panel k-revenue-panel" aria-busy={chargement}>
+      <section className="k-admin-panel k-revenue-panel k-revenue-chart-panel" aria-busy={chargement}>
         <div className="k-admin-panel-head">
           <h2><TrendingUp size={18} aria-hidden="true" /> Évolution des revenus</h2>
           {chargement && <span role="status">Actualisation…</span>}
@@ -205,7 +205,7 @@ export default function RevenusAdminPage() {
               <div className="k-revenue-table-wrap">
                 <table className="k-revenue-table">
                   <thead><tr>
-                    <th scope="col">Date</th><th scope="col">Type</th><th scope="col">Montant</th>
+                    <th scope="col">Date</th><th scope="col">Type</th><th scope="col">Montant payé</th>
                     <th scope="col">Revenu plateforme</th><th scope="col">Statut</th><th scope="col">Référence</th>
                   </tr></thead>
                   <tbody>{transactions.data.map(transaction => {
@@ -219,7 +219,7 @@ export default function RevenusAdminPage() {
                         <td data-label="Type"><span className={`k-revenue-badge k-revenue-badge--${type}`}>
                           {type === 'premium' ? 'Premium' : 'Location'}
                         </span></td>
-                        <td data-label="Montant">{argent.format(transaction.montant)}</td>
+                        <td data-label="Montant payé">{argent.format(transaction.montant)}</td>
                         <td data-label="Revenu plateforme">{argent.format(transaction.revenu_plateforme)}</td>
                         <td data-label="Statut"><span className="k-admin-status" data-statut={transaction.statut}>
                           {transaction.statut === 'confirme' ? 'Confirmé' : transaction.statut}
