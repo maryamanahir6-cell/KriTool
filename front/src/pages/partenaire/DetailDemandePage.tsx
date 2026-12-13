@@ -7,6 +7,7 @@ import {
   type DemandeRecue,
 } from '../../features/reservations/demandesPartenaire.api';
 import {
+  CompteAReboursDemande,
   dateDemande,
   EnteteDemandes,
   erreurDemande,
@@ -113,26 +114,34 @@ function DetailDemande({ id }: { id: string }) {
           </div>
 
           {demande.statut === 'en_attente' && (
-            <div className="ws-actions">
-              <button
-                className="ws-btn ws-btn--primary"
-                type="button"
-                onClick={() => setAction('accepter')}
-              >
-                Accepter la demande
-              </button>
-              <button
-                className="ws-btn"
-                type="button"
-                onClick={() => {
-                  setMotif('');
-                  setErreurRefus('');
-                  setAction('refuser');
-                }}
-              >
-                Refuser
-              </button>
-            </div>
+            <>
+              {demande.date_limite_reponse && (
+                <CompteAReboursDemande
+                  dateLimite={demande.date_limite_reponse}
+                  onExpire={() => setMiseAJour({ ...demande, statut: 'expiree' })}
+                />
+              )}
+              <div className="ws-actions">
+                <button
+                  className="ws-btn ws-btn--primary"
+                  type="button"
+                  onClick={() => setAction('accepter')}
+                >
+                  Accepter la demande
+                </button>
+                <button
+                  className="ws-btn"
+                  type="button"
+                  onClick={() => {
+                    setMotif('');
+                    setErreurRefus('');
+                    setAction('refuser');
+                  }}
+                >
+                  Refuser
+                </button>
+              </div>
+            </>
           )}
 
           {action === 'accepter' && (

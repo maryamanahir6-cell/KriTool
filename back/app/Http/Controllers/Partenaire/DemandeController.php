@@ -4,6 +4,7 @@ use App\Http\Controllers\Controller;
 use App\Services\DisponibiliteAnnonce;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -49,6 +50,69 @@ class DemandeController extends Controller
         return $reservation;
     }
 
+    /**
+     * Expire une demande si son délai de réponse de 24 heures est dépassé.
+     * Retourne true si la demande est expirée (ou vient de l'être).
+     */
+    private function verifierEtExpirerDemande(int $reservationId): bool
+    {
+        return DB::transaction(function () use ($reservationId) {
+            $reservation = DB::table('reservations')
+                ->where('id', $reservationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$reservation) {
+                return false;
+            }
+
+            if ($reservation->statut === 'expiree') {
+                return true;
+            }
+
+            if ($reservation->statut !== 'en_attente') {
+                return false;
+            }
+
+            $dateLimite = Carbon::parse($reservation->created_at)->addHours(24);
+
+            if (now()->lt($dateLimite)) {
+                return false;
+            }
+
+            DB::table('reservations')
+                ->where('id', $reservationId)
+                ->update(['statut' => 'expiree']);
+
+            DB::table('notifications')->insert([
+                'utilisateur_id' => $reservation->client_id,
+                'type' => 'reservation',
+                'annonce_id' => $reservation->annonce_id,
+                'reservation_id' => $reservation->id,
+                'message' => 'Votre demande de réservation a expiré car le partenaire n’a pas répondu dans les 24 heures.',
+                'lu' => false,
+                'created_at' => now(),
+            ]);
+
+            return true;
+        });
+    }
+
+    /** Expire toutes les demandes en attente du partenaire dont le délai est dépassé. */
+    private function expirerDemandesEnRetard(int $partenaireId): void
+    {
+        $ids = DB::table('reservations as r')
+            ->join('annonces as a', 'r.annonce_id', '=', 'a.id')
+            ->join('objets as o', 'a.objet_id', '=', 'o.id')
+            ->where('o.partenaire_id', $partenaireId)
+            ->where('r.statut', 'en_attente')
+            ->where('r.created_at', '<=', now()->subHours(24))
+            ->pluck('r.id');
+
+        foreach ($ids as $id) {
+            $this->verifierEtExpirerDemande((int) $id);
+        }
+    }
 
     //3. Générer et envoyer un code 2FA
     // Vérifie d'abord si une vérification 2FA valide existe déjà pour cette reservation-partenaire
@@ -178,12 +242,15 @@ class DemandeController extends Controller
     {
         $user = $this->partenaireConnecte($request);
 
+        // Mettre à jour les demandes dépassant le délai avant de les afficher.
+        $this->expirerDemandesEnRetard((int) $user->id);
+
         $demandes = DB::table('reservations as r')
             ->join('annonces as a', 'r.annonce_id', '=', 'a.id')
             ->join('objets as o', 'a.objet_id', '=', 'o.id')
             ->join('utilisateurs as c', 'r.client_id', '=', 'c.id')
             ->where('o.partenaire_id', $user->id)
-            ->where('r.statut', '!=', 'annulee')
+            ->whereNotIn('r.statut', ['annulee', 'expiree'])
             ->select(
                 'r.id',
                 'r.annonce_id',
@@ -191,12 +258,19 @@ class DemandeController extends Controller
                 'r.date_debut',
                 'r.date_fin',
                 'r.statut',
+                'r.created_at',
                 'r.total_a_payer',
                 'o.nom as objet_nom',
                 'c.surnom as client_surnom'
             )
             ->orderByDesc('r.created_at')
-            ->get();
+            ->get()
+            ->map(function ($demande) {
+                $dateLimite = Carbon::parse($demande->created_at)->addHours(24);
+                $demande->date_limite_reponse = $dateLimite->toDateTimeString();
+                $demande->temps_restant_secondes = max(0, now()->diffInSeconds($dateLimite, false));
+                return $demande;
+            });
 
         return response()->json($demandes);
     }
@@ -230,10 +304,21 @@ class DemandeController extends Controller
 
         $reservation = $this->reservationDuPartenaire($id, $user->id);
 
+        if ($this->verifierEtExpirerDemande($id)) {
+            abort(404, 'Demande introuvable.');
+        }
+
         $client = DB::table('utilisateurs')
             ->where('id', $reservation->client_id)
             ->select('surnom')
             ->first();
+
+        $dateLimite = Carbon::parse($reservation->created_at)->addHours(24);
+        $reservation->date_limite_reponse = $dateLimite->toDateTimeString();
+        $reservation->temps_restant_secondes = max(
+            0,
+            now()->diffInSeconds($dateLimite, false)
+        );
 
         return response()->json([
             'reference' => 'RES-' . $reservation->id,
@@ -251,6 +336,10 @@ class DemandeController extends Controller
         $user = $this->partenaireConnecte($request);
 
         $reservation = $this->reservationDuPartenaire($id, $user->id);
+
+        if ($this->verifierEtExpirerDemande($id)) {
+            return response()->json(['code' => 'DEMANDE_EXPIREE'], 422);
+        }
 
         if ($reservation->statut !== 'en_attente') {
             return response()->json([
@@ -296,6 +385,10 @@ class DemandeController extends Controller
 
         // Vérifier que la réservation appartient au partenaire
         $reservation = $this->reservationDuPartenaire($id, $user->id);
+
+        if ($this->verifierEtExpirerDemande($id)) {
+            return response()->json(['code' => 'DEMANDE_EXPIREE'], 422);
+        }
 
         if ($reservation->statut !== 'en_attente') {
             return response()->json([
@@ -346,8 +439,22 @@ class DemandeController extends Controller
             if (!$r || $r->statut !== 'en_attente') {
                 return [
                     'success' => false,
-                    'code' => 'DEMANDE_DEJA_TRAITEE',
+                    'code' => $r && $r->statut === 'expiree' ? 'DEMANDE_EXPIREE' : 'DEMANDE_DEJA_TRAITEE',
                 ];
+            }
+
+            if (now()->gte(Carbon::parse($r->created_at)->addHours(24))) {
+                DB::table('reservations')->where('id', $id)->update(['statut' => 'expiree']);
+                DB::table('notifications')->insert([
+                    'utilisateur_id' => $r->client_id,
+                    'type' => 'reservation',
+                    'annonce_id' => $r->annonce_id,
+                    'reservation_id' => $r->id,
+                    'message' => 'Votre demande de réservation a expiré car le partenaire n’a pas répondu dans les 24 heures.',
+                    'lu' => false,
+                    'created_at' => now(),
+                ]);
+                return ['success' => false, 'code' => 'DEMANDE_EXPIREE'];
             }
 
             $annonce = DB::table('annonces')
@@ -380,10 +487,10 @@ class DemandeController extends Controller
             );
 
             if (!DisponibiliteAnnonce::peutReserver(
-                (int) $objet->quantite,
+                1,
                 (string) $r->date_debut,
                 (string) $r->date_fin,
-                (int) $r->quantite,
+                1,
                 $reservationsConfirmees
             )) {
                 return [
@@ -459,10 +566,14 @@ class DemandeController extends Controller
             }
         );
 
-        return $this->traiterConfirmation($id, $user);
+        return response()->json([
+            'message' => 'Réservation confirmée avec succès.',
+            'reference' => 'RES-' . $id,
+            'statut' => 'confirmee',
+        ]);
     }
 
-    // Méthode commune pour traiter la confirmation après vérification
+    // Méthode historique conservée (non utilisée par accepterDemande).
     private function traiterConfirmation(int $id, $user)
     {
         $reservation = DB::table('reservations')
@@ -554,6 +665,10 @@ class DemandeController extends Controller
 
         $reservation = $this->reservationDuPartenaire($id, $user->id);
 
+        if ($this->verifierEtExpirerDemande($id)) {
+            return response()->json(['code' => 'DEMANDE_EXPIREE'], 422);
+        }
+
         if ($reservation->statut !== 'en_attente') {
             return response()->json([
                 'code' => 'DEMANDE_DEJA_TRAITEE',
@@ -568,6 +683,20 @@ class DemandeController extends Controller
                 ->first();
 
             if (!$r || $r->statut !== 'en_attente') {
+                return false;
+            }
+
+            if (now()->gte(Carbon::parse($r->created_at)->addHours(24))) {
+                DB::table('reservations')->where('id', $id)->update(['statut' => 'expiree']);
+                DB::table('notifications')->insert([
+                    'utilisateur_id' => $r->client_id,
+                    'type' => 'reservation',
+                    'annonce_id' => $r->annonce_id,
+                    'reservation_id' => $r->id,
+                    'message' => 'Votre demande de réservation a expiré car le partenaire n’a pas répondu dans les 24 heures.',
+                    'lu' => false,
+                    'created_at' => now(),
+                ]);
                 return false;
             }
 
@@ -786,14 +915,11 @@ class DemandeController extends Controller
                 : null,
         ]);
     }
-
-
     
      // Historique des locations du client
   
     // GET /api/partenaire/demandes/{id}/client/historique
    
-
     public function historiqueLocationsClient(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);

@@ -4,7 +4,6 @@ export type AnnonceFields = {
   description: string;
   marque: string;
   modele: string;
-  quantite: string;
   valeur: string;
   fraisLivraison: string;
   etat: string;

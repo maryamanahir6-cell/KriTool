@@ -18,7 +18,6 @@ const initialFields: AnnonceFields = {
   categorie: '',
   marque: '',
   modele: '',
-  quantite: '1',
   valeur: '',
   fraisLivraison: '0',
   description: '',
@@ -316,10 +315,6 @@ export default function AjouterAnnonce() {
                   Modèle (facultatif)
                   <input maxLength={80} value={fields.modele} onChange={(event) => changeField('modele', event.target.value)} />
                 </label>
-                <label>
-                  Quantité
-                  <input type="number" min="1" max="999" step="1" required value={fields.quantite} onChange={(event) => changeField('quantite', event.target.value)} />
-                </label>
               </div>
             </section>
 
@@ -393,7 +388,6 @@ export default function AjouterAnnonce() {
             <div><dt>Prix par jour</dt><dd>{argent.format(Number(fields.prix))}</dd></div>
             <div><dt>Caution</dt><dd>{argent.format(Number(fields.caution))}</dd></div>
             <div><dt>Mode de remise</dt><dd>{modes[fields.remise as keyof typeof modes]}</dd></div>
-            <div><dt>Quantité</dt><dd>{fields.quantite}</dd></div>
             {fields.remise === 'livraison' && <div><dt>Frais de livraison</dt><dd>{argent.format(Number(fields.fraisLivraison))}</dd></div>}
             <div><dt>Disponibilité</dt><dd>{fields.debut} au {fields.fin}</dd></div>
           </dl>

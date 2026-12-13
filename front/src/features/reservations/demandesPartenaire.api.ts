@@ -4,6 +4,7 @@ export type StatutDemande =
   | 'en_attente'
   | 'confirmee'
   | 'refusee'
+  | 'expiree'
   | 'annulee'
   | 'en_cours'
   | 'terminee';
@@ -21,6 +22,8 @@ export type DemandeRecue = {
   montant_total?: number | string | null;
   caution?: number | string | null;
   motif_refus?: string | null;
+  date_limite_reponse?: string | null;
+  temps_restant_secondes?: number;
 };
 
 type DemandeApi = Omit<DemandeRecue, 'equipement_nom' | 'reference'> & {

@@ -7,12 +7,13 @@ export const statutLibelles: Record<StatutDemande, string> = {
   en_attente: 'En attente',
   confirmee: 'Confirmée',
   refusee: 'Refusée',
+  expiree: 'Expirée',
   annulee: 'Annulée',
   en_cours: 'En cours',
   terminee: 'Terminée',
 };
 
-const tons = { en_attente: 'pending', confirmee: 'positive', refusee: 'negative', en_cours: 'active', terminee: 'positive', annulee: 'negative' };
+const tons = { en_attente: 'pending', confirmee: 'positive', refusee: 'negative', expiree: 'negative', en_cours: 'active', terminee: 'positive', annulee: 'negative' };
 
 export const erreurDemande = (cause: unknown) =>
   cause instanceof Error ? cause.message : 'Une erreur est survenue. Réessayez.';
@@ -28,6 +29,58 @@ export const montantDemande = (montant: number | string) => argent.format(Number
 
 export function Statut({ value }: { value: StatutDemande }) {
   return <span className={`ws-status ws-status--${tons[value] ?? 'active'}`}>{statutLibelles[value] ?? value}</span>;
+}
+
+export function CompteAReboursDemande({ dateLimite, onExpire }: {
+  dateLimite: string;
+  onExpire: () => void;
+}) {
+  const [secondesRestantes, setSecondesRestantes] = useState(() =>
+    Math.max(0, Math.ceil((Date.parse(dateLimite) - Date.now()) / 1000))
+  );
+
+  useEffect(() => {
+    let actif = true;
+
+    function actualiser() {
+      const secondes = Math.max(
+        0,
+        Math.ceil((Date.parse(dateLimite) - Date.now()) / 1000),
+      );
+
+      if (!actif) return;
+      setSecondesRestantes(secondes);
+      if (secondes === 0) onExpire();
+    }
+
+    actualiser();
+    const intervalle = window.setInterval(actualiser, 1000);
+
+    return () => {
+      actif = false;
+      window.clearInterval(intervalle);
+    };
+  }, [dateLimite, onExpire]);
+
+  if (secondesRestantes === 0) {
+    return <p role="status">La demande a expiré.</p>;
+  }
+
+  const heures = Math.floor(secondesRestantes / 3600);
+  const minutes = Math.floor((secondesRestantes % 3600) / 60);
+  const secondes = secondesRestantes % 60;
+
+  return (
+    <p role="status" aria-live="polite">
+      Temps restant · {heures} h {minutes} min {secondes} s
+      {secondesRestantes <= 3600 && (
+        <>
+          <br />
+          <strong>Attention : moins d’une heure restante.</strong>
+        </>
+      )}
+    </p>
+  );
 }
 
 export function EnteteDemandes({ titre, description, retour, libelle }: {

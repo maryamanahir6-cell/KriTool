@@ -59,7 +59,6 @@ type ChampsFormulaire = {
   marque: string;
   modele: string;
   etat: string;
-  quantite: string;
   caution: string;
   valeur: string;
   prix_par_jour: string;
@@ -75,7 +74,6 @@ const etatInitial: ChampsFormulaire = {
   marque: '',
   modele: '',
   etat: 'bon',
-  quantite: '1',
   caution: '0',
   valeur: '',
   prix_par_jour: '',
@@ -92,7 +90,6 @@ function champsDepuisAnnonce(annonce: AnnoncePartenaire): ChampsFormulaire {
     marque: annonce.marque ?? '',
     modele: annonce.modele ?? '',
     etat: annonce.etat,
-    quantite: String(annonce.quantite),
     caution: String(annonce.caution),
     valeur: annonce.valeur === null ? '' : String(annonce.valeur),
     prix_par_jour: String(annonce.prix_par_jour),
@@ -219,7 +216,6 @@ function Edition({ listingId }: { listingId?: string }) {
         marque: champs.marque.trim(),
         modele: champs.modele.trim(),
         etat: champs.etat,
-        quantite: Number(champs.quantite),
         caution: Number(champs.caution),
         valeur: valeur ? Number(valeur) : null,
         prix_par_jour: Number(champs.prix_par_jour),
@@ -291,9 +287,6 @@ function Edition({ listingId }: { listingId?: string }) {
                   <option value="bon">Bon état</option>
                   <option value="use">Usagé</option>
                 </select>
-              </label>
-                <label>Quantité
-                <input name="quantite" type="number" min="1" max="999" step="1" value={champs.quantite} onChange={(event) => modifierChamp('quantite', event.target.value)} required />
               </label>
                 <label>Marque
                 <input name="marque" value={champs.marque} onChange={(event) => modifierChamp('marque', event.target.value)} maxLength={80} />

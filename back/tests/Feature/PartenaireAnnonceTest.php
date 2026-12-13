@@ -131,6 +131,7 @@ class PartenaireAnnonceTest extends TestCase
             'id' => $objetId,
             'partenaire_id' => $partenaire->id,
             'nom' => 'Objet test annonce',
+            'quantite' => 1,
         ]);
 
         $this->assertDatabaseHas('annonces', [
@@ -166,7 +167,6 @@ class PartenaireAnnonceTest extends TestCase
                 'nom',
                 'categorie_id',
                 'etat',
-                'quantite',
                 'caution',
                 'prix_par_jour',
                 'ville',

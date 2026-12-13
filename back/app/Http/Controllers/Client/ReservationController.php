@@ -18,7 +18,6 @@ class ReservationController extends Controller
 
         $data = $request->validate([
             'annonce_id' => 'required|integer|min:1',
-            'quantite' => 'required|integer|min:1|max:999',
             'date_debut' => 'required|date_format:Y-m-d|after_or_equal:today',
             'date_fin' => 'required|date_format:Y-m-d|after_or_equal:date_debut',
             'mode_recuperation' => 'required|in:main,livraison',
@@ -66,10 +65,10 @@ class ReservationController extends Controller
             );
 
             if (!DisponibiliteAnnonce::peutReserver(
-                (int) $objet->quantite,
+                1,
                 $data['date_debut'],
                 $data['date_fin'],
-                (int) $data['quantite'],
+                1,
                 $reservations
             )) {
                 throw ValidationException::withMessages([
@@ -79,15 +78,15 @@ class ReservationController extends Controller
 
             $jours = (int) CarbonImmutable::parse($data['date_debut'], 'UTC')
                 ->diffInDays(CarbonImmutable::parse($data['date_fin'], 'UTC')) + 1;
-            $prixTotal = $jours * (float) $annonce->prix_par_jour * (int) $data['quantite'];
+            $prixTotal = $jours * (float) $annonce->prix_par_jour;
             $fraisLivraison = ((int) $livraisonAller + (int) $livraisonRetour)
                 * (float) $annonce->frais_livraison;
-            $caution = (float) $objet->caution * (int) $data['quantite'];
+            $caution = (float) $objet->caution;
 
             $reservationId = DB::table('reservations')->insertGetId([
                 'annonce_id' => $annonce->id,
                 'client_id' => $client->id,
-                'quantite' => $data['quantite'],
+                'quantite' => 1,
                 'date_debut' => $data['date_debut'],
                 'date_fin' => $data['date_fin'],
                 'prix_total' => $prixTotal,

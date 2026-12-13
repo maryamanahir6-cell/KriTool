@@ -1,13 +1,22 @@
+import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { listerDemandes } from '../../features/reservations/demandesPartenaire.api';
 import {
-  dateDemande, montantDemande, EnteteDemandes, EtatChargement, statutLibelles, Statut, useChargement,
+  CompteAReboursDemande,
+  dateDemande,
+  montantDemande,
+  EnteteDemandes,
+  EtatChargement,
+  statutLibelles,
+  Statut,
+  useChargement,
 } from '../../features/reservations/InterfaceDemandes';
 
 const chargerListe = (_id: string, signal: AbortSignal) => listerDemandes(signal);
 
 export default function DemandesRecuesPage() {
   const [params, setParams] = useSearchParams();
+  const [expirees, setExpirees] = useState<Set<number>>(new Set());
   const statut = params.get('statut') ?? '';
   const filtre = Object.hasOwn(statutLibelles, statut) ? statut : 'toutes';
 
@@ -18,7 +27,18 @@ export default function DemandesRecuesPage() {
     setParams(suivant, { replace: true });
   }
   const { data, erreur, reessayer } = useChargement(chargerListe);
-  const demandes = data?.filter(item => filtre === 'toutes' || item.statut === filtre) ?? [];
+  const marquerExpiree = useCallback((id: number) => {
+    setExpirees(precedentes => {
+      if (precedentes.has(id)) return precedentes;
+      const suivantes = new Set(precedentes);
+      suivantes.add(id);
+      return suivantes;
+    });
+  }, []);
+  const demandes = data?.filter(item =>
+    !expirees.has(item.id)
+    && (filtre === 'toutes' || item.statut === filtre)
+  ) ?? [];
 
   return <div className="ws-page">
     <EnteteDemandes titre="Demandes reçues" description="Consultez et traitez les demandes pour vos équipements." />
@@ -43,6 +63,12 @@ export default function DemandesRecuesPage() {
           <p>Du {dateDemande(item.date_debut)} au {dateDemande(item.date_fin)}</p>
           <p>Quantité demandée · {item.quantite ?? '—'}</p>
           <p>Total à payer · {item.montant_total == null ? '—' : montantDemande(item.montant_total)}</p>
+          {item.statut === 'en_attente' && item.date_limite_reponse && (
+            <CompteAReboursDemande
+              dateLimite={item.date_limite_reponse}
+              onExpire={() => marquerExpiree(item.id)}
+            />
+          )}
           <Link className="ws-btn" to={`/partner/demandes/${item.id}`} aria-label={`Ouvrir la demande ${item.reference}`}>
             Ouvrir la demande
           </Link>

@@ -166,6 +166,7 @@ class PartenaireAnnonceGestionTest extends TestCase
         $this->assertDatabaseHas('objets', [
             'id' => $objetId,
             'nom' => 'Perceuse modifiée',
+            'quantite' => 1,
         ]);
 
         $this->assertDatabaseHas('annonces', [

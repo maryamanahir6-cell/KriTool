@@ -395,7 +395,6 @@ export default function FicheObjetPage() {
 
   const [dateDebut, setDateDebut] = useState("");
   const [dateFin, setDateFin] = useState("");
-  const [quantite, setQuantite] = useState(1);
   const [modeRecuperation, setModeRecuperation] = useState<
     "main" | "livraison"
   >("main");
@@ -656,7 +655,7 @@ export default function FicheObjetPage() {
     ? (modeRecuperation === "livraison" ? fraisLivraison : 0) +
       (modeRetour === "livraison" ? fraisLivraison : 0)
     : 0;
-  const totalEstime = totalLocation * quantite + totalLivraison;
+  const totalEstime = totalLocation + totalLivraison;
   const imageSrc = resolveAnnoncePhoto(
     photos[photoActive] ?? null,
     annonce.categorie,
@@ -670,7 +669,6 @@ export default function FicheObjetPage() {
     try {
       await envoyerReservation({
         annonce_id: annonce.annonce_id,
-        quantite,
         date_debut: dateDebut,
         date_fin: dateFin,
         mode_recuperation: modeRecuperation,
@@ -842,10 +840,6 @@ export default function FicheObjetPage() {
                 <dt>État</dt>
                 <dd>{etatLabel || "—"}</dd>
               </div>
-              <div>
-                <dt>Stock disponible</dt>
-                <dd>{annonce.quantite ?? 0} exemplaire(s)</dd>
-              </div>
             </dl>
           </section>
           <section className="kt-partner-card" aria-labelledby="partner-title">
@@ -970,20 +964,6 @@ export default function FicheObjetPage() {
                   />
                 </label>
               </div>
-              <label className="kt-fiche__quantity">
-                <span>
-                  Quantité (max : {annonce.quantite ?? 0} exemplaires)
-                </span>
-                <input
-                  type="number"
-                  min="1"
-                  max={Number(annonce.quantite) || 1}
-                  value={quantite}
-                  onChange={(event) =>
-                    setQuantite(Math.max(1, Number(event.target.value) || 1))
-                  }
-                />
-              </label>
             </div>
 
             <div className="kt-recovery-grid">
@@ -1043,7 +1023,7 @@ export default function FicheObjetPage() {
               </div>
               <div>
                 <span>
-                  Location{quantite > 1 ? ` × ${quantite}` : ""} + livraison
+                  Location + livraison
                 </span>
                 <strong>
                   {nbJours > 0 ? formatPrixMAD(totalEstime) : "—"}

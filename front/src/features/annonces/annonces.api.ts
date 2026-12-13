@@ -27,7 +27,6 @@ export type AnnoncePartenaire = {
   marque: string | null;
   modele: string | null;
   etat: string;
-  quantite: number;
   caution: number;
   valeur: number | null;
   categorie_id: number;
@@ -130,7 +129,6 @@ export type ModificationAnnonce = {
   marque: string;
   modele: string;
   etat: string;
-  quantite: number;
   caution: number;
   valeur: number | null;
   prix_par_jour: number;
@@ -199,7 +197,6 @@ export async function publierAnnonce(fields: AnnonceFields, photos: File[]): Pro
     marque: fields.marque.trim(),
     modele: fields.modele.trim(),
     etat: fields.etat,
-    quantite: fields.quantite,
     caution: fields.caution,
     valeur: fields.valeur,
     prix_par_jour: fields.prix,
