@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\PremiumAdminController;
 use App\Http\Controllers\Admin\RevenusAdminController;
+use App\Http\Controllers\Admin\TableauBordAdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Client\DashboardController;
 use App\Http\Controllers\Client\ReservationController;
@@ -109,6 +110,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::prefix('admin')->group(function () {
+        Route::get('/tableau-de-bord', [TableauBordAdminController::class, 'index']);
         Route::prefix('premium/demandes')->group(function () {
             Route::get('/', [PremiumAdminController::class, 'listerDemandesPremium']);
             Route::get('/{id}', [PremiumAdminController::class, 'afficherDemandePremium']);

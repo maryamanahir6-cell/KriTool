@@ -1,38 +1,51 @@
-import { ClipboardList, LayoutGrid, Sparkles, Wallet } from 'lucide-react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
-import logo from '../../assets/logoKritool.webp?no-inline';
+import { useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import Sidebar from '../../components/layout/Sidebar';
+import Topbar from '../../components/layout/Topbar';
 import { useLogout } from '../../hooks/useLogout';
 import './AdminLayout.css';
-
-const liens = [
-  ['/admin/overview', 'Tableau de bord', LayoutGrid],
-  ['/admin/claims', 'Réclamations', ClipboardList],
-  ['/admin/premium', 'Demandes Premium', Sparkles],
-  ['/admin/revenus', 'Revenus', Wallet],
-] as const;
+import '../../components/layout/DashboardLayout.css';
+import '../../components/layout/WorkspaceTheme.css';
 
 export default function AdminLayout() {
-  const { logout, busy, error } = useLogout();
+  const location = useLocation();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { logout, busy: logoutBusy, error: logoutError } = useLogout();
+
   return (
-    <div className="k-admin">
-      <a className="k-admin-skip" href="#admin-contenu">Aller au contenu</a>
-      <header className="k-admin-top">
-        <Link to="/admin/overview" className="k-admin-brand" aria-label="KriTool · Tableau de bord"><img src={logo} alt="" width="38" height="38" /><b>Kri<span>Tool</span></b><small>Administration</small></Link>
-        <div className="k-admin-actions">
-          <Link to="/" className="k-admin-return">Retour au site ↗</Link>
-          <button className="k-admin-button" disabled={busy} onClick={logout}>Déconnexion</button>
-        </div>
-      </header>
-      {error && <p role="alert" className="k-admin-error">{error}</p>}
-      <div className="k-admin-frame">
-        <nav className="k-admin-nav" aria-label="Navigation administration">
-          {liens.map(([to, label, Icon]) => (
-            <NavLink key={to} to={to}>
-              <Icon size={19} aria-hidden="true" />{label}
-            </NavLink>
-          ))}
-        </nav>
-        <main id="admin-contenu" className="k-admin-main" tabIndex={-1}><Outlet /></main>
+    <div className={`dashboard-shell dashboard-shell--with-content k-admin-shell${sidebarCollapsed ? '' : ' dashboard-shell--expanded'}`}>
+      <a className="workspace-skip" href="#workspace-main">Aller au contenu</a>
+      <Topbar
+        notificationMode="hidden"
+        onMarkAllNotificationsRead={() => {}}
+        onNotificationSelect={() => {}}
+        onViewAllNotifications={() => {}}
+        onOpenMobileMenu={() => setMobileMenuOpen(open => !open)}
+        mobileMenuOpen={mobileMenuOpen}
+        userName="Administration"
+        userRole="Administration"
+        userInitials="AD"
+        profileTo="/admin/overview"
+      />
+      <Sidebar
+        role="admin"
+        profile={{ name: 'Administration', role: 'admin', roles: ['admin'] }}
+        isCollapsed={sidebarCollapsed && !mobileMenuOpen}
+        isMobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        onMouseEnter={() => setSidebarCollapsed(false)}
+        onMouseLeave={() => setSidebarCollapsed(true)}
+        onLogout={logout}
+        logoutBusy={logoutBusy}
+      />
+      <div className="dashboard-main-wrapper">
+        <main id="workspace-main" className="dashboard-content" tabIndex={-1}>
+          <div className="ws-page-transition k-admin k-admin-main" key={location.pathname}>
+            {logoutError && <p className="k-admin-error" role="alert">{logoutError}</p>}
+            <Outlet />
+          </div>
+        </main>
       </div>
     </div>
   );
