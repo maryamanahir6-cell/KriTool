@@ -166,7 +166,10 @@ export async function lireDemande(id: string, signal: AbortSignal) {
 }
 
 export const demanderCode = (id: string, _action: ActionVerifiee) =>
-  envoyer<void>(`${chemin(id)}/envoyer-code`, 'POST');
+  envoyer<{ expires_in?: number; max_attempts?: number }>(
+    `${chemin(id)}/envoyer-code`,
+    'POST',
+  );
 
 export const statutVerification2fa = (id: string) =>
   lire<{ verifie: boolean }>(`${chemin(id)}/verification`);

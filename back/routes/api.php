@@ -57,12 +57,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::prefix('demandes')->group(function () {
             Route::get('/', [DemandeController::class, 'listerDemandes']);
             Route::get('/historique', [DemandeController::class, 'historiqueDemandes']);
+            Route::get('/{id}/verification', [DemandeController::class, 'verification2faStatut'])->whereNumber('id');
             Route::get('/{id}', [DemandeController::class, 'afficherDossier']);
             Route::post('/{id}/envoyer-code', [DemandeController::class, 'envoyerCodeAcceptation']);
+            Route::post('/{id}/verifier-code', [DemandeController::class, 'verifierCodeSession'])->whereNumber('id');
             Route::post('/{id}/accepter', [DemandeController::class, 'accepterDemande']);
             Route::patch('/{id}/refuser', [DemandeController::class, 'refuserDemande']);
             Route::post('/{id}/client/envoyer-code', [DemandeController::class, 'envoyerCodeFicheClient']);
             Route::post('/{id}/client/verifier-code', [DemandeController::class, 'verifierCodeFicheClient']);
+            Route::post('/{id}/client/autoriser', [DemandeController::class, 'autoriserFicheClient'])->whereNumber('id');
             Route::get('/{id}/client', [DemandeController::class, 'afficherFicheClient']);
             Route::get('/{id}/client/historique', [DemandeController::class, 'historiqueLocationsClient']);
         });

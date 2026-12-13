@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import NotificationPartenaire from '../../components/partner/NotificationPartenaire';
 import {
   accepterDemande,
@@ -12,6 +12,7 @@ import {
 } from '../../features/reservations/demandesPartenaire.api';
 import {
   dateDemande,
+  EnteteDemandes,
   statutLibelles,
   erreurDemande,
   EtatChargement,
@@ -97,7 +98,7 @@ function DetailDemande({ id }: { id: string }) {
   const [sessionVerifiee, setSessionVerifiee] = useState<boolean>();
   const [erreurSession, setErreurSession] = useState('');
   const [miseAJour, setMiseAJour] = useState<DemandeRecue>();
-  const [action, setAction] = useState<'refuser' | null>(null);
+  const [action, setAction] = useState<'accepter' | 'refuser' | null>(null);
   const [motif, setMotif] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const refusEnCours = useRef(false);
@@ -231,7 +232,8 @@ function DetailDemande({ id }: { id: string }) {
               <button
                 className="ws-btn ws-btn--primary"
                 type="button"
-                onClick={() => setAction('accepter')}
+                disabled={envoiAcceptation}
+                onClick={() => void accepter()}
               >
                 <Check size={17} /> Accepter la demande
               </button>

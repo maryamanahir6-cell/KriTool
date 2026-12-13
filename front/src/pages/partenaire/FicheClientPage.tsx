@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -10,7 +10,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import './FicheClientPage.css';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { consulterFicheClient } from '../../features/reservations/demandesPartenaire.api';
 import {
   dateDemande,
@@ -77,15 +77,9 @@ export function FicheClientVerifiee({ id, fermer }: { id: string; fermer?: () =>
         <EnteteDemandes titre="Fiche client" retour={retour} libelle="Retour à la demande" />
       )}
 
-      {!fiche ? (
-        <VerificationDemande
-          id={id}
-          action="voir_fiche_client"
-          fenetre={false}
-          annuler={fermer ?? (() => navigate(retour))}
-          confirmer={async code => setFiche(await consulterFicheClient(id, code))}
-        />
-      ) : (
+      {!fiche && !erreur && <p role="status">Chargement…</p>}
+      {erreur && <p className="ws-error" role="alert">{erreur}</p>}
+      {fiche && (
         <>
           <section className="fiche-client-profil" aria-label="Profil du client">
             <header className="fiche-client-identite">
