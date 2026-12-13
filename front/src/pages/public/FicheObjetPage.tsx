@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import GaleriePhotos from "../../components/common/GaleriePhotos";
 import {
   ArrowLeft,
   Bell,
@@ -425,10 +426,11 @@ export default function FicheObjetPage() {
     },
     [annonce],
   );
-  const [photoActive, setPhotoActive] = useDefilementPhotos(
-    photos.length,
-    annonce?.annonce_id,
-  );
+  const [photoActive, setPhotoActive] = useState(0);
+
+  useEffect(() => {
+    setPhotoActive(0);
+  }, [annonce?.annonce_id]);
 
   useEffect(() => {
     if (matchingState) {
@@ -746,15 +748,16 @@ export default function FicheObjetPage() {
       <div className="kt-fiche__grid">
         <div className="kt-fiche__visual">
           <div className="kt-fiche__image-wrap">
-            <img
-              src={imageSrc}
+            <GaleriePhotos
+              photos={
+                photos.length > 0
+                  ? photos.map((photo) => resolveAnnoncePhoto(photo, annonce.categorie))
+                  : [imageSrc]
+              }
               alt={annonce.nom}
-              onError={(event) => {
-                const target = event.currentTarget;
-                if (target.dataset.fallbackApplied === "1") return;
-                target.dataset.fallbackApplied = "1";
-                target.src = resolveFallbackAsset(annonce.categorie);
-              }}
+              activeIndex={photoActive}
+              onIndexChange={setPhotoActive}
+              onImageError={() => resolveFallbackAsset(annonce.categorie)}
             />
             {isPremium && (
               <span className="kt-fiche__badge-premium">

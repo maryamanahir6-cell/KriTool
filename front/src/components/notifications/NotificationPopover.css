@@ -1,18 +1,36 @@
 .notification-popover {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 12px);
   right: 0;
   z-index: 40;
   display: flex;
   flex-direction: column;
-  width: min(390px, calc(100vw - 28px));
+  width: min(410px, calc(100vw - 28px));
   max-height: min(560px, calc(100vh - 90px));
-  overflow: hidden;
   border: 1px solid #e6eaf0;
   border-radius: 15px;
   background: #fff;
   box-shadow: 0 16px 42px rgba(24, 36, 56, 0.18);
   color: #172338;
+}
+.notification-popover::before,
+.notification-popover::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  pointer-events: none;
+}
+.notification-popover::before {
+  top: -8px;
+  border-bottom: 8px solid #e6eaf0;
+}
+.notification-popover::after {
+  top: -7px;
+  border-bottom: 7px solid #fff;
 }
 .notification-popover__header {
   display: flex;
@@ -21,6 +39,14 @@
   gap: 12px;
   padding: 14px 16px 12px;
   border-bottom: 1px solid #edf0f3;
+  border-radius: 15px 15px 0 0;
+  background: #fff;
+}
+.notification-popover__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #172338;
 }
 .notification-popover__header h2 {
   margin: 0;
@@ -28,23 +54,18 @@
   font-size: 15px;
   font-weight: 800;
 }
-.notification-popover__header p {
-  margin: 3px 0 0;
-  color: #718096;
-  font-size: 10px;
-}
 .notification-popover__mark-read {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 7px;
+  padding: 5px 8px;
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #245d89;
+  color: #205b91;
   font: inherit;
-  font-size: 10px;
-  font-weight: 750;
+  font-size: 11px;
+  font-weight: 700;
   cursor: pointer;
 }
 .notification-popover__mark-read:hover:not(:disabled) {
@@ -73,22 +94,31 @@
   font-size: 11px;
 }
 .notification-popover__view-all {
-  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
   border: 0;
   border-top: 1px solid #edf0f3;
-  background: #fbfcfd;
-  color: #c65b17;
+  border-radius: 0 0 15px 15px;
+  background: #fff;
+  color: #205b91;
   font: inherit;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 750;
   cursor: pointer;
 }
 .notification-popover__view-all:hover {
-  background: #fff4ea;
+  background: #f4f8fc;
 }
 @media (max-width: 760px) {
   .notification-popover {
     right: -48px;
     width: min(360px, calc(100vw - 20px));
+  }
+  .notification-popover::before,
+  .notification-popover::after {
+    right: 58px;
   }
 }

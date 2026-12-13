@@ -84,13 +84,14 @@ export default function Topbar({
           >
             <Bell size={17} />
             {unreadCount > 0 && (
-              <span className="topbar__notif-badge">{unreadCount}</span>
+              <span className="topbar__notif-badge" aria-hidden="true" />
             )}
           </button>
           {isNotificationsOpen && (
             <NotificationPopover
               id="topbar-notifications-popover"
               notifications={notifications}
+              unreadCount={unreadCount}
               onMarkAllRead={onMarkAllNotificationsRead}
               onSelect={handleNotificationSelect}
               onViewAll={() => {

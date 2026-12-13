@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, Package, Plus, Sparkles } from 'lucide-react';
 import { Link, useLocation, useOutletContext } from 'react-router-dom';
+import GaleriePhotos, { extrairePhotosObjet } from '../../components/common/GaleriePhotos';
 import NotificationPartenaire from '../../components/partner/NotificationPartenaire';
 import {
   changerStatutAnnoncePartenaire,
@@ -193,7 +194,12 @@ export default function MesAnnoncesPage() {
           {liste.map((annonce) => (
             <article className="ws-listing" key={annonce.annonce_id}>
               <div className="ws-listing-image">
-                <PhotoAnnonce url={annonce.photo_url} nom={annonce.nom} />
+                <GaleriePhotos
+                  photos={extrairePhotosObjet(annonce)}
+                  alt={annonce.nom}
+                  compact
+                  fallback={<PhotoAnnonce url={annonce.photo_url} nom={annonce.nom} />}
+                />
               </div>
               <div className="ws-listing-body">
                 <small>{annonce.categorie} · {annonce.ville}</small>

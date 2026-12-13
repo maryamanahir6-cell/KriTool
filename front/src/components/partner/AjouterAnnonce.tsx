@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, CloudUpload, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cities } from '../../catalogue';
 import { clearAnnonceDraft, readAnnonceDraft, type AnnonceFields } from '../../data/annonceDraft';
 import { chargerCategoriesAnnonce, publierAnnonce, type CategorieAnnonce } from '../../features/annonces/annonces.api';
+import GaleriePhotos from '../common/GaleriePhotos';
 import NotificationPartenaire from './NotificationPartenaire';
 import './AjouterAnnonce.css';
 
-const MAX_PHOTOS = 1;
+const MIN_PHOTOS = 1;
+const MAX_PHOTOS = 8;
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 const formats = ['image/png', 'image/jpeg'];
 const etats = { neuf: 'Comme neuf', bon: 'Bon état', use: 'Usagé' };
@@ -88,7 +90,7 @@ export default function AjouterAnnonce() {
           });
           setPhotos(draft.photos.slice(0, MAX_PHOTOS));
           if (draft.photos.length > MAX_PHOTOS) {
-            setNotice('Votre brouillon contenait plusieurs images. Une seule a été conservée.');
+            setNotice(`Votre brouillon contenait plus de ${MAX_PHOTOS} images. Les ${MAX_PHOTOS} premières ont été conservées.`);
           }
         }
       } catch {
@@ -133,27 +135,47 @@ export default function AjouterAnnonce() {
   function addPhotos(files: FileList | null) {
     if (!files || loading || publishing) return;
     const selected = Array.from(files);
+    if (selected.length === 0) return;
+
     const problems = new Set<string>();
+    const valid: File[] = [];
 
-    if (selected.length > MAX_PHOTOS) {
-      problems.add('Une seule image peut être ajoutée. Seule la première image sélectionnée sera conservée.');
+    for (const file of selected) {
+      if (!formats.includes(file.type) || file.size === 0 || file.size > MAX_PHOTO_SIZE) {
+        problems.add('Chaque image doit être un fichier JPG ou PNG de 5 Mo maximum.');
+        continue;
+      }
+      valid.push(file);
     }
 
-    const file = selected[0];
-    if (!file) return;
-    if (!formats.includes(file.type) || file.size === 0 || file.size > MAX_PHOTO_SIZE) {
-      problems.add('L’image doit être un fichier JPG ou PNG de 5 Mo maximum.');
-      setPhotoError([...problems].join(' '));
-      return;
-    }
+    setPhotos((current) => {
+      const next = [...current];
+      for (const file of valid) {
+        if (next.some((photo) => photoKey(photo) === photoKey(file))) continue;
+        if (next.length >= MAX_PHOTOS) {
+          problems.add(`Vous pouvez ajouter ${MAX_PHOTOS} photos maximum.`);
+          break;
+        }
+        next.push(file);
+      }
+      return next;
+    });
 
-    setPhotos(current => current.some(photo => photoKey(photo) === photoKey(file))
-      ? current
-      : [file]);
     setPhotoError([...problems].join(' '));
     setFormError('');
     setNotice('');
   }
+
+  const previewUrls = useMemo(
+    () => photos.map((file) => URL.createObjectURL(file)),
+    [photos],
+  );
+
+  useEffect(() => {
+    return () => {
+      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [previewUrls]);
 
   function removePhoto(file: File) {
     setPhotos((current) => current.filter((photo) => photoKey(photo) !== photoKey(file)));
@@ -173,8 +195,8 @@ export default function AjouterAnnonce() {
       setFormError('Sélectionne une catégorie disponible.');
       return;
     }
-    if (photos.length === 0) {
-      setFormError('Ajoute au moins une photo avant de prévisualiser.');
+    if (photos.length < MIN_PHOTOS || photos.length > MAX_PHOTOS) {
+      setFormError(`Ajoute entre ${MIN_PHOTOS} et ${MAX_PHOTOS} photos avant de prévisualiser.`);
       return;
     }
 
@@ -244,11 +266,16 @@ export default function AjouterAnnonce() {
                 }}
               >
                 <CloudUpload size={24} aria-hidden="true" />
-                <strong>{photos.length ? 'Une image est sélectionnée · cliquez pour la remplacer' : 'Déposez une image ici'}</strong>
-                <span>Une seule image · JPG ou PNG · 5 Mo maximum</span>
+                <strong>
+                  {photos.length > 0
+                    ? `${photos.length} / ${MAX_PHOTOS} photo${photos.length > 1 ? 's' : ''} sélectionnée${photos.length > 1 ? 's' : ''}`
+                    : 'Déposez vos images ici'}
+                </strong>
+                <span>Entre {MIN_PHOTOS} et {MAX_PHOTOS} photos · JPG ou PNG · 5 Mo maximum par image</span>
                 <input
                   ref={picker}
                   type="file"
+                  multiple
                   accept="image/jpeg,image/png"
                   hidden
                   onChange={(event) => {
@@ -256,8 +283,17 @@ export default function AjouterAnnonce() {
                     event.currentTarget.value = '';
                   }}
                 />
-                <button type="button" className="pa-button" onClick={() => picker.current?.click()}>
-                  {photos.length ? 'Remplacer l’image' : 'Choisir une image'}
+                <button
+                  type="button"
+                  className="pa-button"
+                  disabled={photos.length >= MAX_PHOTOS}
+                  onClick={() => picker.current?.click()}
+                >
+                  {photos.length >= MAX_PHOTOS
+                    ? 'Limite de 8 photos atteinte'
+                    : photos.length > 0
+                      ? 'Ajouter d’autres images'
+                      : 'Choisir des images'}
                 </button>
               </div>
               {photoError && <p className="pa-error" role="alert">{photoError}</p>}
@@ -357,7 +393,11 @@ export default function AjouterAnnonce() {
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-          {photos.length > 0 && <div className="pa-cover"><Photo file={photos[0]} alt={fields.nom} /></div>}
+          {previewUrls.length > 0 && (
+            <div className="pa-cover">
+              <GaleriePhotos photos={previewUrls} alt={fields.nom || 'Aperçu'} />
+            </div>
+          )}
           <h3>{fields.nom}</h3>
           <p className="pa-meta">{[categorie, fields.ville, etats[fields.etat as keyof typeof etats]].filter(Boolean).join(' · ')}</p>
           <p className="pa-description">{fields.description}</p>

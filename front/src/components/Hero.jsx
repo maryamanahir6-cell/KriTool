@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import HeroTools from "./HeroTools";
 import ExplorerMap from "./ExplorerMap";
+import GaleriePhotos, { extrairePhotosObjet } from "./common/GaleriePhotos";
 import "./Hero.css";
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
@@ -361,28 +362,26 @@ export default function Hero({ explorer = false, categoriesPage = false }) {
 
               <div className="hero-results-grid">
                 {pagination.data.map((annonce) => {
-                  const imageSrc =
-                    annonce.image_url || annonce.photo_url || annonce.image;
+                  const photos = extrairePhotosObjet(annonce);
                   return (
                     <article
                       key={annonce.annonce_id}
                       className="hero-result-card"
                     >
                       <div className="hero-result-card__media">
-                        {imageSrc ? (
-                          <img
-                            src={imageSrc}
-                            alt={annonce.nom}
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div
-                            className="hero-result-card__placeholder"
-                            aria-hidden="true"
-                          >
-                            <Wrench size={26} />
-                          </div>
-                        )}
+                        <GaleriePhotos
+                          photos={photos}
+                          alt={annonce.nom}
+                          compact
+                          fallback={
+                            <div
+                              className="hero-result-card__placeholder"
+                              aria-hidden="true"
+                            >
+                              <Wrench size={26} />
+                            </div>
+                          }
+                        />
                         {annonce.categorie && (
                           <span className="hero-result-card__badge">
                             <Tag size={12} aria-hidden="true" />

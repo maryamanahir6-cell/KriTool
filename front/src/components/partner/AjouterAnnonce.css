@@ -236,17 +236,19 @@
 .pa-notice.pa-error { color: #982c2f; }
 
 .pa-photo-list {
-  display: grid;
-  grid-template-columns: minmax(0, 220px);
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 14px;
 }
 
 .pa-photo-list li {
   position: relative;
+  flex: 0 0 150px;
+  width: 150px;
   overflow: hidden;
   border: 1px solid var(--pa-line);
-  border-radius: 6px;
+  border-radius: 10px;
   aspect-ratio: 4 / 3;
   background: var(--pa-background);
 }

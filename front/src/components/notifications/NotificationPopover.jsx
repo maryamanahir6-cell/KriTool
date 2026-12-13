@@ -1,18 +1,20 @@
-import { BellRing, CheckCheck } from "lucide-react";
+import { ArrowRight, Bell, BellRing, Check } from "lucide-react";
 import NotificationListItem from "./NotificationListItem";
 import "./NotificationPopover.css";
 
 export default function NotificationPopover({
   id,
   notifications = [],
+  unreadCount: unreadCountProp,
   onMarkAllRead,
   onSelect,
   onViewAll,
 }) {
   const recentNotifications = notifications.slice(0, 4);
-  const unreadCount = notifications.filter(
-    (notification) => !notification.read,
-  ).length;
+  const unreadCount =
+    typeof unreadCountProp === "number"
+      ? unreadCountProp
+      : notifications.filter((notification) => !notification.read).length;
 
   return (
     <section
@@ -21,13 +23,9 @@ export default function NotificationPopover({
       aria-label="Notifications récentes"
     >
       <header className="notification-popover__header">
-        <div>
+        <div className="notification-popover__title">
+          <Bell size={17} aria-hidden="true" />
           <h2>Notifications</h2>
-          <p>
-            {unreadCount
-              ? `${unreadCount} non lue${unreadCount > 1 ? "s" : ""}`
-              : "Tout est à jour"}
-          </p>
         </div>
         <button
           type="button"
@@ -35,8 +33,8 @@ export default function NotificationPopover({
           onClick={onMarkAllRead}
           disabled={unreadCount === 0}
         >
-          <CheckCheck size={15} aria-hidden="true" />
-          Tout lire
+          <Check size={15} aria-hidden="true" />
+          Tout marquer comme lu
         </button>
       </header>
 
@@ -63,7 +61,8 @@ export default function NotificationPopover({
         className="notification-popover__view-all"
         onClick={onViewAll}
       >
-        Voir toutes les notifications
+        <span>Voir toutes les notifications</span>
+        <ArrowRight size={15} aria-hidden="true" />
       </button>
     </section>
   );

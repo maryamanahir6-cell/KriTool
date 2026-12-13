@@ -285,6 +285,7 @@ class AnnonceController extends Controller
             'photo_url' => $a->photo
                 ? '/storage/' . ltrim($a->photo, '/')
                 : null,
+            'photos' => $this->photosObjet($a->objet_id),
             'statut' => $a->statut,
         ];
     }
