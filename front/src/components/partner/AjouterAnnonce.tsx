@@ -80,7 +80,6 @@ export default function AjouterAnnonce() {
             ...stored,
             categorie: /^[1-9][0-9]*$/.test(stored.categorie) ? stored.categorie : '',
             ville: ancienneVille ?? stored.ville,
-            quantite: '1',
             valeur: '',
             fraisLivraison: '0',
             remise: 'retrait',
@@ -363,11 +362,8 @@ export default function AjouterAnnonce() {
           <dl className="pa-summary">
             <div><dt>Prix par jour</dt><dd>{argent.format(Number(fields.prix))}</dd></div>
             <div><dt>Caution</dt><dd>{argent.format(Number(fields.caution))}</dd></div>
-<<<<<<< HEAD
-            <div><dt>Mode de remise</dt><dd>{modes[fields.remise as keyof typeof modes]}</dd></div>
+            <div><dt>Mode de remise</dt><dd>{fields.remise === 'livraison' ? 'Livraison' : 'Retrait'}</dd></div>
             {fields.remise === 'livraison' && <div><dt>Frais de livraison</dt><dd>{argent.format(Number(fields.fraisLivraison))}</dd></div>}
-=======
->>>>>>> origin/94-modifications-de-l-interface-partenaire
             <div><dt>Disponibilité</dt><dd>{fields.debut} au {fields.fin}</dd></div>
           </dl>
           {publishError && <p role="alert" className="pa-error">{publishError}</p>}

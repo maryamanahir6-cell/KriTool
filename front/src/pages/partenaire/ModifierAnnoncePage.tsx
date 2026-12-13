@@ -20,10 +20,6 @@ type ChampsFormulaire = {
   marque: string;
   modele: string;
   etat: string;
-<<<<<<< HEAD
-=======
-
->>>>>>> origin/94-modifications-de-l-interface-partenaire
   caution: string;
 
   prix_par_jour: string;
@@ -39,10 +35,6 @@ const etatInitial: ChampsFormulaire = {
   marque: '',
   modele: '',
   etat: 'bon',
-<<<<<<< HEAD
-=======
-
->>>>>>> origin/94-modifications-de-l-interface-partenaire
   caution: '0',
 
   prix_par_jour: '',
@@ -59,10 +51,6 @@ function champsDepuisAnnonce(annonce: AnnoncePartenaire): ChampsFormulaire {
     marque: annonce.marque ?? '',
     modele: annonce.modele ?? '',
     etat: annonce.etat,
-<<<<<<< HEAD
-=======
-
->>>>>>> origin/94-modifications-de-l-interface-partenaire
     caution: String(annonce.caution),
 
     prix_par_jour: String(annonce.prix_par_jour),
@@ -189,10 +177,6 @@ function Edition({ listingId }: { listingId?: string }) {
         marque: champs.marque.trim(),
         modele: champs.modele.trim(),
         etat: champs.etat,
-<<<<<<< HEAD
-=======
-
->>>>>>> origin/94-modifications-de-l-interface-partenaire
         caution: Number(champs.caution),
 
         prix_par_jour: Number(champs.prix_par_jour),
