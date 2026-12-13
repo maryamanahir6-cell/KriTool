@@ -15,6 +15,7 @@ use App\Http\Controllers\Partenaire\TableauBordPartenaireController;
 use App\Http\Controllers\RechercheController;
 use App\Http\Controllers\ReclamationController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Partenaire\VersementController;
 
 // Authentification et récupération du mot de passe
 Route::post('/inscription', [AuthController::class, 'inscription'])->middleware('throttle:10,1');
@@ -80,6 +81,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/tableau-bord/statistiques', [TableauBordPartenaireController::class, 'statistiques']);
         Route::get('/tableau-bord/activite', [TableauBordPartenaireController::class, 'activite']);
+
+        Route::get('/versements', [VersementController::class, 'index']);
+        Route::post('/versements', [VersementController::class, 'demander'])
+            ->middleware('throttle:20,1');
+        Route::get('/paiements-locations', [VersementController::class, 'paiementsLocations']);
     });
 
     foreach (['notifications', 'partenaire/notifications'] as $prefix) {
@@ -112,5 +118,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/revenus/evolution', [RevenusAdminController::class, 'evolutionRevenus']);
         Route::get('/revenus/transactions', [RevenusAdminController::class, 'listerTransactions']);
         Route::get('/reclamations/comptes', [ReclamationController::class, 'compteurs']);
+        Route::patch('admin/versements/{id}', [VersementController::class, 'traiter'])->whereNumber('id');
+
     });
 });
