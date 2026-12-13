@@ -28,6 +28,7 @@ class DashboardController extends Controller
                 COALESCE(SUM(statut NOT IN ('annulee','refusee') AND created_at >= ?), 0) AS cette_semaine,
                 COALESCE(SUM(statut = 'en_attente'), 0) AS en_attente,
                 COALESCE(SUM(statut = 'confirmee' AND date_debut <= ?), 0) AS en_cours,
+                COALESCE(SUM(statut = 'refusee'), 0) AS refusees,
                 COALESCE(SUM(statut = 'terminee'), 0) AS terminees
             ", [$semaine, $today])
             ->first();
@@ -262,7 +263,7 @@ class DashboardController extends Controller
                 ['id' => 'reservations', 'title' => 'Réservations', 'value' => (int) $c->total,
                  'subtitle' => '+' . (int) $c->cette_semaine . ' cette semaine'],
                 ['id' => 'pending', 'title' => 'En attente', 'value' => (int) $c->en_attente, 'subtitle' => 'Demandes'],
-                ['id' => 'active', 'title' => 'En cours', 'value' => (int) $c->en_cours, 'subtitle' => 'Aujourd’hui'],
+                ['id' => 'refused', 'title' => 'Refusées', 'value' => (int) $c->refusees, 'subtitle' => 'Demandes refusées'],
                 ['id' => 'completed', 'title' => 'Terminées', 'value' => (int) $c->terminees, 'subtitle' => 'Projets'],
             ],
             'activeRentals' => $activeRentals,
