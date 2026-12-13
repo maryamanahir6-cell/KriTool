@@ -173,9 +173,7 @@ function FenetreProfilPartenaire({
             <div className="kt-partner-dialog__name-row">
               <h2 id="partner-dialog-title">
                 {profil?.nom_affiche ||
-                  (chargement
-                    ? "Chargement du profil…"
-                    : "Profil partenaire")}
+                  (chargement ? "Chargement du profil…" : "Profil partenaire")}
               </h2>
               <div className="kt-partner-dialog__summary">
                 <div
@@ -327,16 +325,13 @@ export default function FicheObjetPage() {
   const [preuveAcceptee, setPreuveAcceptee] = useState(false);
   const [propositions, setPropositions] = useState<AnnonceRecherche[]>([]);
 
-  const photos = useMemo(
-    () => {
-      if (!annonce) return [];
-      return [annonce.photo, ...(annonce.photos ?? [])].filter(
-        (photo, index, list): photo is string =>
-          Boolean(photo) && list.indexOf(photo) === index,
-      );
-    },
-    [annonce],
-  );
+  const photos = useMemo(() => {
+    if (!annonce) return [];
+    return [annonce.photo, ...(annonce.photos ?? [])].filter(
+      (photo, index, list): photo is string =>
+        Boolean(photo) && list.indexOf(photo) === index,
+    );
+  }, [annonce]);
   const [photoActive, setPhotoActive] = useDefilementPhotos(
     photos.length,
     annonce?.annonce_id,
@@ -461,7 +456,10 @@ export default function FicheObjetPage() {
     return (
       <section className="kt-fiche kt-fiche--state">
         <h1>Demande envoyée</h1>
-        <p>Cette annonce n’est plus disponible pendant le traitement de votre demande.</p>
+        <p>
+          Cette annonce n’est plus disponible pendant le traitement de votre
+          demande.
+        </p>
         <Link className="kt-fiche-back-btn" to="/dashboard/reservations">
           Voir mes réservations
         </Link>
@@ -548,17 +546,17 @@ export default function FicheObjetPage() {
   const disponible = Number(annonce.quantite ?? 0) > 0;
 
   const ouvrirConnexion = () => {
-    navigate('/connexion', { state: { authBackground: location } });
+    navigate("/connexion", { state: { authBackground: location } });
   };
 
   const reserver = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!localStorage.getItem('token')) {
+    if (!localStorage.getItem("token")) {
       ouvrirConnexion();
       return;
     }
 
-    setRetour('');
+    setRetour("");
     setEnvoi(true);
     try {
       await envoyerReservation({
@@ -970,24 +968,22 @@ export default function FicheObjetPage() {
               <button
                 type="submit"
                 className="kt-fiche__cta-primary"
-
-              disabled={
-  !disponible ||
-  !dateDebut ||
-  !dateFin ||
-  !preuveAcceptee ||
-  envoi
-}
-onClick={(event) => {
-  if (!localStorage.getItem('token')) {
-    event.preventDefault();
-    ouvrirConnexion();
-  }
-}}
->
-  <CheckCircle2 size={18} aria-hidden="true" />{" "}
-  {envoi ? 'Envoi…' : 'Envoyer la demande'}
-
+                disabled={
+                  !disponible ||
+                  !dateDebut ||
+                  !dateFin ||
+                  !preuveAcceptee ||
+                  envoi
+                }
+                onClick={(event) => {
+                  if (!localStorage.getItem("token")) {
+                    event.preventDefault();
+                    ouvrirConnexion();
+                  }
+                }}
+              >
+                <CheckCircle2 size={18} aria-hidden="true" />{" "}
+                {envoi ? "Envoi…" : "Envoyer la demande"}
               </button>
               <Link to="/explorer" className="kt-fiche__cta-secondary">
                 Voir d’autres outils
