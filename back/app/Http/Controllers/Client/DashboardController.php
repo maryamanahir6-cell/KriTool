@@ -265,4 +265,93 @@ class DashboardController extends Controller
             'recentActivity' => $activite,
         ]);
     }
+
+    public function profil(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'client') {
+            return response()->json(['message' => 'Réservé aux clients.'], 403);
+        }
+
+        $profil = DB::table('utilisateurs')
+            ->where('id', $user->id)
+            ->select(
+                'id',
+                'nom',
+                'prenom',
+                'surnom',
+                'email',
+                'telephone',
+                'adresse',
+                'ville',
+                'statut_compte',
+                'created_at'
+            )
+            ->first();
+
+        $avisPublies = DB::table('evaluations as e')
+            ->join('utilisateurs as p', 'e.cible_id', '=', 'p.id')
+            ->leftJoin('reservations as r', 'e.reservation_id', '=', 'r.id')
+            ->leftJoin('annonces as a', 'r.annonce_id', '=', 'a.id')
+            ->leftJoin('objets as o', 'a.objet_id', '=', 'o.id')
+            ->where('e.auteur_id', $user->id)
+            ->where('e.type_evaluation', 'client_vers_partenaire')
+            ->where('e.visible', 1)
+            ->whereNotNull('e.note_personne')
+            ->select(
+                'e.id',
+                'p.surnom as partenaire_surnom',
+                'o.nom as objet_nom',
+                'e.note_personne as note',
+                'e.commentaire',
+                'e.date_reponse as date_publication'
+            )
+            ->orderByDesc('e.date_reponse')
+            ->get();
+
+        $avisRecus = DB::table('evaluations as e')
+            ->join('utilisateurs as p', 'e.auteur_id', '=', 'p.id')
+            ->leftJoin('reservations as r', 'e.reservation_id', '=', 'r.id')
+            ->leftJoin('annonces as a', 'r.annonce_id', '=', 'a.id')
+            ->leftJoin('objets as o', 'a.objet_id', '=', 'o.id')
+            ->where('e.cible_id', $user->id)
+            ->where('e.type_evaluation', 'partenaire_vers_client')
+            ->where('e.visible', 1)
+            ->whereNotNull('e.note_personne')
+            ->select(
+                'e.id',
+                'p.surnom as partenaire_surnom',
+                'o.nom as objet_nom',
+                'e.note_personne as note',
+                'e.commentaire',
+                'e.date_reponse as date_publication'
+            )
+            ->orderByDesc('e.date_reponse')
+            ->get();
+
+        $moyenne = $avisRecus->avg('note');
+
+        return response()->json([
+            'profil' => [
+                'id' => $profil->id,
+                'nom' => $profil->nom,
+                'prenom' => $profil->prenom,
+                'surnom' => $profil->surnom,
+                'email' => $profil->email,
+                'telephone' => $profil->telephone,
+                'adresse' => $profil->adresse,
+                'ville' => $profil->ville,
+                'statut_compte' => $profil->statut_compte,
+                'date_inscription' => $profil->created_at,
+            ],
+            'evaluation' => [
+                'note_moyenne' => $moyenne !== null ? round((float) $moyenne, 2) : null,
+                'nombre_avis_recus' => $avisRecus->count(),
+                'avis_recus' => $avisRecus,
+                'nombre_avis_publies' => $avisPublies->count(),
+                'avis_publies' => $avisPublies,
+            ],
+        ]);
+    }
 }
