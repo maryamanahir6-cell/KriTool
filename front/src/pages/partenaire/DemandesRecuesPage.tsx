@@ -15,6 +15,7 @@ import {
 import { Link, useSearchParams } from 'react-router-dom';
 import { listerDemandes, type StatutDemande } from '../../features/reservations/demandesPartenaire.api';
 import {
+  CompteAReboursDemande,
   dateDemande,
   montantDemande,
   EtatChargement,
@@ -196,6 +197,12 @@ export default function DemandesRecuesPage() {
                   <div className="demande-details">
                     <p><CalendarDays size={16} aria-hidden="true" /> Date de début · {dateDemande(item.date_debut)}</p>
                     <p><CalendarDays size={16} aria-hidden="true" /> Date de fin · {dateDemande(item.date_fin)}</p>
+                    {item.statut === 'en_attente' && item.temps_restant_secondes != null && (
+                      <CompteAReboursDemande
+                        tempsRestantSecondes={item.temps_restant_secondes}
+                        onExpire={reessayer}
+                      />
+                    )}
                   </div>
                   <div className="demande-carte-pied">
                     <div className="demande-total">
@@ -222,6 +229,7 @@ export default function DemandesRecuesPage() {
                     <th scope="col">Client</th>
                     <th scope="col">Date de début</th>
                     <th scope="col">Date de fin</th>
+                    <th scope="col">Temps restant</th>
                     <th scope="col">Total</th>
                     <th scope="col">Statut</th>
                     <th scope="col"><span className="sr-only">Action</span></th>
@@ -234,6 +242,14 @@ export default function DemandesRecuesPage() {
                       <td>{item.client_surnom}</td>
                       <td>{dateDemande(item.date_debut)}</td>
                       <td>{dateDemande(item.date_fin)}</td>
+                      <td>
+                        {item.statut === 'en_attente' && item.temps_restant_secondes != null
+                          ? <CompteAReboursDemande
+                              tempsRestantSecondes={item.temps_restant_secondes}
+                              onExpire={reessayer}
+                            />
+                          : '—'}
+                      </td>
                       <td>{item.montant_total == null ? '—' : montantDemande(item.montant_total)}</td>
                       <td><Statut value={item.statut} /></td>
                       <td>

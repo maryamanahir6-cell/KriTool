@@ -75,6 +75,7 @@ const statuses = {
   Terminée: "positive",
   Refusée: "negative",
   Annulée: "negative",
+  Expirée: "negative",
 };
 const clientProfileMock = {
   name: "Salma El Idrissi",
@@ -681,6 +682,7 @@ export function RentalsPage({ section }) {
             "En cours",
             "Terminée",
             "Refusée",
+            "Expirée",
           ];
   const filterOptions = partenaire
     ? options

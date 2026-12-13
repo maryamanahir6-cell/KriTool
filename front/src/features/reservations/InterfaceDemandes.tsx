@@ -11,9 +11,10 @@ export const statutLibelles: Record<StatutDemande, string> = {
   annulee: 'Annulée',
   en_cours: 'En cours',
   terminee: 'Terminée',
+  expiree: 'Expirée',
 };
 
-const tons = { en_attente: 'pending', confirmee: 'positive', refusee: 'negative', en_cours: 'active', terminee: 'positive', annulee: 'negative' };
+const tons = { en_attente: 'pending', confirmee: 'positive', refusee: 'negative', en_cours: 'active', terminee: 'positive', annulee: 'negative', expiree: 'negative' };
 
 export const erreurDemande = (cause: unknown) =>
   cause instanceof Error ? cause.message : 'Une erreur est survenue. Réessayez.';
@@ -68,6 +69,44 @@ export function EtatChargement({ erreur, reessayer }: { erreur?: string; reessay
       ? <><p className="ws-error" role="alert">{erreur}</p><button className="ws-btn" type="button" onClick={reessayer}>Réessayer</button></>
       : <p role="status">Chargement…</p>}
   </section>;
+}
+
+export function CompteAReboursDemande({ tempsRestantSecondes, onExpire }: {
+  tempsRestantSecondes: number; onExpire?: () => void;
+}) {
+  const initial = Math.max(0, Math.ceil(Number(tempsRestantSecondes) || 0));
+  const [reste, setReste] = useState(initial);
+  const expirationSignalee = useRef(false);
+
+  useEffect(() => {
+    setReste(initial);
+    expirationSignalee.current = false;
+    const timer = window.setInterval(() => {
+      setReste(secondes => Math.max(0, secondes - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [initial]);
+
+  useEffect(() => {
+    if (reste !== 0 || expirationSignalee.current) return;
+    expirationSignalee.current = true;
+    onExpire?.();
+  }, [reste, onExpire]);
+
+  const heures = Math.floor(reste / 3600).toString().padStart(2, '0');
+  const minutes = Math.floor((reste % 3600) / 60).toString().padStart(2, '0');
+  const secondes = (reste % 60).toString().padStart(2, '0');
+
+  return (
+    <p
+      className={reste === 0 ? 'demande-compte-a-rebours demande-compte-a-rebours-expire' : 'demande-compte-a-rebours'}
+      role={reste === 0 ? 'status' : undefined}
+    >
+      {reste === 0
+        ? 'Délai de réponse expiré.'
+        : <>Temps restant pour répondre : <strong>{heures} h {minutes} min {secondes} s</strong></>}
+    </p>
+  );
 }
 
 export function FenetreDemande({ titre, occupe, fermer, children }: {
