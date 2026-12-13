@@ -146,9 +146,119 @@ public function deconnexion(Request $request){
 //recupere les infos de l'utilisateur actiuelle
 public function Profile(Request $request){
     $user = $request->user();
-    return response()->json($user->only(['id','nom','prenom','surnom','email','role']) + [
+    return response()->json($user->only(['id','nom','prenom','surnom','email','telephone','adresse','ville','role']) + [
         'roles' => $user->workspaceRoles(),
     ]);
+}
+
+public function profilClient(Request $request)
+{
+    $user = $request->user();
+
+    abort_unless(
+        in_array('client', $user->workspaceRoles(), true),
+        403,
+        'Vous ne disposez pas de l’espace client.'
+    );
+
+    return response()->json([
+        'profil' => $this->profilClientPayload($user),
+    ]);
+}
+
+public function modifierProfilClient(Request $request)
+{
+    $user = $request->user();
+
+    abort_unless(
+        in_array('client', $user->workspaceRoles(), true),
+        403,
+        'Vous ne disposez pas de l’espace client.'
+    );
+
+    $data = $request->validate([
+        'nom' => 'sometimes|required|string|max:80',
+        'prenom' => 'sometimes|required|string|max:80',
+        'surnom' => [
+            'sometimes',
+            'required',
+            'string',
+            'max:50',
+            Rule::unique('utilisateurs', 'surnom')->ignore($user->id),
+        ],
+        'email' => [
+            'sometimes',
+            'required',
+            'email',
+            'max:150',
+            Rule::unique('utilisateurs', 'email')->ignore($user->id),
+        ],
+        'telephone' => 'sometimes|nullable|string|max:20',
+        'adresse' => 'sometimes|nullable|string|max:255',
+        'ville' => 'sometimes|nullable|string|max:80',
+    ]);
+
+    $user->fill($data);
+    $user->save();
+
+    return response()->json([
+        'message' => 'Profil client enregistré.',
+        'profil' => $this->profilClientPayload($user),
+    ]);
+}
+
+private function profilClientPayload(Utilisateur $user): array
+{
+    $avis = DB::table('evaluations as e')
+        ->join('utilisateurs as partenaire', 'partenaire.id', '=', 'e.auteur_id')
+        ->where('e.cible_id', $user->id)
+        ->where('e.type_evaluation', 'partenaire_vers_client')
+        ->where('e.visible', true)
+        ->whereNotNull('e.note_personne')
+        ->select(
+            'e.id',
+            'e.note_personne as note',
+            'e.commentaire',
+            'e.date_reponse',
+            'partenaire.surnom as partenaire_surnom',
+            'partenaire.nom as partenaire_nom',
+            'partenaire.prenom as partenaire_prenom'
+        )
+        ->orderByDesc('e.date_reponse')
+        ->get()
+        ->map(fn ($avis) => [
+            'id' => $avis->id,
+            'note' => (int) $avis->note,
+            'commentaire' => $avis->commentaire,
+            'date_publication' => $avis->date_reponse,
+            'partenaire' => trim($avis->partenaire_prenom . ' ' . $avis->partenaire_nom)
+                ?: $avis->partenaire_surnom,
+        ])
+        ->values();
+
+    $noteMoyenne = $avis->isNotEmpty()
+        ? round($avis->avg('note'), 2)
+        : null;
+
+    return $user->only([
+        'id',
+        'nom',
+        'prenom',
+        'surnom',
+        'email',
+        'telephone',
+        'adresse',
+        'ville',
+        'role',
+        'statut_compte',
+    ]) + [
+        'roles' => $user->workspaceRoles(),
+        'evaluation' => [
+            'note_moyenne' => $noteMoyenne,
+            'nombre_avis' => $avis->count(),
+            'avis' => $avis,
+        ],
+    ];
 }
 
 public function activerPartenaire(Request $request)

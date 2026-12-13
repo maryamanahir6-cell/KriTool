@@ -24,6 +24,10 @@ import {
 } from "lucide-react";
 
 import { annulerReservation, fetchDashboardData } from "../client/api/clientApi";
+import {
+  fetchClientProfile,
+  updateClientProfile,
+} from "../auth/api/profileApi";
 import { asset } from "../catalogue/catalogue.demo";
 import { chargerAnnoncesPartenaire } from "../annonces/annonces.api";
 import { workspacePreview } from "./demoConfig";
@@ -122,6 +126,7 @@ export function WorkspaceButton({
   children,
   primary = false,
   type = "button",
+  disabled = false,
 }) {
   const className = `ws-btn${primary ? " ws-btn--primary" : ""}`;
   if (to)
@@ -131,7 +136,12 @@ export function WorkspaceButton({
       </Link>
     );
   return (
-    <button className={className} type={type} onClick={onClick}>
+    <button
+      className={className}
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+    >
       {children}
     </button>
   );
@@ -1949,31 +1959,111 @@ export function SettingsPage() {
 }
 
 function ClientAccountProfilePage() {
-  const noteEtoiles = Math.max(
+  const [profil, setProfil] = useState(null);
+  const [feedback, setFeedback] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
+    let ignore = false;
+    fetchClientProfile(token)
+      .then((value) => {
+        if (!ignore) setProfil(value);
+      })
+      .catch((cause) => {
+        if (!ignore) {
+          setFeedback(
+            cause instanceof Error
+              ? cause.message
+              : "Profil client indisponible.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const evaluation = profil?.evaluation;
+  const noteMoyenne = evaluation?.note_moyenne;
+  const avis = Array.isArray(evaluation?.avis) ? evaluation.avis : [];
+  const noteAffichee = noteMoyenne != null
+    ? Number(noteMoyenne)
+    : null;
+  const noteEtoiles = noteAffichee != null ? Math.max(
     0,
-    Math.min(5, Math.floor(clientProfileMock.note)),
-  );
+    Math.min(5, Math.floor(noteAffichee)),
+  ) : 0;
+  const prenom = profil?.prenom ?? "";
+  const nom = profil?.nom ?? "";
+  const name = [prenom, nom].filter(Boolean).join(" ") || clientProfileMock.name;
+  const initials = (prenom || nom)
+    ? `${prenom?.[0] ?? ""}${nom?.[0] ?? ""}`.toUpperCase()
+    : clientProfileMock.initials;
+
+  async function enregistrerProfil(event) {
+    event.preventDefault();
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setFeedback("Vous devez être connecté pour modifier votre profil.");
+      return;
+    }
+
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    setSaving(true);
+    setFeedback("");
+    try {
+      const updated = await updateClientProfile(token, values);
+      setProfil(updated);
+      setEditing(false);
+      setFeedback("Profil client enregistré.");
+    } catch (cause) {
+      setFeedback(
+        cause instanceof Error
+          ? cause.message
+          : "La modification du profil a échoué.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <Page
       title="Profil client"
       description="Informations personnelles, note globale et avis publiés."
     >
+      <Feedback>{feedback}</Feedback>
       <div className="ws-client-profile-layout">
         <section className="ws-client-profile">
           <div className="ws-client-profile__identity">
             <div className="ws-client-profile__avatar">
-              {clientProfileMock.initials}
+              {loading ? "…" : initials}
             </div>
             <div>
-              <h2>{clientProfileMock.name}</h2>
+              <h2>{loading ? "Chargement…" : name}</h2>
               <p>
                 <ShieldCheck size={16} aria-hidden="true" /> Compte vérifié
               </p>
             </div>
             <div
               className="ws-client-profile__rating"
-              aria-label={`Note ${clientProfileMock.note.toFixed(1)} sur 5`}
+              aria-label={
+                noteAffichee != null
+                  ? `Note ${noteAffichee.toFixed(1)} sur 5`
+                  : "Aucune note"
+              }
             >
               <div>
                 {Array.from({ length: 5 }, (_, index) => (
@@ -1984,33 +2074,160 @@ function ClientAccountProfilePage() {
                   />
                 ))}
               </div>
-              <strong>{clientProfileMock.note.toFixed(1)} / 5</strong>
+              <strong>
+                {noteAffichee != null
+                  ? `${noteAffichee.toFixed(1)} / 5`
+                  : "Aucune note"}
+              </strong>
             </div>
           </div>
 
           <dl className="ws-client-profile__facts">
             <div>
               <dt>Ville</dt>
-              <dd>{clientProfileMock.city}</dd>
-            </div>
-            <div>
-              <dt>Catégorie préférée</dt>
-              <dd>{clientProfileMock.category}</dd>
+              <dd>{profil?.ville ?? clientProfileMock.city}</dd>
             </div>
             <div>
               <dt>E-mail</dt>
-              <dd>{clientProfileMock.email}</dd>
+              <dd>{profil?.email ?? clientProfileMock.email}</dd>
             </div>
             <div>
               <dt>Téléphone</dt>
-              <dd>{clientProfileMock.phone}</dd>
+              <dd>{profil?.telephone ?? clientProfileMock.phone}</dd>
             </div>
           </dl>
         </section>
 
-        <Panel title="Mes avis">
-          <div className="ws-client-reviews">
-            {clientProfileMock.reviews.map((review) => {
+        <Panel
+          title="Informations personnelles"
+          action={
+            !editing ? (
+              <WorkspaceButton
+                primary
+                type="button"
+                onClick={() => setEditing(true)}
+              >
+                Modifier
+              </WorkspaceButton>
+            ) : null
+          }
+        >
+          {editing ? (
+            <form className="ws-form" onSubmit={enregistrerProfil}>
+            <div className="ws-grid">
+              <label>
+                Prénom
+                <input
+                  name="prenom"
+                  defaultValue={prenom}
+                  key={`prenom-${profil?.id ?? "loading"}`}
+                  required
+                />
+              </label>
+              <label>
+                Nom
+                <input
+                  name="nom"
+                  defaultValue={nom}
+                  key={`nom-${profil?.id ?? "loading"}`}
+                  required
+                />
+              </label>
+              <label>
+                Surnom
+                <input
+                  name="surnom"
+                  defaultValue={profil?.surnom ?? ""}
+                  key={`surnom-${profil?.id ?? "loading"}`}
+                  required
+                />
+              </label>
+              <label>
+                Ville
+                <input
+                  name="ville"
+                  defaultValue={profil?.ville ?? ""}
+                  key={`ville-${profil?.id ?? "loading"}`}
+                />
+              </label>
+              <label>
+                E-mail
+                <input
+                  name="email"
+                  type="email"
+                  defaultValue={profil?.email ?? ""}
+                  key={`email-${profil?.id ?? "loading"}`}
+                  required
+                />
+              </label>
+              <label>
+                Téléphone
+                <input
+                  name="telephone"
+                  defaultValue={profil?.telephone ?? ""}
+                  key={`telephone-${profil?.id ?? "loading"}`}
+                />
+              </label>
+            </div>
+            <label>
+              Adresse
+              <input
+                name="adresse"
+                defaultValue={profil?.adresse ?? ""}
+                key={`adresse-${profil?.id ?? "loading"}`}
+              />
+            </label>
+            <div className="ws-actions">
+              <WorkspaceButton primary type="submit" disabled={saving}>
+                {saving ? "Enregistrement…" : "Enregistrer"}
+              </WorkspaceButton>
+              <WorkspaceButton
+                type="button"
+                disabled={saving}
+                onClick={() => setEditing(false)}
+              >
+                Annuler
+              </WorkspaceButton>
+            </div>
+            </form>
+          ) : (
+            <dl className="ws-client-profile__facts">
+              <div>
+                <dt>Prénom</dt>
+                <dd>{prenom || "Non renseigné"}</dd>
+              </div>
+              <div>
+                <dt>Nom</dt>
+                <dd>{nom || "Non renseigné"}</dd>
+              </div>
+              <div>
+                <dt>Surnom</dt>
+                <dd>{profil?.surnom || "Non renseigné"}</dd>
+              </div>
+              <div>
+                <dt>Ville</dt>
+                <dd>{profil?.ville || "Non renseignée"}</dd>
+              </div>
+              <div>
+                <dt>E-mail</dt>
+                <dd>{profil?.email || "Non renseigné"}</dd>
+              </div>
+              <div>
+                <dt>Téléphone</dt>
+                <dd>{profil?.telephone || "Non renseigné"}</dd>
+              </div>
+              <div>
+                <dt>Adresse</dt>
+                <dd>{profil?.adresse || "Non renseignée"}</dd>
+              </div>
+            </dl>
+          )}
+        </Panel>
+
+        <Panel title={`Mes avis (${evaluation?.nombre_avis ?? avis.length})`}>
+          {avis.length ? (
+            <div className="ws-client-reviews">
+            {avis.map((review) => {
               const reviewStars = Math.max(
                 0,
                 Math.min(5, Math.floor(review.note)),
@@ -2021,9 +2238,13 @@ function ClientAccountProfilePage() {
                   className="ws-client-review"
                 >
                   <div>
-                    <strong>{review.partner}</strong>
-                    <span>{review.equipment}</span>
-                    <p>{review.comment}</p>
+                    <strong>{review.partenaire}</strong>
+                    {review.date_publication && (
+                      <span>
+                        {new Date(review.date_publication).toLocaleDateString("fr-MA")}
+                      </span>
+                    )}
+                    {review.commentaire && <p>{review.commentaire}</p>}
                   </div>
                   <div
                     className="ws-client-review__rating"
@@ -2040,7 +2261,10 @@ function ClientAccountProfilePage() {
                 </article>
               );
             })}
-          </div>
+            </div>
+          ) : (
+            <p className="ws-empty">Aucun avis publié par les partenaires.</p>
+          )}
         </Panel>
       </div>
     </Page>
