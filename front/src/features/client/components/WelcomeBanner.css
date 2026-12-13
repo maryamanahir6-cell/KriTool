@@ -1,0 +1,67 @@
+.welcome-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: 0;
+  padding: 2px 0;
+}
+.welcome-banner__content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.welcome-banner__title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 4px;
+  color: var(--overview-text, #172338);
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.welcome-banner__title > span {
+  font-size: 24px;
+}
+.welcome-banner__subtitle {
+  margin: 0;
+  color: var(--overview-muted, #718096);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.welcome-banner__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: #f47721;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 5px 12px rgba(244, 119, 33, 0.18);
+  transition:
+    background 0.16s ease,
+    transform 0.16s ease;
+}
+.welcome-banner__cta:hover {
+  background: #df6417;
+  transform: translateY(-1px);
+}
+.welcome-banner__cta:focus-visible {
+  outline: 2px solid #f47721;
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .welcome-banner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
