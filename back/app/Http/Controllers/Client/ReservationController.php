@@ -14,7 +14,7 @@ class ReservationController extends Controller
     public function creer(Request $request)
     {
         $client = $request->user();
-        abort_if($client->role !== 'client', 403, 'Cette action est réservée aux clients.');
+        abort_if(!$client->hasActiveRole('client'), 403, 'Cette action est réservée aux clients.');
 
         $data = $request->validate([
             'annonce_id' => 'required|integer|min:1',
@@ -132,7 +132,7 @@ class ReservationController extends Controller
     public function annuler(Request $request, int $id)
     {
         $client = $request->user();
-        abort_if($client->role !== 'client', 403, 'Cette action est réservée aux clients.');
+        abort_if(!$client->hasActiveRole('client'), 403, 'Cette action est réservée aux clients.');
 
         $annulationReussie = DB::transaction(function () use ($client, $id) {
             $reservation = DB::table('reservations as r')

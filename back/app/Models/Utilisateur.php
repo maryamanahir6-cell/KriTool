@@ -21,4 +21,18 @@ public function getAuthPassword(){
        return $this->mot_de_passe;
 } 
 
+public function hasActiveRole(string $role): bool
+{
+       if ($this->role === $role) {
+              return true;
+       }
+
+       $roles = $this->roles ?? [];
+       if (is_string($roles)) {
+              $roles = json_decode($roles, true);
+       }
+
+       return is_array($roles) && in_array($role, $roles, true);
+}
+
 }

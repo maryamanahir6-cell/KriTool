@@ -13,7 +13,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        if ($user->role !== 'client') {
+        if (!$user->hasActiveRole('client')) {
             return response()->json(['message' => 'Réservé aux clients.'], 403);
         }
 
@@ -270,7 +270,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        if ($user->role !== 'client') {
+        if (!$user->hasActiveRole('client')) {
             return response()->json(['message' => 'Réservé aux clients.'], 403);
         }
 
