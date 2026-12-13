@@ -1,8 +1,13 @@
 .footer {
+  --jir-orange: var(--orange);
   margin-top: 40px;
   background: #071b2a;
   color: #c9d5df;
   line-height: 1.45;
+}
+
+:root[data-theme="dark"] .footer {
+  background: #000;
 }
 
 .footer__inner {
@@ -18,44 +23,6 @@
 
 .footer__brand {
   text-align: left;
-}
-
-.footer .logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #fff;
-  text-align: left;
-  text-decoration: none;
-}
-
-.footer .logo__icon {
-  display: grid;
-  flex: 0 0 36px;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-}
-
-.footer .logo__icon img,
-.footer .logo__icon svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.footer .logo__text strong,
-.footer .logo__text small {
-  display: block;
-}
-
-.footer .logo__text strong {
-  color: #fff;
-}
-
-.footer .logo__text small {
-  color: #a7b9c8;
 }
 
 .footer__brand p {

@@ -23,14 +23,14 @@
   gap: 7px;
   padding: 9px 12px;
   min-height: 40px;
-  color: #294764;
+  color: var(--dashboard-ink);
   font: inherit;
   font-size: 0.86rem;
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
-  background: #fff;
-  border: 1px solid #d9e2ea;
+  background: var(--ws-surface);
+  border: 1px solid var(--dashboard-line);
   border-radius: 9px;
   cursor: pointer;
   transition:
@@ -40,9 +40,9 @@
 }
 .ws-btn:hover,
 .ws-tabs button:hover {
-  background: #eef4f8;
-  color: #253f58;
-  border-color: #9ab5cb;
+  background: var(--ws-subtle);
+  color: var(--dashboard-ink);
+  border-color: var(--dashboard-line);
 }
 .ws-btn:hover {
   transform: translateY(-1px);

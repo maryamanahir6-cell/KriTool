@@ -1,5 +1,5 @@
 .k-admin {
-  --admin-bg: #f6f8fa;
+  --admin-bg: #fff;
   --admin-panel: #ffffff;
   --admin-line: #d9e1ea;
   --admin-text: #182438;
@@ -10,6 +10,43 @@
   background: var(--admin-bg);
   color-scheme: light;
   font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+}
+html[data-theme="dark"] .k-admin {
+  --admin-bg: #000;
+  --admin-panel: #172732;
+  --admin-line: #354956;
+  --admin-text: #f0f5f8;
+  --admin-muted: #b4c4cb;
+  --admin-accent: #f47721;
+  color-scheme: dark;
+}
+html[data-theme="dark"] .k-admin .k-admin-top {
+  border-color: #252d3b;
+  background: #101522;
+}
+html[data-theme="dark"] .k-admin-status {
+  background: #263747;
+  color: #d7e5ef;
+}
+html[data-theme="dark"] .k-admin-status[data-statut="en_attente"] {
+  background: #44301c;
+  color: #ffd09b;
+}
+html[data-theme="dark"] .k-admin-status:is([data-statut="acceptee"], [data-statut="confirme"]) {
+  background: #18382c;
+  color: #a7e5c4;
+}
+html[data-theme="dark"] .k-admin-status:is([data-statut="refusee"], [data-statut="echoue"], [data-statut="annule"]) {
+  background: #452523;
+  color: #ffc0b8;
+}
+html[data-theme="dark"] .k-admin .k-admin-error {
+  background: #452523;
+  color: #ffc0b8;
+}
+html[data-theme="dark"] .k-admin .k-admin-feedback {
+  background: #18382c;
+  color: #a7e5c4;
 }
 .k-admin *,
 .k-admin-dialog * {

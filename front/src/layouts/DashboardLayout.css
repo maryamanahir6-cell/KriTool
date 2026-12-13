@@ -285,9 +285,3 @@
     padding: 18px 14px 24px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-main-wrapper {
-    transition: none;
-  }
-}
-

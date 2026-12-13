@@ -274,9 +274,3 @@
   outline: 2px solid var(--overview-orange);
   outline-offset: 2px;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .return-calendar-tooltip-item__nav {
-    transition: none;
-  }
-}

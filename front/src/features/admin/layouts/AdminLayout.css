@@ -1,6 +1,8 @@
 .k-admin-skip { position: absolute; inset: 8px auto auto 12px; padding: 10px; background: var(--admin-panel); transform: translateY(-150%); }
 .k-admin-skip:focus { transform: none; }
-.k-admin-top { background: white; flex-wrap: wrap; min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--admin-line); }
+.k-admin-top { background: var(--admin-panel); flex-wrap: wrap; min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--admin-line); }
+.k-admin-theme { width: 36px; padding: 0; }
+.k-admin-motion { width: 36px; padding: 0; }
 .k-admin-brand { display: inline-flex; align-items: center; gap: 5px; font-size: 1.35rem; font-weight: 800; }
 .k-admin-brand span { color: var(--admin-accent); }
 .k-admin-brand small { margin-inline-start: 14px; color: var(--admin-muted); font-size: .78rem; font-weight: 600; }

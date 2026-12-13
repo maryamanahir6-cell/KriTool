@@ -152,7 +152,7 @@
 @media (max-width: 520px) {
     .equipment-categories__grid { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) {
-    .equipment-category, .equipment-category img { transition: none; }
-    .equipment-category:hover, .equipment-category:hover img { transform: none; }
+:root[data-motion="reduced"] .equipment-category:hover,
+:root[data-motion="reduced"] .equipment-category:hover img {
+    transform: none;
 }

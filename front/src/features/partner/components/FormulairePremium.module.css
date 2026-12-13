@@ -72,6 +72,21 @@
 .premium-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .premium-recap { display: grid; gap: 8px; margin: 0; }
 .premium-recap div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background: #f4f6fc; }
+
+:global(html[data-theme="dark"]) .premium-header,
+:global(html[data-theme="dark"]) .premium-recap div {
+  background: var(--ws-subtle);
+}
+:global(html[data-theme="dark"]) .premium-close,
+:global(html[data-theme="dark"]) .premium-plan {
+  border-color: var(--dashboard-line);
+  background: var(--ws-surface);
+  color: var(--dashboard-ink);
+}
+:global(html[data-theme="dark"]) .premium-plan:has(:checked) {
+  border-color: var(--dashboard-orange);
+  background: #49301f;
+}
 .premium-recap dd { margin: 0; font-weight: 750; }
 @media (max-width: 535px) {
   .premium-plan-grid { grid-template-columns: minmax(0, 1fr); }

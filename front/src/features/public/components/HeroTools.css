@@ -56,9 +56,12 @@
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .hero-tool { transform: translate(-50%, -50%); }
-    .hero-tool__image { animation: none; }
-    .hero-tool__lift { transition: none; }
-    .hero-tool:hover .hero-tool__lift { transform: none; }
+:root[data-motion="reduced"] .hero-tool {
+    transform: translate(-50%, -50%);
+}
+
+:root[data-motion="reduced"] .hero-tool__lift,
+:root[data-motion="reduced"] .hero-tool:hover .hero-tool__lift {
+    transform: none;
+    filter: none;
 }

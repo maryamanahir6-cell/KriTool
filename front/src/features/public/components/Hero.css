@@ -645,6 +645,33 @@
   }
 }
 
+:root[data-theme="dark"] .kt-home-page,
+:root[data-theme="dark"] .hero--home {
+  background: #000;
+}
+
+:root[data-theme="dark"] .kt-home-page {
+  min-height: calc(100vh - var(--header-height));
+}
+
+:root[data-theme="dark"] .hero--home .hero-search {
+  border-color: #354956;
+  background: #172732;
+  box-shadow: 0 12px 34px rgb(0 0 0 / 45%);
+}
+
+:root[data-theme="dark"] .hero--home .search-field {
+  border-color: #354956;
+}
+
+:root[data-theme="dark"] .hero--home .search-field :is(input, select) {
+  color: #f0f5f8;
+}
+
+:root[data-theme="dark"] .hero--home .search-field input::placeholder {
+  color: #b4c4cb;
+}
+
 .hero-results-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));

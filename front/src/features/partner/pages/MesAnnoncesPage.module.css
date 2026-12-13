@@ -7,6 +7,9 @@
   border-radius: 1rem;
   background: white;
 }
+:global(html[data-theme="dark"]) .annonceArchiveDialog {
+  background: var(--ws-surface);
+}
 .annonceArchiveDialog::backdrop { background: rgb(16 21 34 / 55%); }
 .annonceArchiveIcon { color: #ac4511; }
 .annonceArchiveDialog h2 { margin: .6rem 0; }

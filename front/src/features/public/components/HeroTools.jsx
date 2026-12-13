@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import useMotionPreference from '../../../shared/hooks/useMotionPreference';
 import drill from '../../../assets/drill.webp';
 import circularSaw from '../../../assets/circular-saw.webp';
 import hammer from '../../../assets/hammer.webp';
@@ -30,16 +31,16 @@ const tools = [
 
 export default function HeroTools() {
     const scene = useRef(null);
+    const { reduceMotion } = useMotionPreference();
 
     useEffect(() => {
         const stage = scene.current;
         const hero = stage.closest('.hero');
-        const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
         let frame = 0;
 
         function update() {
             frame = 0;
-            if (motion.matches) {
+            if (reduceMotion) {
                 stage.style.setProperty('--scene-progress', '0');
                 return;
             }
@@ -55,14 +56,12 @@ export default function HeroTools() {
         update();
         window.addEventListener('scroll', schedule, { passive: true });
         window.addEventListener('resize', schedule);
-        motion.addEventListener('change', schedule);
         return () => {
             window.removeEventListener('scroll', schedule);
             window.removeEventListener('resize', schedule);
-            motion.removeEventListener('change', schedule);
             if (frame) window.cancelAnimationFrame(frame);
         };
-    }, []);
+    }, [reduceMotion]);
 
     return (
         <div className="hero-tools" ref={scene} aria-hidden="true">

@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
+import useMotionPreference from "../../../shared/hooks/useMotionPreference";
 import "./DashboardAnimation.css";
 import "./Card.css";
 
 export default function DashboardAnimation({ onNewReservation }) {
   const videoRef = useRef(null);
   const [playbackError, setPlaybackError] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
+  const { reduceMotion } = useMotionPreference();
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || prefersReducedMotion || !("IntersectionObserver" in window)) {
+    if (!video || reduceMotion || !("IntersectionObserver" in window)) {
       return;
     }
 
@@ -36,15 +35,7 @@ export default function DashboardAnimation({ onNewReservation }) {
       observer.disconnect();
       video.pause();
     };
-  }, [prefersReducedMotion]);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const handleChange = (event) => setPrefersReducedMotion(event.matches);
-
-    mediaQuery.addEventListener("change", handleChange);
-    return () => mediaQuery.removeEventListener("change", handleChange);
-  }, []);
+  }, [reduceMotion]);
 
   return (
     <article
@@ -72,13 +63,13 @@ export default function DashboardAnimation({ onNewReservation }) {
       <video
         ref={videoRef}
         className="dashboard-animation__video"
-        loop={!prefersReducedMotion}
+        loop={!reduceMotion}
         muted
         playsInline
-        controls={prefersReducedMotion}
+        controls={reduceMotion}
         preload="none"
         poster="/videos/craftsman-tool-logo-poster.webp"
-        aria-hidden={!prefersReducedMotion}
+        aria-hidden={!reduceMotion}
         aria-label="Animation d'un artisan peignant le logo KriTool"
         onError={() => setPlaybackError(true)}
       >

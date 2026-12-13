@@ -10,7 +10,7 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: contain;
-  background: #fff;
+  background: var(--overview-surface, #fff);
   border-radius: 10px;
 }
 

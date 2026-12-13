@@ -1,20 +1,26 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
-  Bell, LayoutGrid,
-  ChevronDown,
-  Languages,
+  Bell,
+  LayoutGrid,
   Menu,
   Moon,
+  Sun,
   UserRound,
   X,
 } from "lucide-react";
 import { useLogout } from "../shared/hooks/useLogout";
+import useTheme from "../shared/hooks/useTheme";
+import MotionToggleButton from "../shared/ui/MotionToggleButton";
 import logoMark from "../assets/logoKritool.webp?no-inline";
 import "./Navbar.css";
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
 const dashboardByRole = { client: "/dashboard", partenaire: "/partner", admin: "/admin", administrateur: "/admin" };
+const notificationsByDashboard = {
+  "/dashboard": "/dashboard/notifications",
+  "/partner": "/partner/notifications",
+};
 
 function usePublicWorkspace(token) {
   const [verified, setVerified] = useState(null);
@@ -71,16 +77,14 @@ function NavigationLinks({ onNavigate }) {
 
 export default function Navbar({ authOpen = false, workspaceOpen = false, onCloseWorkspace }) {
   const [openPath, setOpenPath] = useState(null);
+  const { darkMode, toggleTheme } = useTheme();
   const location = useLocation();
   const { pathname } = location;
   const menuOpen = openPath === pathname;
   const authState = { authBackground: location };
   const dashboard = usePublicWorkspace(authOpen ? null : localStorage.getItem("token"));
+  const notificationsPath = dashboard ? notificationsByDashboard[dashboard] : null;
   const { logout, busy, error } = useLogout();
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = "light";
-  }, []);
 
   const closeMenu = () => setOpenPath(null);
   const desktopNavRef = useRef(null);
@@ -106,11 +110,11 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
     return () => window.removeEventListener("resize", updateIndicator);
   }, [pathname]);
 
-  const isHeroHeader = pathname === "/" || pathname.toLowerCase() === "/explorer";
+  const isHomePage = pathname === "/";
 
   return (
     <header
-      className={`jir-nav jir-nav--glass${dashboard ? " jir-nav--session" : ""}${isHeroHeader ? " jir-nav--home" : " jir-nav--interior"}`}
+      className={`jir-nav jir-nav--glass${dashboard ? " jir-nav--session" : ""}${isHomePage ? " jir-nav--home" : " jir-nav--interior"}`}
       onKeyDown={(event) => {
         if (event.key === "Escape") closeMenu();
       }}
@@ -141,41 +145,32 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
 
         <div className="jir-nav__actions">
           <div className="jir-nav__tools">
-            <label className="jir-nav__language jir-nav__desktop-only">
-              <Languages size={19} aria-hidden="true" />
-              <select defaultValue="FR" aria-label="Langue">
-                <option value="FR">FR</option>
-                <option value="EN">EN</option>
-                <option value="AR">AR</option>
-              </select>
-              <ChevronDown size={15} aria-hidden="true" />
-            </label>
-
             <button
               type="button"
-              className="jir-nav__icon jir-nav__desktop-only"
-              aria-label="Thème sombre à venir"
-              title="Thème sombre à venir"
-              disabled
+              className="jir-nav__icon"
+              onClick={toggleTheme}
+              aria-label={darkMode ? "Activer le mode clair" : "Activer le mode sombre"}
+              title={darkMode ? "Activer le mode clair" : "Activer le mode sombre"}
             >
-              <Moon size={21} />
+              {darkMode ? <Sun size={21} /> : <Moon size={21} />}
             </button>
-
-            {dashboard && dashboard !== "/admin" && (
-              <Link
-                to={`${dashboard}/notifications`}
-                className="jir-nav__icon"
-                onClick={closeMenu}
-                aria-label="Notifications"
-              >
-                <Bell size={21} />
-              </Link>
-            )}
+            <MotionToggleButton className="jir-nav__icon jir-nav__motion-toggle" size={16} />
           </div>
 
           <div className="jir-nav__auth">
             {dashboard ? (
               <>
+                {notificationsPath && (
+                  <Link
+                    to={notificationsPath}
+                    className="jir-nav__icon jir-nav__notifications"
+                    aria-label="Notifications"
+                    title="Notifications"
+                    onClick={closeMenu}
+                  >
+                    <Bell size={18} aria-hidden="true" />
+                  </Link>
+                )}
                 {workspaceOpen ? (
                   <button type="button" className="jir-nav__signup jir-nav__workspace"
                     aria-expanded="true" aria-controls="workspace-panel"

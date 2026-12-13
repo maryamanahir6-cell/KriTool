@@ -323,13 +323,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-sidebar,
-  .dashboard-sidebar--collapsed {
-    transition: none;
-  }
-}
-
 @media (max-width: 760px) {
   .dashboard-sidebar.dashboard-sidebar--mobile-open.dashboard-sidebar--collapsed .sidebar__link,
   .dashboard-sidebar.dashboard-sidebar--mobile-open.dashboard-sidebar--collapsed .sidebar__logout-btn {

@@ -93,6 +93,14 @@
 .k-revenue-stat--premium .k-revenue-stat-icon { background: #ffe4c2; color: #a3530b; }
 .k-revenue-stat--total { background: #eaf1fa; }
 .k-revenue-stat--total .k-revenue-stat-icon { background: #dce8f8; color: #315d9a; }
+html[data-theme="dark"] .k-revenue-stat--locations { background: #302541; }
+html[data-theme="dark"] .k-revenue-stat--locations .k-revenue-stat-icon { background: #49365f; color: #d5b6ff; }
+html[data-theme="dark"] .k-revenue-stat--commissions { background: #1c3c31; }
+html[data-theme="dark"] .k-revenue-stat--commissions .k-revenue-stat-icon { background: #285543; color: #a7e5c4; }
+html[data-theme="dark"] .k-revenue-stat--premium { background: #49301f; }
+html[data-theme="dark"] .k-revenue-stat--premium .k-revenue-stat-icon { background: #624023; color: #ffd09b; }
+html[data-theme="dark"] .k-revenue-stat--total { background: #203c56; }
+html[data-theme="dark"] .k-revenue-stat--total .k-revenue-stat-icon { background: #2d5374; color: #b7dcfa; }
 
 .k-revenue-panel {
   display: grid;
@@ -205,6 +213,8 @@
 
 .k-revenue-badge--premium { background: #fff0e3; color: #a3530b; }
 .k-revenue-badge--location { background: #eee8ff; color: #6137a2; }
+html[data-theme="dark"] .k-revenue-badge--premium { background: #49301f; color: #ffd09b; }
+html[data-theme="dark"] .k-revenue-badge--location { background: #302541; color: #d5b6ff; }
 
 .k-revenue-pagination {
   display: flex;

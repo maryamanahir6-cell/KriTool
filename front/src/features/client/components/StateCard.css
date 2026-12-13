@@ -61,10 +61,7 @@
   font-weight: 600;
   line-height: 1.35;
 }
-@media (prefers-reduced-motion: reduce) {
-  .stat-tile,
-  .stat-tile:hover {
-    transition: none;
-    transform: none;
-  }
+:root[data-motion="reduced"] .stat-tile,
+:root[data-motion="reduced"] .stat-tile:hover {
+  transform: none;
 }

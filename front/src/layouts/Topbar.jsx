@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Bell, Menu } from "lucide-react";
+import { ArrowUpRight, Bell, Menu, Moon, Sun } from "lucide-react";
 import { Link } from "react-router-dom";
 import NotificationPopover from "../shared/notifications/NotificationPopover";
+import useTheme from "../shared/hooks/useTheme";
+import MotionToggleButton from "../shared/ui/MotionToggleButton";
 import logoMark from "../assets/logoKritool.webp?no-inline";
 
 export default function Topbar({
@@ -20,6 +22,7 @@ export default function Topbar({
 }) {
   const notificationMenuRef = useRef(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const { darkMode, toggleTheme } = useTheme();
 
   useEffect(() => {
     if (!isNotificationsOpen) return undefined;
@@ -67,6 +70,17 @@ export default function Topbar({
         <Link to="/" className="topbar__home-link">
           Retour au site <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
+
+        <button
+          type="button"
+          className="topbar__icon-btn"
+          onClick={toggleTheme}
+          aria-label={darkMode ? "Activer le mode clair" : "Activer le mode sombre"}
+          title={darkMode ? "Activer le mode clair" : "Activer le mode sombre"}
+        >
+          {darkMode ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
+        <MotionToggleButton className="topbar__icon-btn topbar__motion-toggle" />
 
         {notificationMode === "link" && <Link className="topbar__icon-btn" to="/partner/notifications" aria-label="Notifications"><Bell size={17} /></Link>}
         {notificationMode === "popover" && <div

@@ -11,6 +11,23 @@
   pointer-events: auto;
 }
 
+html[data-theme="dark"] .jir-auth.jir-workspace {
+  background: var(--paper);
+}
+html[data-theme="dark"] .jir-workspace__close {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+html[data-theme="dark"] .jir-workspace__body > p {
+  background: var(--surface);
+  color: var(--ink);
+}
+html[data-theme="dark"] .jir-workspace__body .dashboard-main-wrapper {
+  border-color: var(--line);
+  background: var(--paper);
+}
+
 .jir-workspace .jir-workspace__panel {
   isolation: isolate;
   width: 100%;
@@ -175,10 +192,6 @@
 
 @media (max-height: 420px) {
   .jir-auth.jir-workspace { inset-block-start: 76px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .jir-workspace__body .ws-page-transition { animation: none; }
 }
 
 /* La sidebar occupe une colonne complète : ses quatre coins restent droits. */

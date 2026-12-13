@@ -1345,3 +1345,176 @@
     justify-self: start;
   }
 }
+
+:root[data-theme="dark"] .kt-fiche {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .kt-fiche
+  :is(
+    .kt-fiche-back-link,
+    .kt-fiche-back-btn,
+    .kt-fiche__cta-secondary,
+    .kt-calendar,
+    .kt-fiche__facts,
+    .kt-fiche__estimator,
+    .kt-equipment-card,
+    .kt-partner-card,
+    .kt-proposal,
+    .kt-map-button,
+    .kt-fiche__caution,
+    .kt-partner-card__profile,
+    .kt-partner-dialog
+  ) {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .kt-fiche
+  :is(
+    .kt-gallery-thumbs button,
+    .kt-proposal img,
+    .kt-fiche__summary,
+    .kt-equipment-card .kt-fiche__facts,
+    .kt-partner-dialog__empty
+  ) {
+  background: var(--muted-surface);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .kt-fiche
+  :is(
+    .kt-calendar__nav button,
+    .kt-fiche__dates input,
+    .kt-fiche__quantity input,
+    .kt-fiche__message textarea,
+    .kt-recovery-grid select,
+    .kt-payment-choice select,
+    .kt-partner-dialog__close
+  ) {
+  border-color: var(--line);
+  background: var(--muted-surface);
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+:root[data-theme="dark"] .kt-fiche
+  :is(
+    .kt-fiche__description p,
+    .kt-partner-card p,
+    .kt-calendar__nav,
+    .kt-calendar__legend,
+    .kt-fiche__dates label,
+    .kt-fiche__quantity,
+    .kt-fiche__message,
+    .kt-recovery-grid label,
+    .kt-payment-choice,
+    .kt-proposals > p,
+    .kt-partner-dialog__identity p,
+    .kt-partner-dialog__review p,
+    .kt-partner-dialog__review span
+  ) {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .kt-fiche-back-link,
+:root[data-theme="dark"] .kt-fiche-back-btn,
+:root[data-theme="dark"] .kt-fiche-catalog-link,
+:root[data-theme="dark"] .kt-proposals__head a {
+  color: var(--link);
+}
+
+:root[data-theme="dark"] .kt-fiche__image-wrap {
+  background: linear-gradient(145deg, #23343e, #172732);
+}
+
+:root[data-theme="dark"] .kt-fiche__notice,
+:root[data-theme="dark"] .kt-unavailable {
+  border-color: #70413e;
+  background: #2b2023;
+  color: #ffd09b;
+}
+
+:root[data-theme="dark"] .kt-fiche__badge-rating {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .kt-fiche__tag {
+  background: #203746;
+  color: #b7dcfa;
+}
+
+:root[data-theme="dark"] .kt-fiche__tag--etat,
+:root[data-theme="dark"] .kt-fiche__price-box {
+  border-color: #79513a;
+  background: #34291f;
+  color: #ffd09b;
+}
+
+:root[data-theme="dark"] .kt-fiche__price-value,
+:root[data-theme="dark"] .kt-proposal span {
+  color: #ffad71;
+}
+
+:root[data-theme="dark"] .kt-fiche__caution {
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .kt-fiche__summary-total {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .kt-calendar__days span.is-available {
+  background: #18382c;
+  color: #a7e5c4;
+}
+
+:root[data-theme="dark"] .kt-calendar__days span.is-unavailable {
+  background: #452523;
+  color: #ffc0b8;
+}
+
+:root[data-theme="dark"] .kt-fiche__notify,
+:root[data-theme="dark"] .kt-partner-card__profile {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--link);
+}
+
+:root[data-theme="dark"] .kt-fiche__notify:hover,
+:root[data-theme="dark"] .kt-partner-card__profile:hover,
+:root[data-theme="dark"] .kt-map-button:hover {
+  border-color: var(--link);
+  background: #203746;
+  color: var(--link);
+}
+
+:root[data-theme="dark"] .kt-fiche__notify.is-active {
+  border-color: #f47721;
+  background: #49301f;
+  color: #ffd09b;
+}
+
+:root[data-theme="dark"] .kt-partner-card__avatar,
+:root[data-theme="dark"] .kt-partner-dialog__avatar {
+  background: #203746;
+  color: #b7dcfa;
+}
+
+:root[data-theme="dark"] .kt-partner-dialog__review {
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .kt-partner-dialog__subscribe.is-active {
+  border-color: #f47721;
+  background: #49301f;
+  color: #ffd09b;
+}
+
+:root[data-theme="dark"] .kt-fiche__feedback {
+  color: #a7e5c4;
+}

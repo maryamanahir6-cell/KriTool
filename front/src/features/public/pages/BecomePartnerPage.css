@@ -438,12 +438,6 @@
   animation: hero-tool-float var(--tool-duration) ease-in-out var(--tool-delay)
     infinite;
 }
-@media (prefers-reduced-motion: reduce) {
-  .kt-partner-scene .hero-tool__image {
-    animation: none;
-  }
-}
-
 /* Hiérarchie compacte : le message reste secondaire et la perceuse devient le point focal. */
 .kt-partner-story h2 {
   max-width: 340px;
@@ -482,4 +476,8 @@
   .kt-partner-story h2 strong {
     white-space: normal;
   }
+}
+
+:root[data-motion="reduced"] .kt-partner-scene .hero-tool {
+  transform: rotate(-14deg);
 }

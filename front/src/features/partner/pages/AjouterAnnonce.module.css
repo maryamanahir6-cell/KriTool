@@ -364,3 +364,30 @@
 :global(.pa-shell--embedded) .pa-notice {
   color: var(--dashboard-muted);
 }
+
+:global(html[data-theme="dark"]) .pa-shell {
+  --pa-blue: #8fcafa;
+  --pa-orange: #f47721;
+  --pa-ink: #f0f5f8;
+  --pa-muted: #b4c4cb;
+  --pa-line: #354956;
+  --pa-background: #111d25;
+  color-scheme: dark;
+}
+:global(html[data-theme="dark"]) .pa-shell :is(.pa-sidebar, .pa-card, .pa-preview, .pa-button:not(.pa-primary), .pa-remove) {
+  border-color: var(--pa-line);
+  background: #172732;
+  color: var(--pa-ink);
+}
+:global(html[data-theme="dark"]) .pa-shell .pa-workspace,
+:global(html[data-theme="dark"]) .pa-shell .pa-dropzone,
+:global(html[data-theme="dark"]) .pa-shell .pa-summary,
+:global(html[data-theme="dark"]) .pa-shell .pa-grid :is(input, select, textarea) {
+  border-color: var(--pa-line);
+  background: #13222c;
+  color: var(--pa-ink);
+  color-scheme: dark;
+}
+:global(html[data-theme="dark"]) .pa-shell .pa-button:not(.pa-primary):hover {
+  background: #223946;
+}

@@ -32,12 +32,12 @@ const COLUMNS = [
 function FooterBrand() {
   return (
     <div className="footer__brand">
-      <Link to="/" className="logo">
-        <span className="logo__icon" aria-hidden="true">
+      <Link to="/" className="jir-nav__brand">
+        <span className="jir-nav__brand-icon" aria-hidden="true">
           <img className="logo__mark" src={logoMark} alt="" width={72} height={72} />
         </span>
-        <span className="logo__text">
-          <strong>KriTool</strong>
+        <span className="jir-nav__brand-text">
+          <strong>Kri<span>Tool</span></strong>
           <small>LOUEZ · CRÉEZ</small>
         </span>
       </Link>

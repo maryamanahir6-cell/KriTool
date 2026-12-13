@@ -22,6 +22,11 @@
   --overview-blue-badge: #eaf2f8;
   --overview-green-badge: #e7f5ee;
   --overview-gray-badge: #eef1f4;
+  --bg-card: var(--overview-surface);
+  --border-color: var(--overview-border);
+  --text-primary: var(--overview-text);
+  --text-secondary: var(--overview-muted);
+  --color-primary: var(--overview-orange);
   display: grid;
   gap: 18px;
   width: 100%;

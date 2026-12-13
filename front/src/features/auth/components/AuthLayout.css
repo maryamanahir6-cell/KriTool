@@ -246,10 +246,8 @@
     position: relative;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .jir-auth__panel {
-        animation: jir-card-enter .25s ease-out both;
-    }
+:root[data-motion="full"] .jir-auth__panel {
+    animation: jir-card-enter .25s ease-out both;
 }
 
 @keyframes jir-card-enter {
@@ -261,4 +259,140 @@
         opacity: 1;
         transform: translateX(0);
     }
+}
+
+:root[data-theme="dark"] .jir-auth__panel {
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    color-scheme: dark;
+}
+
+:root[data-theme="dark"] .jir-auth__close {
+    border-color: var(--line);
+    background: var(--muted-surface);
+    color: var(--ink);
+}
+
+:root[data-theme="dark"] .jir-auth__close:hover {
+    background: #203746;
+}
+
+:root[data-theme="dark"] .jir-auth__content > :is(
+    .connexion-page,
+    .inscription-page,
+    .mot-de-passe-page,
+    .verification-page
+) {
+    background: var(--surface);
+    color: var(--ink);
+}
+
+:root[data-theme="dark"] .jir-auth__content :is(
+    .connexion-intro h1,
+    .inscription-intro h1,
+    .mot-de-passe-intro h1,
+    .verification-intro h1,
+    .verification-email,
+    .register-link
+) {
+    color: var(--ink);
+}
+
+:root[data-theme="dark"] .jir-auth__content :is(
+    .connexion-intro p,
+    .inscription-intro p,
+    .mot-de-passe-intro p,
+    .verification-intro p,
+    .form-group,
+    .form-group label,
+    .role-group > label,
+    .remember-me,
+    .terms-group label,
+    .connexion-footer,
+    .inscription-footer,
+    .verification-footer,
+    .verification-label,
+    .verification-timer,
+    .verification-attempts,
+    .resend-section p,
+    .resend-info
+) {
+    color: var(--muted);
+}
+
+:root[data-theme="dark"] .jir-auth__content :is(
+    .form-group input:not([type="checkbox"], [type="radio"]),
+    .code-inputs input
+) {
+    border-color: var(--line);
+    background: var(--muted-surface);
+    color: var(--ink);
+    color-scheme: dark;
+}
+
+:root[data-theme="dark"] .jir-auth__content .form-group input::placeholder,
+:root[data-theme="dark"] .jir-auth__content .code-inputs input::placeholder {
+    color: #91a1b1;
+}
+
+:root[data-theme="dark"] .jir-auth__content :is(
+    .toggle-password,
+    .connexion-options a,
+    .register-link a,
+    .resend-button
+) {
+    color: var(--link);
+}
+
+:root[data-theme="dark"] .jir-auth__content .role-button {
+    border-color: var(--line);
+    background: var(--muted-surface);
+    color: var(--muted);
+}
+
+:root[data-theme="dark"] .jir-auth__content .role-button.active {
+    border-color: #f47721;
+    background: #49301f;
+    color: #ffd09b;
+}
+
+:root[data-theme="dark"] .jir-auth__content input[type="checkbox"] {
+    accent-color: #f47721;
+    color-scheme: dark;
+}
+
+:root[data-theme="dark"] .jir-auth__content :is(
+    .connexion-error,
+    .form-error,
+    .verification-message
+) {
+    color: #ffc0b8;
+}
+
+:root[data-theme="dark"] .jir-auth__loading-overlay {
+    background: rgb(0 0 0 / 82%);
+}
+
+:root[data-theme="dark"] .jir-auth__loading-card {
+    border-color: var(--line);
+    background: var(--surface);
+}
+
+:root[data-theme="dark"] .jir-auth__loading-card h3 {
+    color: var(--ink);
+}
+
+:root[data-theme="dark"] .jir-auth__loading-card p {
+    color: var(--muted);
+}
+
+:root[data-theme="dark"] .jir-auth__loading-icon {
+    background: #49301f;
+    color: #ffd09b;
+}
+
+:root[data-theme="dark"] .jir-auth__spinner {
+    border-color: var(--line);
+    border-top-color: #f47721;
 }
