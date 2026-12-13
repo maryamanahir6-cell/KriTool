@@ -177,7 +177,18 @@
   background: #202a39;
   color: var(--dashboard-orange);
 }
+.sidebar__switch-btn[aria-disabled="true"] {
+  opacity: 0.6;
+  pointer-events: none;
+}
 .sidebar__switch-btn svg { flex: 0 0 19px; }
+.sidebar__switch-error {
+  margin: 4px 8px;
+  color: #ffb6a8;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
 .sidebar__logout-btn {
   display: flex;
   align-items: center;

@@ -11,6 +11,7 @@ type WorkspaceProfile = {
   surnom?: string;
   nom?: string;
   prenom?: string;
+  roles?: string[];
   role: string;
 };
 

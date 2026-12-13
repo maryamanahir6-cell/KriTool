@@ -108,7 +108,11 @@ function WorkspaceLayout({ role, profile, dashboard }) {
   }, [currentPath, dashboard.refresh, isPartner, notificationsPath]);
 
   const user = role === "client" ? dashboard.data?.user : profile;
+  const displayNickname =
+    (isPartner || profile?.roles?.includes("partenaire")) &&
+    (profile?.surnom || user?.surnom);
   const userName =
+    displayNickname ||
     user?.name ||
     user?.firstName ||
     [user?.prenom, user?.nom].filter(Boolean).join(" ") ||
@@ -218,12 +222,14 @@ function WorkspaceLayout({ role, profile, dashboard }) {
           }
           userInitials={
             user?.initials ||
-            userName
-              .split(" ")
-              .map((part) => part[0])
-              .join("")
-              .slice(0, 2)
-              .toUpperCase()
+            (typeof displayNickname === "string" && displayNickname.trim()
+              ? displayNickname.trim().slice(0, 2).toUpperCase()
+              : userName
+                  .split(" ")
+                  .map((part) => part[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase())
           }
         />
       )}

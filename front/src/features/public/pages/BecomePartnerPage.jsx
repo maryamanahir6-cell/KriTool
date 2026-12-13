@@ -1,109 +1,179 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import PromoStory from "../components/PromoStory";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { X } from "lucide-react";
+import {
+  activateClientWorkspace,
+  activatePartnerWorkspace,
+  fetchProfile,
+  switchWorkspaceRole,
+} from "../../auth/api/profileApi";
+import { clearOnce } from "../../../shared/api/once";
 import "./BecomePartnerPage.css";
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
-  /\/+$/,
-  "",
-);
-const initialForm = {
-  surnom: "",
-  telephone: "",
-  adresse: "",
-  ville: "",
-  conditions: false,
-};
-
-export default function BecomePartnerPage() {
-  const navigate = useNavigate();
+export default function BecomePartnerPage({
+  targetRole = "partenaire",
+  onClose,
+  onActivated,
+}) {
   const token = localStorage.getItem("token");
-  const [profile, setProfile] = useState(null);
-  const [form, setForm] = useState(initialForm);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const surnameInput = useRef(null);
+  const [surnom, setSurnom] = useState("");
   const [loading, setLoading] = useState(Boolean(token));
+  const [profileReady, setProfileReady] = useState(!token);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  const requestedReturn = location.state?.returnTo;
+  const returnTo =
+    typeof requestedReturn === "string" &&
+    requestedReturn.startsWith("/") &&
+    !requestedReturn.startsWith("//") &&
+    requestedReturn !== "/devenirPartenaire"
+      ? requestedReturn
+      : token
+        ? "/dashboard/overview"
+        : "/";
+  const workspacePath =
+    targetRole === "client" ? "/dashboard/overview" : "/partner/overview";
+
   useEffect(() => {
-    if (!token) return undefined;
-    const controller = new AbortController();
-    fetch(`${apiBase}/profile`, {
-      headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok)
-          throw new Error("Votre session a expiré. Reconnectez-vous.");
-        const body = await response.json();
-        const user = body.user ?? body.utilisateur ?? body.data ?? body;
-        setProfile(user);
-        setForm((current) => ({
-          ...current,
-          ...Object.fromEntries(
-            ["surnom", "telephone", "adresse", "ville"].map((key) => [
-              key,
-              user[key] || "",
-            ]),
-          ),
-        }));
+    if (!token) {
+      setLoading(false);
+      return undefined;
+    }
+
+    let active = true;
+    fetchProfile(token)
+      .then(async (profile) => {
+        if (!active) return;
+        setSurnom(profile.surnom ?? "");
+        setProfileReady(true);
+        const roles = Array.isArray(profile.roles)
+          ? profile.roles
+          : [profile.role];
+        if (!roles.includes(targetRole)) return;
+
+        if (profile.role !== targetRole) {
+          await switchWorkspaceRole(token, targetRole);
+          clearOnce();
+        }
+        if (active) navigate(workspacePath, { replace: true });
       })
-      .catch((reason) => {
-        if (!controller.signal.aborted) setError(reason.message);
+      .catch((cause) => {
+        if (active) {
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Impossible de charger votre profil.",
+          );
+        }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (active) setLoading(false);
       });
-    return () => controller.abort();
-  }, [token]);
 
-  const update = (event) => {
-    const { name, value, type, checked } = event.target;
-    setForm((current) => ({
-      ...current,
-      [name]: type === "checkbox" ? checked : value,
-    }));
-  };
+    return () => {
+      active = false;
+    };
+  }, [navigate, targetRole, token, workspacePath]);
 
-  const submit = async (event) => {
+  useEffect(() => {
+    if (!loading && token && !error) {
+      surnameInput.current?.focus({ preventScroll: true });
+    }
+  }, [error, loading, token]);
+
+  useEffect(() => {
+    function closeOnEscape(event) {
+      if (event.key === "Escape") close();
+    }
+    function close() {
+      if (onClose) {
+        onClose();
+        return;
+      }
+      navigate(returnTo, { replace: true });
+    }
+
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [navigate, onClose, returnTo]);
+
+  async function submit(event) {
     event.preventDefault();
+    const publicName = surnom.trim();
+    if (!publicName) {
+      setError("Saisissez un surnom public.");
+      return;
+    }
+
     setSubmitting(true);
     setError("");
     try {
-      const response = await fetch(`${apiBase}/profile/partenaire`, {
-        method: "PATCH",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
-      const body = await response.json();
-      if (!response.ok)
-        throw new Error(
-          body.message ||
-            Object.values(body.errors || {})[0]?.[0] ||
-            "Impossible d’activer le profil.",
-        );
-      navigate("/partner/overview", { replace: true });
-    } catch (reason) {
-      setError(reason.message);
+      const profile =
+        targetRole === "client"
+          ? await activateClientWorkspace(token, publicName)
+          : await activatePartnerWorkspace(token, publicName);
+      clearOnce();
+      onActivated?.(profile);
+      onClose?.();
+      navigate(workspacePath, { replace: true });
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : `Impossible d’activer l’espace ${targetRole === "client" ? "client" : "partenaire"}.`,
+      );
     } finally {
       setSubmitting(false);
     }
-  };
+  }
 
-  if (!token)
-    return (
-      <section className="kt-section kt-container kt-partner-activation kt-partner-activation--guest">
-        <div>
-          <p className="kt-section-label">ESPACE PARTENAIRE</p>
-          <h1>Devenir partenaire</h1>
-          <p>
-            Connectez-vous pour activer votre profil partenaire et publier vos
-            équipements.
-          </p>
-          <div className="kt-partner-activation__actions">
+  function close() {
+    if (onClose) {
+      onClose();
+      return;
+    }
+    navigate(returnTo, { replace: true });
+  }
+
+  return (
+    <div
+      className="kt-partner-onboarding"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
+      <section
+        className="kt-partner-onboarding__dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="kt-partner-onboarding-title"
+      >
+        <button
+          className="kt-partner-onboarding__close"
+          type="button"
+          onClick={close}
+          aria-label="Fermer"
+        >
+          <X size={19} aria-hidden="true" />
+        </button>
+        <p className="kt-section-label">
+          ESPACE {targetRole === "client" ? "CLIENT" : "PARTENAIRE"}
+        </p>
+        <h1 id="kt-partner-onboarding-title">
+          Activer mon espace {targetRole === "client" ? "client" : "partenaire"}
+        </h1>
+        <p className="kt-partner-onboarding__description">
+          Choisissez le surnom qui sera affiché dans votre espace, puis
+          confirmez pour l’activer. Vous pourrez ensuite passer d’un espace à
+          l’autre depuis la barre latérale.
+        </p>
+
+        {!token ? (
+          <div className="kt-partner-onboarding__actions">
             <Link
               className="kt-button kt-button-orange"
               to="/connexion"
@@ -112,121 +182,73 @@ export default function BecomePartnerPage() {
               Se connecter
             </Link>
             <Link
-              className="kt-button"
+              className="kt-partner-onboarding__cancel"
               to="/inscription"
               state={{ authBackground: "/devenirPartenaire" }}
             >
               Créer un compte
             </Link>
+            <button className="kt-partner-onboarding__cancel" type="button" onClick={close}>
+              Annuler
+            </button>
           </div>
-        </div>
-        <PromoStory />
-      </section>
-    );
-  if (loading)
-    return (
-      <section className="kt-section kt-container">
-        <p role="status">Chargement de votre profil…</p>
-      </section>
-    );
-  if (profile?.role === "partenaire" || profile?.roles?.includes("partenaire"))
-    return (
-      <section className="kt-section kt-container kt-partner-activation">
-        <div>
-          <p className="kt-section-label">ESPACE PARTENAIRE</p>
-          <h1>Profil partenaire déjà activé</h1>
-          <p>Votre espace partenaire est prêt.</p>
-          <Link className="kt-button kt-button-orange" to="/partner/overview">
-            Accéder à l’espace partenaire
-          </Link>
-        </div>
-        <PromoStory />
-      </section>
-    );
-
-  return (
-    <section className="kt-section kt-container kt-partner-activation">
-      <div className="kt-partner-activation__form-column">
-        <div className="kt-partner-activation__intro">
-          <p className="kt-section-label">ESPACE PARTENAIRE</p>
-          <h1>Activez votre profil partenaire</h1>
-          <p>
-            Partagez vos équipements, recevez des demandes et gérez vos
-            locations depuis votre nouvel espace.
+        ) : loading ? (
+          <p className="kt-partner-onboarding__status" role="status">
+            Chargement de votre profil…
           </p>
-        </div>
-        <form className="kt-partner-activation__form" onSubmit={submit}>
-          <div className="kt-partner-activation__grid">
-            <label>
-              Surnom public
-              <input
-                name="surnom"
-                value={form.surnom}
-                onChange={update}
-                required
-                maxLength={50}
-                placeholder="Ex. Atelier du Nord"
-              />
-            </label>
-            <label>
-              Téléphone
-              <input
-                name="telephone"
-                value={form.telephone}
-                onChange={update}
-                required
-                maxLength={20}
-              />
-            </label>
-            <label>
-              Adresse
-              <input
-                name="adresse"
-                value={form.adresse}
-                onChange={update}
-                required
-                maxLength={255}
-              />
-            </label>
-            <label>
-              Ville
-              <input
-                name="ville"
-                value={form.ville}
-                onChange={update}
-                required
-                maxLength={80}
-              />
-            </label>
-          </div>
-          {error && (
-            <p className="kt-partner-activation__error" role="alert">
-              {error}
+        ) : !profileReady ? (
+          <>
+            <p className="kt-partner-onboarding__error" role="alert">
+              {error || "Impossible de charger votre profil."}
             </p>
-          )}
-          <label className="kt-partner-activation__check">
+            <button
+              className="kt-partner-onboarding__cancel"
+              type="button"
+              onClick={close}
+            >
+              Fermer
+            </button>
+          </>
+        ) : (
+          <form className="kt-partner-onboarding__form" onSubmit={submit}>
+            <label htmlFor="kt-partner-onboarding-surnom">Surnom public</label>
             <input
-              type="checkbox"
-              name="conditions"
-              checked={form.conditions}
-              onChange={update}
+              ref={surnameInput}
+              id="kt-partner-onboarding-surnom"
+              name="surnom"
+              value={surnom}
+              onChange={(event) => setSurnom(event.target.value)}
+              maxLength={50}
+              autoComplete="nickname"
               required
             />
-            <span>
-              J’accepte les conditions de mise à disposition des équipements et
-              confirme l’exactitude de mes informations.
-            </span>
-          </label>
-          <button
-            className="kt-button kt-button-orange"
-            type="submit"
-            disabled={submitting}
-          >
-            {submitting ? "Activation…" : "Activer mon profil partenaire"}
-          </button>
-        </form>
-      </div>
-      <PromoStory />
-    </section>
+            {error && (
+              <p className="kt-partner-onboarding__error" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="kt-partner-onboarding__actions">
+              <button
+                className="kt-button kt-button-orange"
+                type="submit"
+                disabled={submitting}
+              >
+                {submitting
+                  ? "Activation…"
+                  : `Confirmer et ouvrir l’espace ${targetRole === "client" ? "client" : "partenaire"}`}
+              </button>
+              <button
+                className="kt-partner-onboarding__cancel"
+                type="button"
+                onClick={close}
+                disabled={submitting}
+              >
+                Annuler
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
+    </div>
   );
 }
