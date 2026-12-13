@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 use App\Models\code2fa;
 use App\Models\Utilisateur;
+use App\Services\Session2faPartenaire;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -136,6 +137,7 @@ public function renvoyerCode(Request $request){
 
 //la fonction de deconnection POST/API/deconnexion
 public function deconnexion(Request $request){
+    app(Session2faPartenaire::class)->reinitialiser($request);
     $request->user()->currentAccessToken()->delete();
      return response()->json(['message'=>'Déconnecté']);
 

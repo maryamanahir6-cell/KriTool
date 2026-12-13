@@ -1,31 +1,36 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { consulterFicheClient } from '../../features/reservations/demandesPartenaire.api';
 import {
   dateDemande,
   EnteteDemandes,
-  VerificationDemande,
 } from '../../features/reservations/InterfaceDemandes';
 
 function FicheClientVerifiee({ id }: { id: string }) {
   const [fiche, setFiche] = useState<Awaited<ReturnType<typeof consulterFicheClient>>>();
+  const [erreur, setErreur] = useState('');
   const avisPublies = fiche?.avis ?? [];
   const retour = `/partner/demandes/${id}`;
-  const navigate = useNavigate();
+
+  useEffect(() => {
+    let actif = true;
+    consulterFicheClient(id)
+      .then(valeur => {
+        if (actif) setFiche(valeur);
+      })
+      .catch(cause => {
+        if (actif) setErreur(cause instanceof Error ? cause.message : 'Impossible de charger la fiche client.');
+      });
+    return () => { actif = false; };
+  }, [id]);
 
   return (
     <div className="ws-page">
       <EnteteDemandes titre="Fiche client" retour={retour} libelle="Retour à la demande" />
 
-      {!fiche ? (
-        <VerificationDemande
-          id={id}
-          action="voir_fiche_client"
-          fenetre={false}
-          annuler={() => navigate(retour)}
-          confirmer={async code => setFiche(await consulterFicheClient(id, code))}
-        />
-      ) : (
+      {erreur && <p className="ws-error" role="alert">{erreur}</p>}
+      {!fiche && !erreur && <p role="status">Chargement…</p>}
+      {fiche && (
         <>
           <section className="ws-panel">
             <h2>{fiche.surnom}</h2>

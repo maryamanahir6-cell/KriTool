@@ -147,7 +147,7 @@ export function VerificationDemande({ id, action, confirmer, annuler, fenetre = 
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);
   const verrou = useRef(false);
-  const titre = action === 'accepter' ? 'Vérifier pour accepter la demande' : 'Vérifier pour consulter la fiche client';
+  const titre = 'Vérifier votre session partenaire';
 
   async function executer(operation: () => Promise<void>) {
     if (verrou.current) return;

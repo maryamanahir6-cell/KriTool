@@ -57,7 +57,7 @@ export type LocationClient = {
   informations_dossier?: string | null;
 };
 
-export type ActionVerifiee = 'accepter' | 'voir_fiche_client';
+export type ActionVerifiee = 'session';
 
 type Enveloppe<T> = { data: T; message?: string };
 
@@ -127,27 +127,29 @@ export async function lireDemande(id: string, signal: AbortSignal) {
   });
 }
 
-export const demanderCode = (id: string, action: ActionVerifiee) =>
-  envoyer<void>(
-    `${chemin(id)}${action === 'accepter' ? '' : '/client'}/envoyer-code`,
-    'POST',
-  );
+export const demanderCode = (id: string, _action: ActionVerifiee) =>
+  envoyer<void>(`${chemin(id)}/envoyer-code`, 'POST');
 
-export const accepterDemande = (id: string, code: string) =>
-  envoyer<void>(`${chemin(id)}/accepter`, 'POST', { code });
+export const statutVerification2fa = (id: string) =>
+  lire<{ verifie: boolean }>(`${chemin(id)}/verification`);
+
+export const verifierCodeSession = (id: string, code: string) =>
+  envoyer<void>(`${chemin(id)}/verifier-code`, 'POST', { code });
+
+export const accepterDemande = (id: string) =>
+  envoyer<void>(`${chemin(id)}/accepter`, 'POST');
 
 export const refuserDemande = (id: string, motif_refus: string) =>
   envoyer<void>(`${chemin(id)}/refuser`, 'PATCH', { motif_refus });
 
-export async function consulterFicheClient(id: string, code: string) {
+export async function consulterFicheClient(id: string) {
   const client = `${chemin(id)}/client`;
 
   type JetonFiche = { fiche_client_token?: string };
   const verification = donnees(
     await envoyer<Enveloppe<JetonFiche> | JetonFiche>(
-      `${client}/verifier-code`,
+      `${client}/autoriser`,
       'POST',
-      { code },
     ),
   );
 
@@ -156,7 +158,7 @@ export async function consulterFicheClient(id: string, code: string) {
     !verification.fiche_client_token.trim()
   ) {
     throw new Error(
-      'Le serveur n’a pas fourni le jeton de consultation. Demandez un nouveau code.',
+      'Le serveur n’a pas fourni le jeton de consultation.',
     );
   }
 

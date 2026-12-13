@@ -82,8 +82,10 @@ Route::middleware('auth:sanctum')
  Route::get('/', [DemandeController::class,'listerDemandes']);
 //  Afficher le détail d'une demande
 Route::get('/{id}', [DemandeController::class,'afficherDossier']);
+Route::get('/{id}/verification', [DemandeController::class,'verification2faStatut']);
 //  Envoyer le code 2FA pour accepter une demande
  Route::post('/{id}/envoyer-code', [ DemandeController::class,'envoyerCodeAcceptation']);
+Route::post('/{id}/verifier-code', [DemandeController::class,'verifierCodeSession']);
 //  Vérifier le code et accepter la demande
 Route::post('/{id}/accepter', [DemandeController::class,'accepterDemande']);
 //  Refuser une demande
@@ -92,6 +94,7 @@ Route::patch('/{id}/refuser', [ DemandeController::class,'refuserDemande']);
  Route::post('/{id}/client/envoyer-code', [DemandeController::class,'envoyerCodeFicheClient']);
 //  Vérifier le code de la fiche client
 Route::post('/{id}/client/verifier-code', [ DemandeController::class,'verifierCodeFicheClient']);
+Route::post('/{id}/client/autoriser', [DemandeController::class,'autoriserFicheClient']);
 //  Afficher la fiche du client
 Route::get('/{id}/client', [DemandeController::class,'afficherFicheClient']);
 //  Afficher l'historique des locations du client

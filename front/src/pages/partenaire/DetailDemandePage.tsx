@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   accepterDemande,
   lireDemande,
   refuserDemande,
+  statutVerification2fa,
   type DemandeRecue,
+  verifierCodeSession,
 } from '../../features/reservations/demandesPartenaire.api';
 import {
   CompteAReboursDemande,
@@ -20,15 +22,33 @@ import {
 } from '../../features/reservations/InterfaceDemandes';
 
 function DetailDemande({ id }: { id: string }) {
+  const navigate = useNavigate();
   const { data, erreur, reessayer } = useChargement(lireDemande, id);
+  const [sessionVerifiee, setSessionVerifiee] = useState<boolean>();
+  const [erreurSession, setErreurSession] = useState('');
   const [miseAJour, setMiseAJour] = useState<DemandeRecue>();
-  const [action, setAction] = useState<'accepter' | 'refuser' | null>(null);
+  const [action, setAction] = useState<'refuser' | null>(null);
   const [motif, setMotif] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const refusEnCours = useRef(false);
   const [erreurRefus, setErreurRefus] = useState('');
   const [message, setMessage] = useState('');
+  const [envoiAcceptation, setEnvoiAcceptation] = useState(false);
+  const acceptationEnCours = useRef(false);
+  const [erreurAcceptation, setErreurAcceptation] = useState('');
   const demande = miseAJour ?? data;
+
+  useEffect(() => {
+    let actif = true;
+    statutVerification2fa(id)
+      .then(({ verifie }) => {
+        if (actif) setSessionVerifiee(verifie);
+      })
+      .catch(cause => {
+        if (actif) setErreurSession(erreurDemande(cause));
+      });
+    return () => { actif = false; };
+  }, [id]);
 
   function appliquerDecision(resultat: DemandeRecue, confirmation: string) {
     setMiseAJour(resultat);
@@ -56,6 +76,56 @@ function DetailDemande({ id }: { id: string }) {
       refusEnCours.current = false;
       setEnvoi(false);
     }
+  }
+
+  async function accepter() {
+    if (!demande || acceptationEnCours.current) return;
+
+    acceptationEnCours.current = true;
+    setEnvoiAcceptation(true);
+    setErreurAcceptation('');
+
+    try {
+      await accepterDemande(id);
+      appliquerDecision(
+        { ...demande, statut: 'confirmee' },
+        'Réservation confirmée.',
+      );
+    } catch (cause) {
+      setErreurAcceptation(erreurDemande(cause));
+    } finally {
+      acceptationEnCours.current = false;
+      setEnvoiAcceptation(false);
+    }
+  }
+
+  if (sessionVerifiee === undefined) {
+    return <div className="ws-page"><EtatChargement erreur={erreurSession} reessayer={() => {
+      setErreurSession('');
+      setSessionVerifiee(undefined);
+      void statutVerification2fa(id)
+        .then(({ verifie }) => setSessionVerifiee(verifie))
+        .catch(cause => setErreurSession(erreurDemande(cause)));
+    }} /></div>;
+  }
+
+  if (!sessionVerifiee) {
+    return (
+      <div className="ws-page">
+        <EnteteDemandes titre="Vérifier la demande" retour="/partner/demandes" />
+        <VerificationDemande
+          id={id}
+          action="session"
+          fenetre={false}
+          annuler={() => navigate('/partner/demandes')}
+          confirmer={async code => {
+            await verifierCodeSession(id, code);
+            setSessionVerifiee(true);
+            reessayer();
+          }}
+        />
+      </div>
+    );
   }
 
   return (
@@ -125,7 +195,8 @@ function DetailDemande({ id }: { id: string }) {
                 <button
                   className="ws-btn ws-btn--primary"
                   type="button"
-                  onClick={() => setAction('accepter')}
+                  disabled={envoiAcceptation}
+                  onClick={() => void accepter()}
                 >
                   Accepter la demande
                 </button>
@@ -142,21 +213,6 @@ function DetailDemande({ id }: { id: string }) {
                 </button>
               </div>
             </>
-          )}
-
-          {action === 'accepter' && (
-            <VerificationDemande
-              id={id}
-              action="accepter"
-              annuler={() => setAction(null)}
-              confirmer={async code => {
-                await accepterDemande(id, code);
-                appliquerDecision(
-                  { ...demande, statut: 'confirmee' },
-                  'Réservation confirmée.',
-                );
-              }}
-            />
           )}
 
           {action === 'refuser' && (
@@ -209,6 +265,8 @@ function DetailDemande({ id }: { id: string }) {
               </form>
             </FenetreDemande>
           )}
+
+          {erreurAcceptation && <p className="ws-error" role="alert">{erreurAcceptation}</p>}
         </>
       )}
     </div>
