@@ -51,10 +51,26 @@ class DemandeController extends Controller
 
 
     //3. Générer et envoyer un code 2FA
+    // Vérifie d'abord si une vérification 2FA valide existe déjà pour cette reservation-partenaire
+    private function verifierVerificationExiste($user, int $reservationId): bool
+    {
+        // Si un code a déjà été utilisé (vérification effectuée) pour cette reservation, on considère que le partenaire est vérifié
+        return DB::table('codes_2fa')
+            ->where('utilisateur_id', $user->id)
+            ->where('reservation_id', $reservationId)
+            ->where('utilise', true)
+            ->where('expire_at', '>', now())
+            ->exists();
+    }
 
     private function envoyerCodeDemande($user, int $reservationId, string $usage)
     {
-        // Invalider les anciens codes de cette utilisation
+        // Si une vérification 2FA valide existe déjà pour cette reservation, ne rien faire
+        if ($this->verifierVerificationExiste($user, $reservationId)) {
+            return; // Déjà vérifié, on n'envoie pas de nouveau code
+        }
+
+        // Invalider les anciens codes de cette utilisation (même usage_code)
         DB::table('codes_2fa')
             ->where('utilisateur_id', $user->id)
             ->where('reservation_id', $reservationId)
@@ -185,6 +201,26 @@ class DemandeController extends Controller
         return response()->json($demandes);
     }
 
+    // Nouveau : Vérifier si le 2FA a été validé pour cette demande
+    public function verification2faStatut(Request $request, int $id)
+    {
+        $user = $this->partenaireConnecte($request);
+        $reservation = $this->reservationDuPartenaire($id, $user->id);
+
+        // Vérifier s'il y a une vérification valide en cours ou déjà utilisée
+        $verifie = DB::table('codes_2fa')
+            ->where('utilisateur_id', $user->id)
+            ->where('reservation_id', $id)
+            ->where('utilise', true) // Code déjà utilisé = vérification effectuée
+            ->where('expire_at', '>', now())
+            ->exists();
+
+        return response()->json([
+            'verifie' => $verifie,
+            'reservation_id' => $id
+        ]);
+    }
+
     //6. Afficher le détail d'une demande
     
    // GET /api/partenaire/demandes/{id}
@@ -222,6 +258,21 @@ class DemandeController extends Controller
             ], 422);
         }
 
+        // Vérifier si le 2FA a déjà été validé pour cette demande
+        $verifie = DB::table('codes_2fa')
+            ->where('utilisateur_id', $user->id)
+            ->where('reservation_id', $id)
+            ->where('usage_code', 'confirmation_reservation')
+            ->where('utilise', true)
+            ->where('expire_at', '>', now())
+            ->exists();
+
+        if ($verifie) {
+            return response()->json([
+                'message' => 'La vérification 2FA a déjà été effectuée pour cette demande.'
+            ]);
+        }
+
         $this->envoyerCodeDemande(
             $user,
             $reservation->id,
@@ -252,6 +303,10 @@ class DemandeController extends Controller
             ], 422);
         }
 
+        // Vérifier d'abord si le 2FA a déjà été validé pour cette demande
+        $verification2fa = $this->verification2faStatut($request, $id);
+        $verifie = $verification2fa['verifie'] ?? false;
+
         // Vérifier le code de confirmation
         $resultat = $this->verifierCodeDemande(
             $user->id,
@@ -271,6 +326,14 @@ class DemandeController extends Controller
                 'code' => $codes[$resultat] ?? 'CODE_INCORRECT',
             ], $resultat === 'limite' ? 429 : 422);
         }
+
+        // Marquer la vérification comme effectuée (code utilisé = vérification validée)
+        DB::table('codes_2fa')
+            ->where('utilisateur_id', $user->id)
+            ->where('reservation_id', $id)
+            ->where('usage_code', 'confirmation_reservation')
+            ->where('utilise', false)
+            ->update(['utilise' => true]);
 
         // Vérifier le stock et confirmer dans une transaction
         $confirmation = DB::transaction(function () use ($id, $user) {
@@ -396,6 +459,76 @@ class DemandeController extends Controller
             }
         );
 
+        return $this->traiterConfirmation($id, $user);
+    }
+
+    // Méthode commune pour traiter la confirmation après vérification
+    private function traiterConfirmation(int $id, $user)
+    {
+        $reservation = DB::table('reservations')
+            ->where('id', $id)
+            ->where('o.partenaire_id', $user->id)
+            ->join('annonces as a', 'r.annonce_id', '=', 'a.id')
+            ->join('objets as o', 'a.objet_id', '=', 'o.id')
+            ->first();
+
+        if (!$reservation || $reservation->statut !== 'en_attente') {
+            return response()->json([
+                'code' => 'DEMANDE_DEJA_TRAITEE',
+            ], 422);
+        }
+
+        $annonce = DB::table('annonces')
+            ->where('id', $reservation->annonce_id)
+            ->first();
+
+        $objet = DB::table('objets')
+            ->where('id', $annonce->objet_id)
+            ->first();
+
+        // Confirmer la réservation
+        DB::table('reservations')
+            ->where('id', $id)
+            ->update([
+                'statut' => 'confirmee',
+                'date_confirmation' => now(),
+            ]);
+
+        // Notifier le client
+        DB::table('notifications')->insert([
+            'utilisateur_id' => $reservation->client_id,
+            'type' => 'reservation',
+            'annonce_id' => $reservation->annonce_id,
+            'reservation_id' => $id,
+            'message' => 'Votre demande de réservation a été confirmée.',
+            'lu' => false,
+            'created_at' => now(),
+        ]);
+
+        // Envoyer au client le lien de paiement
+        $client = DB::table('utilisateurs')
+            ->where('id', $reservation->client_id)
+            ->first();
+
+        $frontendUrl = rtrim((string) env('FRONTEND_URL', 'http://127.0.0.1:5174'), '/');
+        $paymentUrl = $frontendUrl . '/dashboard/payments?reservation=' . $id;
+
+        Mail::raw(
+            "Bonjour {$client->prenom},\n\n"
+            . "Le partenaire a confirmé votre réservation.\n\n"
+            . "Référence : RES-{$id}\n"
+            . "Objet : {$objet->nom}\n"
+            . "Quantité : {$reservation->quantite}\n"
+            . "Date de début : {$reservation->date_debut}\n"
+            . "Date de fin : {$reservation->date_fin}\n\n"
+            . "Pour effectuer votre paiement en ligne, ouvrez ce lien :\n"
+            . $paymentUrl . "\n",
+            function ($message) use ($client) {
+                $message->to($client->email)
+                    ->subject('Paiement de votre réservation JIR');
+            }
+        );
+
         return response()->json([
             'message' => 'Réservation confirmée avec succès.',
             'reference' => 'RES-' . $id,
@@ -478,6 +611,21 @@ class DemandeController extends Controller
 
         $reservation = $this->reservationDuPartenaire($id, $user->id);
 
+        // Vérifier si le 2FA a déjà été validé pour cette demande
+        $verifie = DB::table('codes_2fa')
+            ->where('utilisateur_id', $user->id)
+            ->where('reservation_id', $id)
+            ->where('usage_code', 'fiche_client')
+            ->where('utilise', true)
+            ->where('expire_at', '>', now())
+            ->exists();
+
+        if ($verifie) {
+            return response()->json([
+                'message' => 'La vérification 2FA a déjà été effectuée pour cette demande.'
+            ]);
+        }
+
         $this->envoyerCodeDemande(
             $user,
             $reservation->id,
@@ -523,6 +671,14 @@ class DemandeController extends Controller
                 'code' => $codes[$resultat] ?? 'CODE_INCORRECT',
             ], $resultat === 'limite' ? 429 : 422);
         }
+
+        // Marquer la vérification comme effectuée
+        DB::table('codes_2fa')
+            ->where('utilisateur_id', $user->id)
+            ->where('reservation_id', $id)
+            ->where('usage_code', 'fiche_client')
+            ->where('utilise', false)
+            ->update(['utilise' => true]);
 
         // Créer un jeton temporaire pour accéder à cette fiche
         $token = Str::random(60);
@@ -581,6 +737,18 @@ class DemandeController extends Controller
         $user = $this->partenaireConnecte($request);
 
         $reservation = $this->reservationDuPartenaire($id, $user->id);
+
+        // Vérifier si le 2FA a déjà été validé pour cette demande
+        $verification2fa = $this->verification2faStatut($request, $id);
+        $verifie2fa = $verification2fa['verifie'] ?? false;
+
+        if (!$verifie2fa) {
+            // Si non vérifié, on renvoie une erreur demandant la vérification
+            return response()->json([
+                'code' => 'VERIFICATION_NECESSAIRE',
+                'message' => 'Veuillez d\'abord effectuer la vérification 2FA en ouvrant la demande.'
+            ], 403);
+        }
 
         $this->verifierAccesFicheClient($request, $id, $user->id);
 
