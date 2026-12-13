@@ -1,7 +1,6 @@
 <?php
 namespace App\Http\Controllers\Partenaire;
 use App\Http\Controllers\Controller;
-use App\Services\DisponibiliteAnnonce;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -289,6 +288,7 @@ class DemandeController extends Controller
 
             $annonce = DB::table('annonces')
                 ->where('id', $r->annonce_id)
+                ->lockForUpdate()
                 ->first();
 
             if (!$annonce) {
@@ -310,19 +310,27 @@ class DemandeController extends Controller
                 ];
             }
 
-            $reservationsConfirmees = DisponibiliteAnnonce::reservationsConfirmees(
-                (int) $objet->id,
-                (string) $r->date_debut,
-                (string) $r->date_fin
-            );
+            $autreReservationConfirmee = DB::table('reservations as autre')
+                ->join(
+                    'annonces as autre_annonce',
+                    'autre_annonce.id',
+                    '=',
+                    'autre.annonce_id'
+                )
+                ->where('autre_annonce.objet_id', $objet->id)
+                ->where('autre.id', '!=', $id)
+                ->whereIn('autre.statut', ['confirmee', 'terminee'])
+                ->whereDate('autre.date_fin', '>=', now()->toDateString())
+                ->exists();
 
-            if (!DisponibiliteAnnonce::peutReserver(
-                (int) $objet->quantite,
-                (string) $r->date_debut,
-                (string) $r->date_fin,
-                (int) $r->quantite,
-                $reservationsConfirmees
-            )) {
+            if ($autreReservationConfirmee) {
+                return [
+                    'success' => false,
+                    'code' => 'OBJET_DEJA_RESERVE',
+                ];
+            }
+
+            if ((int) $r->quantite > (int) $objet->quantite) {
                 return [
                     'success' => false,
                     'code' => 'STOCK_INSUFFISANT',
@@ -450,8 +458,7 @@ class DemandeController extends Controller
                 'type' => 'reservation',
                 'annonce_id' => $reservation->annonce_id,
                 'reservation_id' => $id,
-                'message' => 'Votre demande de réservation a été refusée. Motif : '
-                    . trim($data['motif_refus']),
+                'message' => 'Votre demande de réservation a été refusée.',
                 'lu' => false,
                 'created_at' => now(),
             ]);

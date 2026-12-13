@@ -1,5 +1,5 @@
 import { mockDashboard } from "../data/mockDashboard";
-import { once } from "./once";
+import { clearOnce, once } from "./once";
 
 const DEMO_DELAY_MS = 250;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");
@@ -111,16 +111,60 @@ export async function annulerReservation(id) {
     throw new Error("Connecte-toi pour annuler cette réservation.");
   }
 
-  const response = await fetch(
-    `${API_BASE_URL}/reservations/${encodeURIComponent(id)}/annuler`,
-    {
-      method: "PATCH",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/reservations/${encodeURIComponent(id)}/annuler`,
+      {
+        method: "PATCH",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
       },
+    );
+
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("Le serveur a renvoyé une réponse invalide.");
+    }
+
+    if (response.status === 401) {
+      throw new Error("Ta session a expiré. Reconnecte-toi.");
+    }
+
+    if (!response.ok) {
+      const error = new Error(
+        result?.message || "Impossible d’annuler cette réservation.",
+      );
+      error.status = response.status;
+      throw error;
+    }
+
+    return result;
+  } finally {
+    clearOnce(`dashboard:${token}`);
+  }
+}
+
+async function patchNotificationRead(path) {
+  if (!API_BASE_URL) {
+    throw new Error("VITE_API_BASE_URL n’est pas configurée.");
+  }
+
+  const token = localStorage.getItem("token");
+  if (!token) {
+    throw new Error("Connecte-toi pour modifier tes notifications.");
+  }
+
+  const response = await fetch(`${API_BASE_URL}/notifications/${path}`, {
+    method: "PATCH",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
     },
-  );
+  });
 
   let result;
   try {
@@ -134,10 +178,16 @@ export async function annulerReservation(id) {
   }
 
   if (!response.ok) {
-    throw new Error(
-      result?.message || "Impossible d’annuler cette réservation.",
-    );
+    throw new Error(result?.message || "Impossible de modifier la notification.");
   }
 
   return result;
+}
+
+export async function markNotificationRead(id) {
+  return patchNotificationRead(`${encodeURIComponent(id)}/lire`);
+}
+
+export async function markAllNotificationsRead() {
+  return patchNotificationRead("lire-toutes");
 }

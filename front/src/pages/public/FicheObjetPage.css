@@ -178,88 +178,6 @@
   color: #e96c32;
   fill: #fba044;
 }
-.kt-calendar {
-  padding: 17px;
-  border: 1px solid var(--line, #dbe2e5);
-  border-radius: 16px;
-  background: #fff;
-}
-.kt-calendar h2 {
-  margin: 0;
-  font-size: 18px;
-}
-.kt-calendar__head,
-.kt-calendar__nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.kt-calendar__nav button {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border: 1px solid #dbe2e5;
-  border-radius: 7px;
-  background: #fff;
-  color: #142836;
-  cursor: pointer;
-}
-.kt-calendar__nav {
-  color: #536573;
-  font-size: 12px;
-  text-transform: capitalize;
-}
-.kt-calendar__weekdays,
-.kt-calendar__days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 5px;
-  margin-top: 15px;
-  text-align: center;
-}
-.kt-calendar__weekdays {
-  color: #8a98a2;
-  font-size: 10px;
-  font-weight: 800;
-}
-.kt-calendar__days span {
-  display: grid;
-  min-height: 30px;
-  place-items: center;
-  border-radius: 7px;
-  color: #a3adb4;
-  font-size: 12px;
-}
-.kt-calendar__days span.is-available {
-  background: #e9f5ed;
-  color: #267348;
-  font-weight: 800;
-}
-.kt-calendar__days span.is-unavailable {
-  background: #fce8e7;
-  color: #a33d38;
-  font-weight: 800;
-}
-.kt-calendar__legend {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 12px 0 0;
-  color: #536573;
-  font-size: 11px;
-}
-.kt-calendar__legend i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #60b982;
-}
-.kt-calendar__legend i.is-unavailable {
-  background: #d66b65;
-}
-
 .kt-fiche__badge-premium,
 .kt-fiche__badge-rating {
   position: absolute;
@@ -727,14 +645,12 @@
   padding: 4px 8px;
   font-size: 11px;
 }
-.kt-fiche__estimator,
-.kt-calendar {
+.kt-fiche__estimator {
   gap: 9px;
   padding: 13px;
   border-radius: 11px;
 }
-.kt-fiche__estimator h2,
-.kt-calendar h2 {
+.kt-fiche__estimator h2 {
   font-size: 15px;
 }
 .kt-fiche__dates {
@@ -780,19 +696,6 @@
   font-size: 12px;
 }
 .kt-partner-card p {
-  font-size: 10px;
-}
-.kt-calendar__weekdays,
-.kt-calendar__days {
-  margin-top: 9px;
-  gap: 3px;
-}
-.kt-calendar__days span {
-  min-height: 25px;
-  font-size: 10px;
-}
-.kt-calendar__legend {
-  margin-top: 7px;
   font-size: 10px;
 }
 .kt-proposals {

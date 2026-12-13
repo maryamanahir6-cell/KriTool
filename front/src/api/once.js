@@ -19,6 +19,11 @@ export function once(key, fn, ttl = 30000) {
   return p;
 }
 
-export function clearOnce() {
-  cache.clear();
+export function clearOnce(key) {
+  if (key === undefined) {
+    cache.clear();
+    return;
+  }
+
+  cache.delete(key);
 }

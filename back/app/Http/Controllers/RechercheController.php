@@ -3,7 +3,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Services\DisponibiliteAnnonce;
 class RechercheController extends Controller{
 private function requeteAnnoncesDisponibles()
 {
@@ -13,7 +12,27 @@ private function requeteAnnoncesDisponibles()
         ->join('utilisateurs as u', 'u.id', '=', 'o.partenaire_id')
         ->where('a.statut', 'active')
         ->where('o.archive', 0)
+        ->whereDate('a.date_dispo_debut', '<=', now()->toDateString())
         ->whereDate('a.date_dispo_fin', '>=', now()->toDateString())
+        ->whereNotExists(function ($query) {
+            $query->selectRaw('1')
+                ->from('reservations as r')
+                ->join(
+                    'annonces as reservation_annonce',
+                    'reservation_annonce.id',
+                    '=',
+                    'r.annonce_id'
+                )
+                ->whereColumn('reservation_annonce.objet_id', 'o.id')
+                ->where(function ($statuts) {
+                    $statuts->where('r.statut', 'en_attente')
+                        ->orWhere(function ($confirmee) {
+                            $confirmee
+                                ->whereIn('r.statut', ['confirmee', 'terminee'])
+                                ->whereDate('r.date_fin', '>=', now()->toDateString());
+                        });
+                });
+        })
         ->select([
             'a.id as annonce_id',
             'o.id as objet_id',
@@ -145,50 +164,14 @@ public function afficher(int $id)
     return response()->json($annonce);
 }
 
-public function disponibilites(int $id)
-{
-    $annonce = DB::table('annonces as a')
-        ->join('objets as o', 'o.id', '=', 'a.objet_id')
-        ->where('a.id', $id)
-        ->where('a.statut', 'active')
-        ->where('o.archive', 0)
-        ->whereDate('a.date_dispo_fin', '>=', now()->toDateString())
-        ->first([
-            'a.id as annonce_id',
-            'o.id as objet_id',
-            'o.quantite',
-            'a.date_dispo_debut',
-            'a.date_dispo_fin',
-        ]);
-
-    if (! $annonce) {
-        return response()->json(['message' => 'Annonce introuvable.'], 404);
-    }
-
-    $reservations = DisponibiliteAnnonce::reservationsConfirmees(
-        (int) $annonce->objet_id,
-        substr((string) $annonce->date_dispo_debut, 0, 10),
-        substr((string) $annonce->date_dispo_fin, 0, 10)
-    )->map(fn ($reservation) => [
-        'date_debut' => substr((string) $reservation->date_debut, 0, 10),
-        'date_fin' => substr((string) $reservation->date_fin, 0, 10),
-        'quantite' => (int) $reservation->quantite,
-    ])->values();
-
-    return response()->json([
-        'quantite_totale' => (int) $annonce->quantite,
-        'reservations' => $reservations,
-    ]);
-}
-
 public function villes()
 {
     return response()->json(
-        DB::table('annonces')
-            ->where('statut', 'active')
-            ->distinct()//eliminer les doublent
-            ->orderBy('ville')//order alphabetique
-            ->pluck('ville')//on recuper uniqement la colonne
+        $this->requeteAnnoncesDisponibles()
+            ->reorder()
+            ->distinct()
+            ->orderBy('a.ville')
+            ->pluck('a.ville')
     );
 }
 //fonction des categorie

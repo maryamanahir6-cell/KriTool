@@ -1,29 +1,55 @@
-const cleStockage = 'kritool.alertes.objets';
+const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
+  /\/+$/,
+  "",
+);
 
-function lireIds(): number[] {
-  try {
-    const valeur = JSON.parse(localStorage.getItem(cleStockage) ?? '[]');
-    return Array.isArray(valeur)
-      ? valeur.filter((id): id is number => typeof id === 'number')
-      : [];
-  } catch {
-    return [];
+async function requeteAbonnementObjet(
+  annonceId: number,
+  method: "GET" | "PUT" | "DELETE",
+): Promise<boolean> {
+  const token = localStorage.getItem("token");
+  if (!token && method !== "GET") {
+    throw new Error("Connectez-vous pour recevoir les notifications de cet objet.");
   }
-}
+  if (!token) return false;
 
-function enregistrerIds(ids: number[]) {
-  localStorage.setItem(cleStockage, JSON.stringify(ids));
+  const response = await fetch(
+    `${apiBase}/annonces/${annonceId}/abonnement`,
+    {
+      method,
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+  const result: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message =
+      result && typeof result === "object" && "message" in result
+        ? String(result.message)
+        : `Impossible de modifier l’abonnement (HTTP ${response.status}).`;
+    throw new Error(message);
+  }
+  if (!result || typeof result !== "object" || !("abonne" in result)) {
+    throw new Error("La réponse de l’abonnement est invalide.");
+  }
+  if (typeof result.abonne !== "boolean") {
+    throw new Error("La réponse de l’abonnement est invalide.");
+  }
+
+  return result.abonne;
 }
 
 export async function verifierAbonnementObjet(annonceId: number) {
-  return lireIds().includes(annonceId);
+  return requeteAbonnementObjet(annonceId, "GET");
 }
 
 export async function activerAbonnementObjet(annonceId: number) {
-  const ids = lireIds();
-  if (!ids.includes(annonceId)) enregistrerIds([...ids, annonceId]);
+  await requeteAbonnementObjet(annonceId, "PUT");
 }
 
 export async function desactiverAbonnementObjet(annonceId: number) {
-  enregistrerIds(lireIds().filter((id) => id !== annonceId));
+  await requeteAbonnementObjet(annonceId, "DELETE");
 }
