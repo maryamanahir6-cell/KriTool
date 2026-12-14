@@ -24,7 +24,7 @@ export const typesReclamation: Record<TypeReclamation, string> = {
 
 export const statutsReclamation: Record<StatutReclamation, string> = {
   en_cours: 'En cours',
-  resolue: 'Résolue',
+  resolue: 'Traitée',
 };
 
 export type Reclamation = {
@@ -42,6 +42,44 @@ export type Reclamation = {
   cible_surnom: string;
   created_at: string;
   resolue_at: string | null;
+};
+
+export type DecisionReclamation = 'acceptee' | 'refusee';
+
+export type ReclamationAdmin = Reclamation & {
+  decision: DecisionReclamation | null;
+  auteur_surnom: string;
+  auteur_email: string;
+  cible_email: string;
+  cible_role: 'client' | 'partenaire' | 'admin';
+};
+
+export type PageReclamationsAdmin = {
+  data: ReclamationAdmin[];
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+};
+
+export type CompteAvecReclamations = {
+  compte_id: number;
+  surnom: string;
+  email: string;
+  ville: string;
+  role: 'client' | 'partenaire' | 'admin';
+  statut_compte: 'actif' | 'suspendu';
+  nombre: number;
+  en_cours: number;
+  derniere_reclamation: string | null;
+  dernier_motif: string | null;
+  seuil_atteint: boolean;
+};
+
+export type CompteursReclamationsAdmin = {
+  seuil_suspension: number;
+  total_en_cours: number;
+  comptes: CompteAvecReclamations[];
 };
 
 /** Dossier (réservation) sur lequel l'utilisateur peut encore réclamer. */

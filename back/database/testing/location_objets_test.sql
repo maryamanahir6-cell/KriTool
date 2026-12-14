@@ -68,7 +68,8 @@ CREATE TABLE `abonnements_notification` (
   `client_id` int(10) UNSIGNED NOT NULL,
   `categorie_id` int(10) UNSIGNED DEFAULT NULL,
   `ville` varchar(80) DEFAULT NULL,
-  `objet_id` int(10) UNSIGNED DEFAULT NULL COMMENT 'NULL = pas d abonnement a un objet precis'
+  `objet_id` int(10) UNSIGNED DEFAULT NULL COMMENT 'NULL = pas d abonnement a un objet precis',
+  `partenaire_id` int(10) UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -170,6 +171,8 @@ INSERT INTO `categories` (`id`, `nom`, `description`, `icone`) VALUES
 CREATE TABLE `codes_2fa` (
   `id` int(10) UNSIGNED NOT NULL,
   `utilisateur_id` int(10) UNSIGNED NOT NULL,
+  `reservation_id` int(10) UNSIGNED DEFAULT NULL,
+  `usage_code` enum('confirmation_reservation','fiche_client','profil_partenaire','session_demande') DEFAULT NULL,
   `code_hash` varchar(255) NOT NULL,
   `expire_at` datetime NOT NULL COMMENT 'ex. 5 minutes apres la creation',
   `essais` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Limiter a 3-5 essais',
@@ -339,7 +342,7 @@ INSERT INTO `parametres` (`cle`, `valeur`, `description`) VALUES
 ('delai_relance_avis_jours', '3', 'Jours avant relance d un formulaire d evaluation non rempli'),
 ('duree_validite_code_2fa_min', '5', 'Validite du code 2FA en minutes'),
 ('essais_max_2fa', '3', 'Nombre d essais maximum pour le code 2FA'),
-('seuil_suspension', '3', 'Nombre de reclamations visant une personne avant suspension de son compte');
+('seuil_suspension', '5', 'Nombre de reclamations acceptees avant suspension de son compte');
 
 -- --------------------------------------------------------
 
@@ -376,6 +379,7 @@ CREATE TABLE `reclamations` (
   `description` text NOT NULL,
   `piece_jointe` varchar(255) DEFAULT NULL,
   `statut` enum('en_cours','resolue') NOT NULL DEFAULT 'en_cours',
+  `decision` enum('acceptee','refusee') DEFAULT NULL,
   `resolue_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp()
 ) ;
@@ -483,9 +487,12 @@ INSERT INTO `utilisateurs` (`id`, `nom`, `prenom`, `surnom`, `email`, `mot_de_pa
 --
 ALTER TABLE `abonnements_notification`
   ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_abonnement_client_objet` (`client_id`,`objet_id`),
+  ADD UNIQUE KEY `uq_abonnement_client_partenaire` (`client_id`,`partenaire_id`),
   ADD KEY `idx_abonnements_client` (`client_id`),
   ADD KEY `idx_abonnements_filtre` (`categorie_id`,`ville`),
-  ADD KEY `idx_abonnements_objet` (`objet_id`);
+  ADD KEY `idx_abonnements_objet` (`objet_id`),
+  ADD KEY `idx_abonnement_partenaire` (`partenaire_id`);
 
 --
 -- Index pour la table `annonces`
@@ -516,7 +523,8 @@ ALTER TABLE `categories`
 --
 ALTER TABLE `codes_2fa`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_codes_2fa_user` (`utilisateur_id`,`utilise`,`expire_at`);
+  ADD KEY `idx_codes_2fa_user` (`utilisateur_id`,`utilise`,`expire_at`),
+  ADD KEY `fk_codes_2fa_reservation` (`reservation_id`);
 
 --
 -- Index pour la table `evaluations`
@@ -577,6 +585,7 @@ ALTER TABLE `reclamations`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_reclamations_reservation` (`reservation_id`),
   ADD KEY `idx_reclamations_cible` (`cible_id`),
+  ADD KEY `idx_reclamations_cible_decision` (`cible_id`,`decision`),
   ADD KEY `fk_reclamations_auteur` (`auteur_id`);
 
 --
@@ -689,7 +698,8 @@ ALTER TABLE `utilisateurs`
 ALTER TABLE `abonnements_notification`
   ADD CONSTRAINT `fk_abonnements_categorie` FOREIGN KEY (`categorie_id`) REFERENCES `categories` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_abonnements_client` FOREIGN KEY (`client_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_abonnements_objet` FOREIGN KEY (`objet_id`) REFERENCES `objets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_abonnements_objet` FOREIGN KEY (`objet_id`) REFERENCES `objets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_abonnement_partenaire` FOREIGN KEY (`partenaire_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE;
 
 --
 -- Contraintes pour la table `annonces`
@@ -707,7 +717,8 @@ ALTER TABLE `annulations`
 -- Contraintes pour la table `codes_2fa`
 --
 ALTER TABLE `codes_2fa`
-  ADD CONSTRAINT `fk_codes_2fa_utilisateur` FOREIGN KEY (`utilisateur_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_codes_2fa_utilisateur` FOREIGN KEY (`utilisateur_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_codes_2fa_reservation` FOREIGN KEY (`reservation_id`) REFERENCES `reservations` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Contraintes pour la table `evaluations`

@@ -267,7 +267,7 @@ class ReclamationController extends Controller
         ], 201);
     }
 
-    /** Notifications aux administrateurs et alerte administrative au seuil. */
+    /** Notifier les administrateurs qu'une réclamation attend une décision. */
     private function avertirApresDepot(int $reclamationId): void
     {
         $rc = DB::table('reclamations')->where('id', $reclamationId)->first();
@@ -281,16 +281,187 @@ class ReclamationController extends Controller
                 "Nouvelle réclamation déposée à examiner ({$reference}).", $rc->reservation_id, $rc->id);
         }
 
-        $seuil = $this->seuilSuspension();
-        $nombre = DB::table('reclamations')->where('cible_id', $rc->cible_id)->count();
-        if ($nombre === $seuil) { // franchissement exact : une seule alerte
-            $surnom = DB::table('utilisateurs')->where('id', $rc->cible_id)->value('surnom');
-            foreach ($admins as $adminId) {
-                $this->notifier($adminId, 'compte',
-                    "Le compte {$surnom} a atteint {$seuil} réclamations : suspension à examiner.",
-                    $rc->reservation_id, $rc->id);
-            }
+    }
+
+    /** GET /api/admin/reclamations – dossiers visibles par les administrateurs. */
+    public function adminIndex(Request $request)
+    {
+        $this->admin($request);
+
+        $filtres = $request->validate([
+            'statut' => ['nullable', Rule::in(['en_cours', 'resolue'])],
+            'decision' => ['nullable', Rule::in(['acceptee', 'refusee'])],
+            'q' => 'nullable|string|max:150',
+            'per_page' => 'nullable|integer|min:1|max:50',
+            'page' => 'nullable|integer|min:1',
+        ]);
+
+        $requete = DB::table('reclamations as rc')
+            ->join('reservations as r', 'rc.reservation_id', '=', 'r.id')
+            ->join('annonces as a', 'r.annonce_id', '=', 'a.id')
+            ->join('objets as o', 'a.objet_id', '=', 'o.id')
+            ->join('utilisateurs as auteur', 'rc.auteur_id', '=', 'auteur.id')
+            ->join('utilisateurs as cible', 'rc.cible_id', '=', 'cible.id')
+            ->select(
+                'rc.*',
+                'o.nom as objet_nom',
+                'auteur.surnom as auteur_surnom',
+                'auteur.email as auteur_email',
+                'cible.surnom as cible_surnom',
+                'cible.email as cible_email',
+                'cible.role as cible_role'
+            );
+
+        if (!empty($filtres['statut'])) {
+            $requete->where('rc.statut', $filtres['statut']);
         }
+        if (!empty($filtres['decision'])) {
+            $requete->where('rc.decision', $filtres['decision']);
+        }
+        if (!empty($filtres['q'])) {
+            $terme = trim($filtres['q']);
+            $requete->where(function ($q) use ($terme) {
+                $motif = '%' . $terme . '%';
+                $q->where('rc.sujet', 'like', $motif)
+                    ->orWhere('auteur.surnom', 'like', $motif)
+                    ->orWhere('auteur.email', 'like', $motif)
+                    ->orWhere('cible.surnom', 'like', $motif)
+                    ->orWhere('cible.email', 'like', $motif);
+
+                if (preg_match('/^(?:REC|RES)-?(\d+)$/i', $terme, $reference)) {
+                    $q->orWhere('rc.id', (int) $reference[1])
+                        ->orWhere('r.id', (int) $reference[1]);
+                }
+            });
+        }
+
+        $page = $requete
+            ->orderByRaw("CASE WHEN rc.statut = 'en_cours' THEN 0 ELSE 1 END")
+            ->orderByDesc('rc.created_at')
+            ->orderByDesc('rc.id')
+            ->paginate((int) ($filtres['per_page'] ?? 20))
+            ->appends($request->query())
+            ->through(function ($r) {
+                return array_merge($this->formater($r), [
+                    'decision'      => $r->decision,
+                    'auteur_surnom' => $r->auteur_surnom,
+                    'auteur_email'  => $r->auteur_email,
+                    'cible_email'   => $r->cible_email,
+                    'cible_role'    => $r->cible_role,
+                ]);
+            });
+
+        return response()->json($page);
+    }
+
+    /** PATCH /api/admin/reclamations/{id}/decision – décider si le dossier compte. */
+    public function decider(Request $request, int $id)
+    {
+        $this->admin($request);
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['acceptee', 'refusee'])],
+        ]);
+
+        $resultat = DB::transaction(function () use ($id, $data) {
+            $reclamation = DB::table('reclamations')->where('id', $id)->lockForUpdate()->first();
+            abort_if(!$reclamation, 404, 'Réclamation introuvable.');
+            abort_if(
+                $reclamation->statut !== 'en_cours' || $reclamation->decision !== null,
+                409,
+                'Cette réclamation a déjà été traitée.'
+            );
+
+            $compte = DB::table('utilisateurs')
+                ->where('id', $reclamation->cible_id)
+                ->lockForUpdate()
+                ->first();
+            abort_if(!$compte, 404, 'Compte concerné introuvable.');
+
+            DB::table('reclamations')->where('id', $id)->update([
+                'decision'   => $data['decision'],
+                'statut'     => 'resolue',
+                'resolue_at' => now(),
+            ]);
+
+            $nombreAcceptees = DB::table('reclamations')
+                ->where('cible_id', $reclamation->cible_id)
+                ->where('decision', 'acceptee')
+                ->count();
+            $suspenduMaintenant = $data['decision'] === 'acceptee'
+                && $nombreAcceptees >= $this->seuilSuspension()
+                && $compte->statut_compte !== 'suspendu';
+
+            if ($suspenduMaintenant) {
+                DB::table('utilisateurs')->where('id', $compte->id)->update([
+                    'statut_compte'    => 'suspendu',
+                    'motif_suspension' => 'Seuil de réclamations acceptées atteint.',
+                    'date_suspension'  => now(),
+                ]);
+
+                $this->notifier(
+                    (int) $compte->id,
+                    'compte',
+                    'Votre compte a été suspendu après avoir atteint le seuil de réclamations acceptées.',
+                    (int) $reclamation->reservation_id,
+                    $id
+                );
+
+                $admins = DB::table('utilisateurs')
+                    ->where('role', 'admin')
+                    ->where('statut_compte', 'actif')
+                    ->pluck('id');
+                foreach ($admins as $adminId) {
+                    $this->notifier(
+                        (int) $adminId,
+                        'compte',
+                        "Le compte {$compte->surnom} a été suspendu après {$nombreAcceptees} réclamations acceptées.",
+                        (int) $reclamation->reservation_id,
+                        $id
+                    );
+                }
+            }
+
+            $this->notifier(
+                (int) $reclamation->auteur_id,
+                'reclamation',
+                "Votre réclamation REC-{$id} a été traitée.",
+                (int) $reclamation->reservation_id,
+                $id
+            );
+
+            return [
+                'nombre_acceptees' => (int) $nombreAcceptees,
+                'statut_compte' => $suspenduMaintenant ? 'suspendu' : $compte->statut_compte,
+                'suspendu_maintenant' => $suspenduMaintenant,
+            ];
+        });
+
+        return response()->json([
+            'message' => 'La réclamation a été traitée.',
+            'statut' => 'resolue',
+            'decision' => $data['decision'],
+            ...$resultat,
+        ]);
+    }
+
+    /** PATCH /api/admin/comptes/{id}/reactiver – réactiver un compte suspendu. */
+    public function reactiverCompte(Request $request, int $id)
+    {
+        $this->admin($request);
+
+        $compte = DB::table('utilisateurs')->where('id', $id)->first();
+        abort_if(!$compte, 404, 'Compte introuvable.');
+
+        DB::table('utilisateurs')->where('id', $id)->update([
+            'statut_compte'    => 'actif',
+            'motif_suspension' => null,
+            'date_suspension'  => null,
+        ]);
+
+        return response()->json([
+            'message' => 'Le compte a été réactivé.',
+            'statut_compte' => 'actif',
+        ]);
     }
 
     /** GET /api/reclamations/{id} – auteur ou administrateur uniquement. */
@@ -331,23 +502,33 @@ class ReclamationController extends Controller
 
         $comptes = DB::table('reclamations as rc')
             ->join('utilisateurs as u', 'rc.cible_id', '=', 'u.id')
-            ->groupBy('u.id', 'u.surnom', 'u.role', 'u.statut_compte')
+            ->whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('reclamations as reclamation_acceptee')
+                    ->whereColumn('reclamation_acceptee.cible_id', 'u.id')
+                    ->where('reclamation_acceptee.decision', 'acceptee');
+            })
+            ->groupBy('u.id', 'u.surnom', 'u.email', 'u.ville', 'u.role', 'u.statut_compte')
             ->select(
-                'u.id', 'u.surnom', 'u.role', 'u.statut_compte',
-                DB::raw('COUNT(*) as nombre'),
-                DB::raw("SUM(rc.statut = 'en_cours') as en_cours"),
-                DB::raw('MAX(rc.created_at) as derniere_reclamation')
+                'u.id', 'u.surnom', 'u.email', 'u.ville', 'u.role', 'u.statut_compte',
+                DB::raw("SUM(CASE WHEN rc.decision = 'acceptee' THEN 1 ELSE 0 END) as nombre"),
+                DB::raw("SUM(CASE WHEN rc.statut = 'en_cours' THEN 1 ELSE 0 END) as en_cours"),
+                DB::raw('MAX(rc.created_at) as derniere_reclamation'),
+                DB::raw("(SELECT r2.sujet FROM reclamations as r2 WHERE r2.cible_id = u.id AND r2.decision = 'acceptee' ORDER BY r2.created_at DESC, r2.id DESC LIMIT 1) as dernier_motif")
             )
             ->orderByDesc('nombre')->orderBy('u.surnom')
             ->get()
             ->map(fn ($c) => [
                 'compte_id'            => (int) $c->id,
                 'surnom'               => $c->surnom,
+                'email'                => $c->email,
+                'ville'                => $c->ville,
                 'role'                 => $c->role,
                 'statut_compte'        => $c->statut_compte,
                 'nombre'               => (int) $c->nombre,
                 'en_cours'             => (int) $c->en_cours,
                 'derniere_reclamation' => $c->derniere_reclamation,
+                'dernier_motif'        => $c->dernier_motif,
                 'seuil_atteint'        => (int) $c->nombre >= $seuil,
             ])->values();
 

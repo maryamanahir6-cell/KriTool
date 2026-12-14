@@ -1,0 +1,297 @@
+.reclamations-admin {
+  display: grid;
+  gap: 20px;
+}
+
+.reclamations-admin__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.reclamations-admin__stat {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: clamp(18px, 2vw, 24px);
+  border: 1px solid var(--reclamation-line, #e3e9ee);
+  border-radius: 18px;
+  background: var(--reclamation-surface, #fff);
+  box-shadow: var(--ws-shadow, 0 8px 26px rgb(32 48 71 / 6%));
+}
+
+.reclamations-admin__stat strong {
+  color: var(--reclamation-ink, #182438);
+  font-size: 1.65rem;
+}
+
+.reclamations-admin__stat span,
+.reclamations-admin__section .k-admin-panel-head > span {
+  color: var(--reclamation-muted, #53637a);
+  font-size: .9rem;
+}
+
+.reclamations-admin__section {
+  min-width: 0;
+}
+
+.reclamations-admin__section > .k-admin-panel-head {
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--reclamation-line, #e3e9ee);
+}
+
+.reclamations-admin__filters {
+  display: grid;
+  grid-template-columns: minmax(150px, .7fr) minmax(180px, .8fr) minmax(230px, 1.4fr);
+  align-items: end;
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.reclamations-admin__filters--accounts {
+  grid-template-columns: minmax(180px, .7fr) minmax(240px, 1.3fr);
+}
+
+.reclamations-admin .reclamations-status-filter {
+  min-width: 0;
+}
+
+.reclamations-admin .reclamations-status-filter__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--reclamation-ink, #182438);
+}
+
+.reclamations-admin .reclamations-status-filter__control {
+  min-height: 44px;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.reclamations-admin .reclamations-status-filter__control select,
+.reclamations-admin .reclamations-status-filter__control input {
+  min-height: 42px;
+  font-size: 13px;
+}
+
+.reclamations-admin .reclamations-status-filter__control input {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 4px 6px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--reclamation-ink, #182438);
+  font: inherit;
+}
+
+.reclamations-admin__liste {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reclamations-admin__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+  color: var(--reclamation-muted, #53637a);
+}
+
+.reclamations-admin__pagination > div {
+  display: flex;
+  gap: 8px;
+}
+
+.reclamations-admin__dossier {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--reclamation-line, #e3e9ee);
+  border-radius: 14px;
+  background: #fbfcfe;
+}
+
+.reclamations-admin__dossier-entete,
+.reclamations-admin__badges,
+.reclamations-admin__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.reclamations-admin__dossier h3 {
+  margin: 3px 0 0;
+  color: var(--reclamation-ink, #182438);
+}
+
+.reclamations-admin__reference {
+  margin: 0;
+  color: var(--reclamation-muted, #53637a);
+  font-size: .82rem;
+}
+
+.reclamations-admin__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 18px;
+}
+
+.reclamations-admin__meta p {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.reclamations-admin__meta strong {
+  color: var(--reclamation-muted, #53637a);
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.reclamations-admin__description {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--ws-subtle, #f3f6f8);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reclamations-admin__actions {
+  justify-content: flex-start;
+}
+
+.reclamations-admin__actions .k-admin-button,
+.reclamations-admin__dossier > .k-admin-button,
+.reclamations-admin__table .k-admin-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.reclamations-admin .k-admin-button {
+  min-height: 40px;
+  border-radius: 12px;
+  background: var(--ws-subtle, #f3f6f8);
+  font-weight: 700;
+}
+
+.reclamations-admin .reclamations-admin__accepter {
+  border-color: var(--reclamation-cta, #f47721);
+  background: var(--reclamation-cta, #f47721) !important;
+  color: #fff;
+}
+
+.reclamations-admin .reclamations-admin__accepter:hover:enabled {
+  background: #dc6515 !important;
+}
+
+.reclamations-admin .reclamations-admin__refuser {
+  color: #972d29;
+  border-color: #f0c5c2;
+}
+
+.reclamations-admin .reclamations-admin__reactiver {
+  color: #176344;
+}
+
+.reclamations-admin__table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.reclamations-admin__table {
+  width: 100%;
+  min-width: 920px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.reclamations-admin__table th {
+  padding: 12px 10px;
+  color: var(--reclamation-muted, #53637a);
+  font-size: .78rem;
+  text-transform: uppercase;
+}
+
+.reclamations-admin__table td {
+  padding: 14px 10px;
+  border-top: 1px solid var(--reclamation-line, #e3e9ee);
+  vertical-align: middle;
+}
+
+.reclamations-admin__table td:first-child {
+  display: grid;
+  gap: 3px;
+}
+
+.reclamations-admin__table td:first-child span {
+  color: var(--reclamation-muted, #53637a);
+  font-size: .84rem;
+}
+
+.reclamations-admin__compteur {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #eaf0f6;
+  color: #324960;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.reclamations-admin__compteur.is-seuil {
+  background: #fce8e7;
+  color: #972d29;
+}
+
+.reclamations-admin__aucune-action {
+  color: var(--reclamation-muted, #53637a);
+}
+
+.reclamations-admin .k-admin-status[data-statut="en_cours"] {
+  background: #fff1de;
+  color: #874300;
+}
+
+.reclamations-admin .k-admin-status[data-statut="resolue"],
+.reclamations-admin .k-admin-status[data-statut="actif"],
+.reclamations-admin .k-admin-status[data-statut="acceptee"] {
+  background: #e3f5eb;
+  color: #176344;
+}
+
+.reclamations-admin .k-admin-status[data-statut="suspendu"],
+.reclamations-admin .k-admin-status[data-statut="refusee"] {
+  background: #fce8e7;
+  color: #972d29;
+}
+
+@media (max-width: 760px) {
+  .reclamations-admin__stats {
+    grid-template-columns: 1fr;
+  }
+
+  .reclamations-admin__filters,
+  .reclamations-admin__filters--accounts {
+    grid-template-columns: 1fr;
+  }
+
+  .reclamations-admin__meta {
+    grid-template-columns: 1fr;
+  }
+}

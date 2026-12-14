@@ -123,7 +123,7 @@ class PartenaireAnnonceGestionTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.annonce_id', $annonceId)
             ->assertJsonPath('data.photo_url', '/storage/objets/10/photo.jpg')
-            ->assertJsonPath('data.photos.0', '/storage/objets/10/photo.jpg')
+            ->assertJsonPath('data.photos.0.url', '/storage/objets/10/photo.jpg')
             ->assertJsonStructure([
                 'data' => ['nom', 'photos']
             ]);

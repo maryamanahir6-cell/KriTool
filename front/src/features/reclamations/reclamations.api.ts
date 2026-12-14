@@ -1,5 +1,7 @@
 import type {
-  DossierReclamable, NouvelleReclamation, Reclamation, StatutReclamation,
+  CompteursReclamationsAdmin, DecisionReclamation, DossierReclamable,
+  NouvelleReclamation, PageReclamationsAdmin, Reclamation, ReclamationAdmin,
+  StatutReclamation,
 } from './reclamations.types';
 import { getSessionToken } from '../auth/sessionToken';
 
@@ -65,6 +67,59 @@ export async function deposerReclamation(valeurs: NouvelleReclamation) {
 
   return json<{ message: string; reclamation: Reclamation }>(
     await requete('/reclamations', { method: 'POST', body: formulaire }),
+  );
+}
+
+export async function listerReclamationsAdmin(
+  filtres: {
+    page: number;
+    statut: '' | StatutReclamation;
+    decision: '' | DecisionReclamation;
+    q: string;
+  },
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    page: String(filtres.page),
+    per_page: '20',
+  });
+  if (filtres.statut) params.set('statut', filtres.statut);
+  if (filtres.decision) params.set('decision', filtres.decision);
+  if (filtres.q.trim()) params.set('q', filtres.q.trim());
+
+  const data = await json<PageReclamationsAdmin>(
+    await requete(`/admin/reclamations?${params}`, { signal }),
+  );
+  if (!Array.isArray(data.data) || !Number.isInteger(data.current_page)
+    || !Number.isInteger(data.last_page) || !Number.isInteger(data.total)) {
+    throw new Error('La page des réclamations reçue est invalide.');
+  }
+  return data;
+}
+
+export async function listerComptesAvecReclamations(signal?: AbortSignal) {
+  const data = await json<CompteursReclamationsAdmin>(
+    await requete('/admin/reclamations/comptes', { signal }),
+  );
+  if (!data || !Array.isArray(data.comptes) || !Number.isInteger(data.seuil_suspension)) {
+    throw new Error('Les compteurs de réclamations reçus sont invalides.');
+  }
+  return data;
+}
+
+export async function deciderReclamation(id: number, decision: DecisionReclamation) {
+  return json<{ message: string; decision: DecisionReclamation; statut_compte: string }>(
+    await requete(`/admin/reclamations/${id}/decision`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision }),
+    }),
+  );
+}
+
+export async function reactiverCompteAvecReclamations(id: number) {
+  return json<{ message: string; statut_compte: 'actif' }>(
+    await requete(`/admin/comptes/${id}/reactiver`, { method: 'PATCH' }),
   );
 }
 
