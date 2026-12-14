@@ -30,8 +30,13 @@ protected static function booted(): void
 public function workspaceRoles(): array
 {
     $roles = $this->roles;
-    if (!$roles && $this->role) {
-        return [$this->role];
+    if (is_string($roles)) {
+        $roles = json_decode($roles, true);
+    }
+
+    $roles = is_array($roles) ? array_filter($roles, 'is_string') : [];
+    if ($this->role) {
+        $roles[] = $this->role;
     }
 
     return array_values(array_unique($roles));
@@ -40,5 +45,10 @@ public function workspaceRoles(): array
 public function getAuthPassword(){
        return $this->mot_de_passe;
 } 
+
+public function hasActiveRole(string $role): bool
+{
+    return in_array($role, $this->workspaceRoles(), true);
+}
 
 }

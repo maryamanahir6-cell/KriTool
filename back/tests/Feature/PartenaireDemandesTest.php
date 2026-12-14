@@ -116,6 +116,20 @@ class PartenaireDemandesTest extends TestCase
 
         Sanctum::actingAs($partenaire);
 
+        DB::table('codes_2fa')->insert([
+            'utilisateur_id' => $partenaire->id,
+            'reservation_id' => $reservationId,
+            'usage_code' => 'session_demande',
+            'code_hash' => Hash::make('123456'),
+            'expire_at' => now()->addMinutes(5),
+            'essais' => 0,
+            'utilise' => false,
+            'created_at' => now(),
+        ]);
+        $this->postJson('/api/partenaire/demandes/' . $reservationId . '/verifier-code', [
+            'code' => '123456',
+        ])->assertOk();
+
         $this->getJson('/api/partenaire/demandes/' . $reservationId)
             ->assertOk()
             ->assertJsonPath('reference', 'RES-' . $reservationId)
@@ -157,6 +171,24 @@ class PartenaireDemandesTest extends TestCase
         $message = 'Votre demande de réservation a été refusée.';
 
         Sanctum::actingAs($partenaire);
+
+        $this->patchJson('/api/partenaire/demandes/' . $reservationId . '/refuser', [
+            'motif_refus' => 'Indisponible',
+        ])->assertForbidden()->assertJsonPath('code', 'VERIFICATION_NECESSAIRE');
+
+        DB::table('codes_2fa')->insert([
+            'utilisateur_id' => $partenaire->id,
+            'reservation_id' => $reservationId,
+            'usage_code' => 'session_demande',
+            'code_hash' => Hash::make('123456'),
+            'expire_at' => now()->addMinutes(5),
+            'essais' => 0,
+            'utilise' => false,
+            'created_at' => now(),
+        ]);
+        $this->postJson('/api/partenaire/demandes/' . $reservationId . '/verifier-code', [
+            'code' => '123456',
+        ])->assertOk();
 
         $this->patchJson('/api/partenaire/demandes/' . $reservationId . '/refuser', [
             'motif_refus' => 'Indisponible',
@@ -205,7 +237,7 @@ class PartenaireDemandesTest extends TestCase
         DB::table('codes_2fa')->insert([
             'utilisateur_id' => $partenaire->id,
             'reservation_id' => $reservationId,
-            'usage_code' => 'confirmation_reservation',
+            'usage_code' => 'session_demande',
             'code_hash' => Hash::make('123456'),
             'expire_at' => now()->subMinute(),
             'essais' => 0,
@@ -215,7 +247,7 @@ class PartenaireDemandesTest extends TestCase
 
         Sanctum::actingAs($partenaire);
 
-        $this->postJson('/api/partenaire/demandes/' . $reservationId . '/accepter', [
+        $this->postJson('/api/partenaire/demandes/' . $reservationId . '/verifier-code', [
             'code' => '123456',
         ])
             ->assertUnprocessable()

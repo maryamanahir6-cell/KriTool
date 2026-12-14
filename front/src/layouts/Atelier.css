@@ -98,7 +98,7 @@
   min-height: 150px;
   padding: clamp(18px, 2.6vw, 32px);
   background: linear-gradient(90deg, #edf2fb 32%, rgb(237 242 251 / 68%) 70%, rgb(237 242 251 / 25%)),
-              url("../../assets/workshop.webp") right 37% / cover;
+              url("../assets/workshop.webp") right 37% / cover;
   border: 1px solid var(--dashboard-line);
   border-radius: 21px;
   box-shadow: var(--atelier-shadow);

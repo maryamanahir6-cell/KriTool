@@ -1,15 +1,17 @@
-import { CalendarDays, MessageSquare, Package } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, MessageSquare, Package } from "lucide-react";
 import "./NotificationListItem.css";
 
 const CATEGORY_CONFIG = {
   reservation: { icon: CalendarDays, label: "Réservation" },
   announcement: { icon: Package, label: "Annonce" },
   comment: { icon: MessageSquare, label: "Commentaire" },
+  payment: { icon: Check, label: "Paiement" },
 };
 
 export default function NotificationListItem({
   notification,
   compact = false,
+  showArrow = false,
   onSelect,
 }) {
   const config =
@@ -54,6 +56,11 @@ export default function NotificationListItem({
 
       {!notification.read && (
         <span className="notification-item__unread-dot" aria-label="Non lue" />
+      )}
+      {showArrow && (
+        <span className="notification-item__arrow" aria-hidden="true">
+          <ChevronRight size={16} />
+        </span>
       )}
     </button>
   );

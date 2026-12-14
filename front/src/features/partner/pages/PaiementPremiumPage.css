@@ -1,0 +1,292 @@
+.premium-payment-page {
+  gap: 20px;
+}
+
+.premium-payment-hero {
+  position: relative;
+  min-height: 132px;
+  box-sizing: border-box;
+  padding: 18px 22px;
+  overflow: hidden;
+  border: 1px solid #e4eaf3;
+  border-radius: 20px;
+  background:
+    linear-gradient(90deg, #f8faff 0%, rgb(248 250 255 / 96%) 38%, rgb(248 250 255 / 76%) 62%, rgb(248 250 255 / 20%) 100%),
+    url('../../../assets/workshop.webp') center 43% / cover;
+  box-shadow: 0 12px 30px rgb(34 69 119 / 8%);
+}
+
+.premium-payment-hero h1 {
+  margin-bottom: 8px;
+}
+
+.premium-payment-hero h1 span {
+  color: #f47716;
+}
+
+.premium-payment-hero p {
+  color: #526785;
+  font-weight: 600;
+}
+
+.premium-payment-back {
+  flex: 0 0 auto;
+  justify-content: center;
+  border: 1px solid #9dbdf0;
+  border-radius: 999px;
+  color: #0756ac;
+  background: rgb(255 255 255 / 90%);
+}
+
+.premium-payment-back:hover {
+  border-color: #0756ac;
+  color: #064b97;
+  background: #fff;
+}
+
+.premium-payment-checkout {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  width: min(100%, 1180px);
+  gap: 18px;
+}
+
+.premium-payment-form,
+.premium-payment-summary {
+  padding: 20px;
+  border-color: #e0e8f4;
+  border-radius: 20px;
+  box-shadow: 0 12px 30px rgb(34 69 119 / 8%);
+}
+
+.premium-payment-heading-icon {
+  width: 58px;
+  height: 58px;
+  flex-basis: 58px;
+  border: 0;
+  border-radius: 50%;
+  color: #0756ac;
+  background: #e6efff;
+}
+
+.premium-payment-form .ws-checkout__heading {
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.premium-payment-form .ws-checkout__heading h2 {
+  color: #172f54;
+  font-size: 1.2rem;
+}
+
+.premium-payment-form .ws-checkout__heading p {
+  font-size: 0.84rem;
+}
+
+.premium-payment-card {
+  gap: 14px;
+}
+
+.premium-payment-card .premium-payment-number,
+.premium-payment-card-row label {
+  color: #263d5e;
+  font-size: 0.82rem;
+}
+
+.premium-payment-input {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  height: 50px;
+  box-sizing: border-box;
+  padding: 0 13px;
+  border: 1px solid #dce5f2;
+  border-radius: 12px;
+  color: #6c7f9a;
+  background: #fff;
+}
+
+.premium-payment-input:focus-within {
+  border-color: #6f9fe6;
+  box-shadow: 0 0 0 3px rgb(64 126 210 / 12%);
+}
+
+.premium-payment-input input,
+.premium-payment-card .premium-payment-input input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0 !important;
+  outline: 0;
+  color: #1d3557;
+  background: transparent;
+  box-shadow: none;
+}
+
+.premium-payment-input img {
+  width: 47px;
+  max-height: 30px;
+  object-fit: contain;
+}
+
+.premium-payment-card-row {
+  gap: 14px;
+}
+
+.premium-payment-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(100deg, #ff791b, #f15b0b);
+  box-shadow: 0 9px 18px rgb(239 100 19 / 20%);
+  font-size: 0.98rem;
+}
+
+.premium-payment-submit:hover {
+  background: linear-gradient(100deg, #f26a11, #dc4d06);
+}
+
+.premium-payment-secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 0;
+  color: #6a7c96;
+  font-size: 0.78rem;
+}
+
+.premium-payment-secure svg {
+  color: #345b8c;
+}
+
+.premium-payment-summary {
+  position: static;
+  overflow: hidden;
+  background: #fff;
+}
+
+.premium-payment-product {
+  display: grid;
+  gap: 14px;
+  margin: -4px -4px 12px;
+  padding: 14px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(120deg, #173f73, #1468ad);
+}
+
+.premium-payment-product-image {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 142px;
+  overflow: hidden;
+  border-radius: 12px;
+  color: #e9f1ff;
+  background: rgb(255 255 255 / 14%);
+}
+
+.premium-payment-product-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.premium-payment-product-title {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.premium-payment-product-title strong {
+  font-size: 1.02rem;
+}
+
+.premium-payment-product-title small {
+  color: #e1edfb;
+}
+
+.premium-payment-product-title small[role='status'] {
+  color: #fff0c2;
+}
+
+.premium-payment-summary .ws-checkout__line {
+  align-items: center;
+  padding-block: 16px;
+}
+
+.premium-payment-summary .ws-checkout__line span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.premium-payment-summary .ws-checkout__line span svg {
+  color: #245c9d;
+}
+
+.premium-payment-duration {
+  padding: 7px 13px;
+  border-radius: 999px;
+  color: #0756ac !important;
+  background: #e8f0ff;
+}
+
+.premium-payment-summary .ws-checkout__total {
+  align-items: center;
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.premium-payment-summary .ws-checkout__total strong {
+  color: #ed680f;
+  font-size: clamp(1.35rem, 2vw, 1.8rem);
+}
+
+@media (max-width: 800px) {
+  .premium-payment-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    min-height: 0;
+    padding: 18px;
+    background:
+      linear-gradient(90deg, rgb(248 250 255 / 95%), rgb(248 250 255 / 78%)),
+      url('../../../assets/workshop.webp') center / cover;
+  }
+
+  .premium-payment-back {
+    align-self: flex-start;
+  }
+
+  .premium-payment-checkout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .premium-payment-summary {
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .premium-payment-form,
+  .premium-payment-summary {
+    padding: 15px;
+    border-radius: 16px;
+  }
+
+  .premium-payment-card-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .premium-payment-product-image {
+    height: 118px;
+  }
+}

@@ -13,6 +13,7 @@ import { useLogout } from "../shared/hooks/useLogout";
 import useTheme from "../shared/hooks/useTheme";
 import MotionToggleButton from "../shared/ui/MotionToggleButton";
 import logoMark from "../assets/logoKritool.webp?no-inline";
+import { getSessionToken } from "../features/auth/sessionToken";
 import "./Navbar.css";
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
@@ -82,7 +83,7 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
   const { pathname } = location;
   const menuOpen = openPath === pathname;
   const authState = { authBackground: location };
-  const dashboard = usePublicWorkspace(authOpen ? null : localStorage.getItem("token"));
+  const dashboard = usePublicWorkspace(authOpen ? null : getSessionToken());
   const notificationsPath = dashboard ? notificationsByDashboard[dashboard] : null;
   const { logout, busy, error } = useLogout();
 

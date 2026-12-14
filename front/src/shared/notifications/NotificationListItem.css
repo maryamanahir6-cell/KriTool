@@ -43,6 +43,11 @@
   background: #e8f5ee;
   color: #27865f;
 }
+.notification-item__icon--payment {
+  background: #16a34a;
+  color: #fff;
+  box-shadow: 0 0 0 4px #e8f7ee;
+}
 .notification-item__content {
   display: grid;
   flex: 1;
@@ -103,29 +108,39 @@
   outline-offset: -2px;
 }
 .notification-item--compact {
-  gap: 9px;
-  padding: 10px 12px;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
 }
 .notification-item--compact .notification-item__icon {
-  width: 30px;
-  height: 30px;
-  flex-basis: 30px;
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
 }
 .notification-item--compact .notification-item__heading {
-  flex-direction: column;
-  gap: 1px;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
 }
 .notification-item--compact .notification-item__title {
-  font-size: 11px;
+  font-size: 13px;
 }
 .notification-item--compact .notification-item__time {
-  font-size: 9px;
+  max-width: 82px;
+  text-align: right;
+  font-size: 10px;
+  line-height: 1.35;
 }
 .notification-item--compact .notification-item__message {
-  font-size: 10px;
+  font-size: 11px;
+  line-height: 1.45;
 }
 .notification-item--compact .notification-item__detail {
-  font-size: 9px;
+  font-size: 10px;
+}
+.notification-item--compact .notification-item__unread-dot {
+  margin: 0 0 0 2px;
+  background: #2563eb;
 }
 @media (max-width: 560px) {
   .notification-item {

@@ -1,9 +1,16 @@
+import { getSessionToken } from '../../auth/sessionToken';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   afficherDemandePremium, deciderDemandePremium, demandes, listerDemandesPremium, paiements,
   type DemandePremiumAdmin, type FiltresPremium,
 } from '../admin.api';
+import {
+  BadgeCheck, CalendarCheck, CalendarDays, CheckCircle2, Clock3, Coins,
+  CreditCard, FileText, Filter, Flag, Handshake, Hourglass, Image as ImageIcon,
+  Link2, List, Megaphone, Package, Star, TrendingUp, X,
+} from 'lucide-react';
+import './DemandesPremiumPage.css';
 
 const aucunFiltre: FiltresPremium = { statut_demande: '', statut_paiement: '' };
 const argent = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' });
@@ -75,11 +82,13 @@ function Detail({ id, fermer, actualiser }: {
   }
 
   return (
-    <dialog ref={fenetre} className="k-admin-dialog" aria-labelledby="premium-details"
+    <dialog ref={fenetre} className="k-admin-dialog k-premium-detail-dialog" aria-labelledby="premium-details"
       onClose={fermer} onCancel={event => { if (traitement.current) event.preventDefault(); }}>
-      <div className="k-admin-panel-head">
+      <div className="k-premium-detail__header">
         <h2 id="premium-details">{demande?.reference ?? 'Détail de la demande'}</h2>
-        <button type="button" className="k-admin-button" onClick={fermer} disabled={enCours}>Fermer</button>
+        <button type="button" className="k-admin-button" onClick={fermer} disabled={enCours}>
+          <X size={15} aria-hidden="true" /> Fermer
+        </button>
       </div>
       {erreur && <p className="k-admin-error" role="alert">{erreur}</p>}
       {!demande ? (
@@ -87,20 +96,68 @@ function Detail({ id, fermer, actualiser }: {
           : <p role="status">Chargement du dossier…</p>
       ) : (
         <>
-          <dl className="k-admin-dossier">
-            <div><dt>Date de demande</dt><dd>{date(demande.date_demande)}</dd></div>
-            <div><dt>Partenaire</dt><dd>{demande.partenaire}{demande.partenaireEmail && <small>{demande.partenaireEmail}</small>}</dd></div>
-            <div><dt>Annonce</dt><dd>{demande.annonce}</dd></div>
-            <div><dt>Forfait</dt><dd>{demande.forfait ?? duree(demande.duree)}</dd></div>
-            <div><dt>Durée du forfait</dt><dd>{duree(demande.duree)}</dd></div>
-            <div><dt>Montant</dt><dd>{demande.montant == null ? '—' : argent.format(demande.montant)}</dd></div>
-            <div><dt>Statut de la demande</dt><dd><Statut value={demande.statut_demande} labels={demandes} /></dd></div>
-            <div><dt>Statut du paiement</dt><dd><Statut value={demande.statut_paiement} labels={paiements} /></dd></div>
-            <div><dt>Référence de paiement</dt><dd>{demande.reference_paiement ?? '—'}</dd></div>
-            <div><dt>Date de traitement</dt><dd>{date(demande.date_traitement)}</dd></div>
-            <div><dt>Début du Premium</dt><dd>{date(demande.premium_debut)}</dd></div>
-            <div><dt>Fin du Premium</dt><dd>{date(demande.premium_fin)}</dd></div>
-            {demande.motif_refus && <div><dt>Motif du refus</dt><dd>{demande.motif_refus}</dd></div>}
+          <dl className="k-premium-detail__grid">
+            <div className="k-premium-detail__card">
+              <i><CalendarDays size={18} aria-hidden="true" /></i>
+              <span><dt>Date de demande</dt><dd>{date(demande.date_demande)}</dd></span>
+            </div>
+            <div className="k-premium-detail__card">
+              <i><Handshake size={18} aria-hidden="true" /></i>
+              <span><dt>Partenaire</dt><dd>{demande.partenaire}{demande.partenaireEmail && <small>{demande.partenaireEmail}</small>}</dd></span>
+            </div>
+            <div className="k-premium-detail__card">
+              <i><Megaphone size={18} aria-hidden="true" /></i>
+              <span className="k-premium-detail__announcement">
+                <dt>Annonce</dt>
+                <dd>
+                  {demande.annonceImage && <img src={demande.annonceImage} alt="" loading="lazy"
+                    onError={event => { event.currentTarget.hidden = true; }} />}
+                  {demande.annonce}
+                </dd>
+              </span>
+            </div>
+            <div className="k-premium-detail__card">
+              <i><Package size={18} aria-hidden="true" /></i>
+              <span><dt>Forfait</dt><dd>{demande.forfait ?? duree(demande.duree)}</dd></span>
+            </div>
+            <div className="k-premium-detail__card">
+              <i><Clock3 size={18} aria-hidden="true" /></i>
+              <span><dt>Durée du forfait</dt><dd>{duree(demande.duree)}</dd></span>
+            </div>
+            <div className="k-premium-detail__card">
+              <i><Coins size={18} aria-hidden="true" /></i>
+              <span><dt>Montant</dt><dd>{demande.montant == null ? '—' : argent.format(demande.montant)}</dd></span>
+            </div>
+            <div className="k-premium-detail__card k-premium-detail__card--success">
+              <i><BadgeCheck size={18} aria-hidden="true" /></i>
+              <span><dt>Statut de la demande</dt><dd><Statut value={demande.statut_demande} labels={demandes} /></dd></span>
+            </div>
+            <div className="k-premium-detail__card k-premium-detail__card--payment">
+              <i><CreditCard size={18} aria-hidden="true" /></i>
+              <span><dt>Statut du paiement</dt><dd><Statut value={demande.statut_paiement} labels={paiements} /></dd></span>
+            </div>
+            <div className="k-premium-detail__card">
+              <i><Link2 size={18} aria-hidden="true" /></i>
+              <span><dt>Référence de paiement</dt><dd>{demande.reference_paiement ?? '—'}</dd></span>
+            </div>
+            <div className="k-premium-detail__card">
+              <i><CalendarCheck size={18} aria-hidden="true" /></i>
+              <span><dt>Date de traitement</dt><dd>{date(demande.date_traitement)}</dd></span>
+            </div>
+            <div className="k-premium-detail__card k-premium-detail__card--premium">
+              <i><Star size={18} aria-hidden="true" /></i>
+              <span><dt>Début du Premium</dt><dd>{date(demande.premium_debut)}</dd></span>
+            </div>
+            <div className="k-premium-detail__card">
+              <i><Flag size={18} aria-hidden="true" /></i>
+              <span><dt>Fin du Premium</dt><dd>{date(demande.premium_fin)}</dd></span>
+            </div>
+            {demande.motif_refus && (
+              <div className="k-premium-detail__card k-premium-detail__card--wide">
+                <i><X size={18} aria-hidden="true" /></i>
+                <span><dt>Motif du refus</dt><dd>{demande.motif_refus}</dd></span>
+              </div>
+            )}
           </dl>
           {demande.statut_demande === 'en_attente' && (
             decision ? (
@@ -163,15 +220,27 @@ export default function DemandesPremiumPage() {
   }, [filtres, tentative]);
 
   return (
-    <>
+    <div className="k-premium-requests">
       <header className="k-admin-heading"><h1>Demandes Premium</h1><p>Consultez les forfaits et traitez les demandes des partenaires.</p></header>
-      <div className="k-admin-stats">
-        <div className="k-admin-panel"><strong>{stats?.total ?? '—'}</strong><span>Total demandes</span></div>
-        <div className="k-admin-panel"><strong>{stats?.attente ?? '—'}</strong><span>En attente</span></div>
-        <div className="k-admin-panel"><strong>{stats ? stats.total - stats.attente : '—'}</strong><span>Traitées</span></div>
+      <div className="k-admin-stats k-premium-requests__stats">
+        <div className="k-admin-panel k-premium-stat k-premium-stat--blue">
+          <i><FileText size={20} aria-hidden="true" /></i>
+          <div><strong>{stats?.total ?? '—'}</strong><span>Total demandes</span></div>
+          <TrendingUp className="k-premium-stat__trend" size={38} aria-hidden="true" />
+        </div>
+        <div className="k-admin-panel k-premium-stat k-premium-stat--orange">
+          <i><Hourglass size={20} aria-hidden="true" /></i>
+          <div><strong>{stats?.attente ?? '—'}</strong><span>En attente</span></div>
+          <TrendingUp className="k-premium-stat__trend" size={38} aria-hidden="true" />
+        </div>
+        <div className="k-admin-panel k-premium-stat k-premium-stat--green">
+          <i><CheckCircle2 size={20} aria-hidden="true" /></i>
+          <div><strong>{stats ? stats.total - stats.attente : '—'}</strong><span>Traitées</span></div>
+          <TrendingUp className="k-premium-stat__trend" size={38} aria-hidden="true" />
+        </div>
       </div>
-      <section className="k-admin-panel">
-        <h2>Filtres</h2>
+      <section className="k-admin-panel k-premium-requests__filters">
+        <h2><Filter size={19} aria-hidden="true" /> Filtres</h2>
         <div className="k-admin-filters">
           <label>Statut de la demande
             <select value={filtres.statut_demande}
@@ -192,21 +261,29 @@ export default function DemandesPremiumPage() {
         </div>
       </section>
       {feedback && <p className="k-admin-feedback" role="status">{feedback}</p>}
-      <section className="k-admin-panel" aria-busy={chargement}>
-        <div className="k-admin-panel-head"><h2>Liste des demandes</h2>{!chargement && !erreur && <span>{liste?.length ?? 0} résultat(s)</span>}</div>
+      <section className="k-admin-panel k-premium-requests__list" aria-busy={chargement}>
+        <div className="k-admin-panel-head">
+          <h2><List size={19} aria-hidden="true" /> Liste des demandes</h2>
+          {!chargement && !erreur && <span>{liste?.length ?? 0} résultat(s)</span>}
+        </div>
         {chargement ? <p role="status">Chargement des demandes…</p> : erreur ? (
           <>
             <p role="alert" className="k-admin-error">{erreur}</p>
             <div className="k-admin-actions">
               <button className="k-admin-button" onClick={() => setTentative(n => n + 1)}>Réessayer</button>
-              {!localStorage.getItem('token') && <Link className="k-admin-button" to="/connexion">Se connecter</Link>}
+              {!getSessionToken() && <Link className="k-admin-button" to="/connexion">Se connecter</Link>}
             </div>
           </>
         ) : liste?.length ? (
           <ul className="k-admin-list">
             {liste.map(item => (
-              <li key={item.id}>
-                <div>
+              <li className="k-premium-request" key={item.id}>
+                <div className="k-premium-request__image" aria-label={`Image de ${item.annonce}`}>
+                  <ImageIcon size={22} aria-hidden="true" />
+                  {item.annonceImage && <img src={item.annonceImage} alt={item.annonce} loading="lazy"
+                    onError={event => { event.currentTarget.hidden = true; }} />}
+                </div>
+                <div className="k-premium-request__content">
                   <h3>{item.reference}</h3>
                   <p>{item.annonce} · {item.partenaire}</p>
                   <p>{duree(item.duree)} · {item.montant == null ? '—' : argent.format(item.montant)}</p>
@@ -224,6 +301,6 @@ export default function DemandesPremiumPage() {
       </section>
       {id != null && <Detail key={id} id={id} fermer={() => setId(undefined)}
         actualiser={resultat => { setFeedback(resultat); setId(undefined); setTentative(n => n + 1); }} />}
-    </>
+    </div>
   );
 }

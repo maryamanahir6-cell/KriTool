@@ -114,6 +114,12 @@ export default function Overview() {
           subtitle: "Demandes refusées",
         },
         {
+          id: "active",
+          title: "Locations en cours",
+          value: rawRentals.length,
+          subtitle: "Matériel chez vous",
+        },
+        {
           id: "completed",
           title: "Terminées",
           value: 0,

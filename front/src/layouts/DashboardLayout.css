@@ -157,21 +157,14 @@
 }
 .topbar__notif-badge {
   position: absolute;
-  top: -4px;
-  right: -3px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
+  top: 4px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
   border: 2px solid #fff;
-  border-radius: 99px;
-  background: #ef4444;
-  color: #fff;
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1;
+  border-radius: 50%;
+  background: var(--dashboard-orange, #f47721);
+  pointer-events: none;
 }
 .topbar__lang-select {
   height: 36px;

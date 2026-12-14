@@ -1,6 +1,7 @@
 export const demandes = {
   en_attente: 'En attente', acceptee: 'Acceptée', refusee: 'Refusée',
 } as const;
+import { getSessionToken } from '../auth/sessionToken';
 
 export const paiements = {
   en_attente: 'En attente', autorise: 'Autorisé', confirme: 'Confirmé',
@@ -13,6 +14,7 @@ export type DemandePremiumAdmin = {
   id: number | string;
   reference: string;
   annonce: string;
+  annonceImage?: string;
   partenaire: string;
   partenaireEmail?: string;
   forfait?: string;
@@ -34,7 +36,7 @@ const objet = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
 async function requete(path: string, options: RequestInit = {}) {
-  const token = localStorage.getItem('token');
+  const token = getSessionToken();
   if (!token) throw new Error('Connectez-vous avec un compte administrateur pour accéder aux demandes Premium.');
 
   const response = await fetch(base + path, {
@@ -68,6 +70,26 @@ function nombre(valeur: unknown): number | undefined {
   return Number(valeur);
 }
 
+function urlPhoto(valeur: unknown): string | undefined {
+  const photo = texte(valeur);
+  if (!photo) return;
+
+  try {
+    if (/^https?:\/\//i.test(photo)) return photo;
+    const origine = /^https?:\/\//i.test(base) ? new URL(base).origin : window.location.origin;
+    const chemin = photo
+      .replace(/^public\/(?=objets\/)/, '')
+      .replace(/^\/?objets\//, '/storage/objets/')
+      .replace(/^\/?storage\//, '/storage/');
+    const cheminStockage = chemin.startsWith('/storage/')
+      ? chemin
+      : `/storage/${chemin.replace(/^\/+/, '')}`;
+    return new URL(cheminStockage, origine).toString();
+  } catch {
+    return;
+  }
+}
+
 function normaliser(valeur: unknown): DemandePremiumAdmin {
   const d = objet(valeur);
   const p = objet(d.partenaire);
@@ -84,6 +106,7 @@ function normaliser(valeur: unknown): DemandePremiumAdmin {
       [p.prenom, p.nom].filter(item => typeof item === 'string').join(' ')) ?? 'Partenaire',
     partenaireEmail: texte(d.partenaire_email, p.email),
     annonce: texte(d.annonce, d.annonce_nom, a.nom, a.titre, objet(a.objet).nom) ?? 'Annonce',
+    annonceImage: urlPhoto(d.annonce_photo ?? d.photo_url ?? a.photo),
     forfait: texte(d.forfait, d.forfait_nom, f.nom, f.libelle),
     duree: nombre(d.duree_semaines ?? f.duree_semaines),
     montant: nombre(d.montant),

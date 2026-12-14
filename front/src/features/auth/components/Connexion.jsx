@@ -12,6 +12,7 @@ function Connexion({ onInscription, onMotDePasseOublie, onLogin }) {
     const [chargement, setChargement] = useState(false);
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const remember = new FormData(e.currentTarget).get("remember") === "on";
         setErreur('');
         setChargement(true);
 
@@ -59,7 +60,7 @@ function Connexion({ onInscription, onMotDePasseOublie, onLogin }) {
                 throw new Error('Le serveur n’a pas renvoyé de jeton de connexion.');
             }
 
-            await onLogin(resultat.token);
+            await onLogin(resultat.token, remember);
         } catch (error) {
             if (error instanceof Error && error.name === 'AbortError') {
                 setErreur('Le serveur met trop de temps à répondre. Réessaie dans un instant.');

@@ -1,94 +1,22 @@
 import { useEffect, useState } from 'react';
-import { BellRing, CheckCheck } from 'lucide-react';
+import { BellRing, CalendarDays, Check, Clock3, Filter, LayoutGrid } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import NotificationListItem from '../../../shared/notifications/NotificationListItem';
-import { requetePartenaire } from '../../annonces/annonces.api';
+import {
+  PARTNER_NOTIFICATIONS_SYNC_EVENT,
+  afficherDateNotification,
+  chargerNotificationsPartenaire,
+  demoNotificationsPartenaire,
+  evenementsPartenaire,
+  marquerNotificationPartenaireLue,
+  notifierMiseAJourNotificationsPartenaire,
+  routeNotificationPartenaire,
+  type NotificationPartenaire,
+} from '../../notifications/partenaireNotifications';
 import { erreurDemande, EtatChargement } from '../../reservations/InterfaceDemandes';
 import { workspacePreview } from '../../workspace/demoConfig';
 import '../../../shared/notifications/Notifications.css';
-
-const evenements = {
-  annonce: { titre: 'Nouvelle annonce', filtre: 'premium', categorie: 'announcement' },
-  demande_reservation: { titre: 'Nouvelle demande', filtre: 'reservation', categorie: 'reservation' },
-  reservation: { titre: 'Réservation confirmée', filtre: 'reservation', categorie: 'reservation' },
-  annulation: { titre: 'Réservation annulée', filtre: 'reservation', categorie: 'reservation' },
-  retour: { titre: 'Retour prévu', filtre: 'return', categorie: 'reservation' },
-  caution: { titre: 'Mise à jour de la caution', filtre: 'payment', categorie: 'reservation' },
-  evaluation: { titre: 'Avis du client publié', filtre: 'review', categorie: 'comment' },
-  reclamation: { titre: 'Nouvelle réclamation', filtre: 'review', categorie: 'comment' },
-  compte: { titre: 'Mise à jour du compte', filtre: 'premium', categorie: 'comment' },
-  paiement: { titre: 'Paiement reçu', filtre: 'payment', categorie: 'reservation' },
-  email_evaluation: { titre: 'E-mail d’évaluation envoyé', filtre: 'email', categorie: 'reservation' },
-  email_confirmation: { titre: 'E-mail de confirmation envoyé', filtre: 'email', categorie: 'reservation' },
-  premium: { titre: 'Mise à jour Premium', filtre: 'premium', categorie: 'announcement' },
-  demande_recue: { titre: 'Nouvelle demande', filtre: 'reservation', categorie: 'reservation' },
-  reservation_annulee: { titre: 'Réservation annulée', filtre: 'reservation', categorie: 'reservation' },
-  retour_prevu: { titre: 'Retour prévu', filtre: 'return', categorie: 'reservation' },
-  avis_client_publie: { titre: 'Avis du client publié', filtre: 'review', categorie: 'comment' },
-  email_evaluation_envoye: { titre: 'E-mail d’évaluation envoyé', filtre: 'email', categorie: 'reservation' },
-  email_confirmation_envoye: { titre: 'E-mail de confirmation envoyé', filtre: 'email', categorie: 'reservation' },
-  paiement_en_ligne_recu: { titre: 'Paiement en ligne reçu', filtre: 'payment', categorie: 'reservation' },
-  premium_accepte: { titre: 'Demande Premium acceptée', filtre: 'premium', categorie: 'announcement' },
-  premium_refuse: { titre: 'Demande Premium refusée', filtre: 'premium', categorie: 'announcement' },
-  premium_expiration_proche: { titre: 'Premium bientôt expiré', filtre: 'premium', categorie: 'announcement' },
-} as const;
-
-type Notification = {
-  id: number | string;
-  type: keyof typeof evenements;
-  message: string;
-  lu: boolean | 0 | 1;
-  created_at: string;
-  reservation_id?: number | null;
-  annonce_id?: number | null;
-};
-
-function estObjet(valeur: unknown): valeur is Record<string, unknown> {
-  return valeur !== null && typeof valeur === 'object' && !Array.isArray(valeur);
-}
-
-function lireNotifications(reponse: unknown): Notification[] {
-  const enveloppe = estObjet(reponse) ? reponse.data ?? reponse : reponse;
-  const lignes = estObjet(enveloppe)
-    ? enveloppe.notifications ?? enveloppe.items ?? enveloppe.data
-    : enveloppe;
-
-  if (!Array.isArray(lignes)) {
-    throw new Error('L’API des notifications doit renvoyer une liste JSON.');
-  }
-
-  return lignes.flatMap(ligne => {
-    if (!estObjet(ligne)) return [];
-    const { id, type, message, created_at, reservation_id, annonce_id } = ligne;
-    if (
-      (typeof id !== 'number' && typeof id !== 'string')
-      || typeof type !== 'string' || !Object.hasOwn(evenements, type)
-      || typeof message !== 'string'
-    ) return [];
-
-    const lu = ligne.lu ?? ligne.read;
-    return [{
-      id,
-      type: type as Notification['type'],
-      message,
-      lu: lu === true || lu === 1 || lu === '1',
-      created_at: typeof created_at === 'string' ? created_at : '',
-      reservation_id: typeof reservation_id === 'number' ? reservation_id : null,
-      annonce_id: typeof annonce_id === 'number' ? annonce_id : null,
-    }];
-  });
-}
-
-const dateDemo = (jours: number) => new Date(Date.now() - jours * 86_400_000).toISOString();
-
-const demo: Notification[] = [
-  { id: 1, type: 'demande_recue', message: 'Une nouvelle demande concerne votre perceuse Bosch.', lu: false, created_at: dateDemo(0), reservation_id: 1042 },
-  { id: 2, type: 'paiement_en_ligne_recu', message: 'Le paiement en ligne de la réservation RES-1043 est confirmé.', lu: false, created_at: dateDemo(2), reservation_id: 1043 },
-  { id: 3, type: 'premium_expiration_proche', message: 'Le forfait Premium de votre annonce expire dans trois jours. Vous pouvez le prolonger depuis Mes annonces.', lu: false, created_at: dateDemo(4) },
-  { id: 4, type: 'avis_client_publie', message: 'Le client a publié son évaluation pour la réservation RES-1040.', lu: true, created_at: dateDemo(10), reservation_id: 1040 },
-  { id: 5, type: 'retour_prevu', message: 'Le retour de la scie circulaire est prévu aujourd’hui.', lu: false, created_at: dateDemo(0), reservation_id: 1043 },
-  { id: 6, type: 'email_confirmation_envoye', message: 'L’e-mail de confirmation de la réservation RES-1040 a été envoyé.', lu: true, created_at: dateDemo(24), reservation_id: 1040 },
-];
+import './NotificationsPartenairePage.css';
 
 const filtres = [
   { cle: 'categorie', label: 'Catégorie', options: [
@@ -115,16 +43,6 @@ const filtres = [
 
 const filtresDefaut = { categorie: 'all', lecture: 'all', periode: 'all' };
 
-const api = '/partenaire/notifications';
-const formatDate = new Intl.DateTimeFormat('fr-MA', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Casablanca',
-});
-
-function afficherDate(valeur: string) {
-  const date = new Date(valeur);
-  return Number.isNaN(date.getTime()) ? '' : formatDate.format(date);
-}
-
 const formatJour = new Intl.DateTimeFormat('sv-SE', {
   year: 'numeric',
   month: '2-digit',
@@ -140,8 +58,8 @@ function jourCivil(date: Date) {
 
 export default function NotificationsPartenairePage() {
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState<Notification[] | null>(
-    workspacePreview ? demo : null,
+  const [notifications, setNotifications] = useState<NotificationPartenaire[] | null>(
+    workspacePreview ? demoNotificationsPartenaire : null,
   );
   const [selection, setSelection] = useState(filtresDefaut);
   const [erreurChargement, setErreurChargement] = useState('');
@@ -153,33 +71,35 @@ export default function NotificationsPartenairePage() {
     if (workspacePreview) return;
     const controller = new AbortController();
 
-    requetePartenaire<{ notifications?: { data?: Notification[] } }>(api, { signal: controller.signal })
-      .then(reponse => {
-        if (controller.signal.aborted) return;
-        const donnees = reponse?.notifications?.data;
-        if (!Array.isArray(donnees)) {
-          throw new Error('La réponse des notifications est invalide.');
-        }
-        setNotifications(donnees.filter(item => Object.hasOwn(evenements, item.type)));
-      })
-      .catch(cause => {
-        if (!controller.signal.aborted) setErreurChargement(erreurDemande(cause));
-      });
+    const charger = (signal?: AbortSignal) => {
+      chargerNotificationsPartenaire(signal)
+        .then(({ notifications: donnees }) => {
+          if (!signal?.aborted) setNotifications(donnees);
+        })
+        .catch(cause => {
+          if (!signal?.aborted) setErreurChargement(erreurDemande(cause));
+        });
+    };
 
-    return () => controller.abort();
+    charger(controller.signal);
+    const onSync = () => charger();
+    window.addEventListener(PARTNER_NOTIFICATIONS_SYNC_EVENT, onSync);
+
+    return () => {
+      controller.abort();
+      window.removeEventListener(PARTNER_NOTIFICATIONS_SYNC_EVENT, onSync);
+    };
   }, [tentative]);
 
-  async function marquerCommeLu(notification?: Notification) {
+  async function marquerCommeLu(notification?: NotificationPartenaire) {
     if (enCours) return;
     setEnCours(true);
     setErreurAction('');
 
     try {
       if (!workspacePreview && !notification?.lu) {
-        const suffixe = notification
-          ? `/${encodeURIComponent(notification.id)}/lire`
-          : '/lire-toutes';
-        await requetePartenaire(api + suffixe, { method: 'PATCH' });
+        await marquerNotificationPartenaireLue(notification?.id);
+        notifierMiseAJourNotificationsPartenaire();
       }
 
       setNotifications(actuelles => actuelles?.map(item =>
@@ -187,11 +107,7 @@ export default function NotificationsPartenairePage() {
       ) ?? null);
 
       if (notification) {
-        const categorie = evenements[notification.type].categorie;
-        if (categorie === 'announcement') navigate('/partner/annonces');
-        else if (notification.reservation_id != null) {
-          navigate(`/partner/demandes/${encodeURIComponent(notification.reservation_id)}`);
-        }
+        navigate(routeNotificationPartenaire(notification));
       }
     } catch (cause) {
       setErreurAction(erreurDemande(cause));
@@ -203,7 +119,7 @@ export default function NotificationsPartenairePage() {
   const aujourdHui = jourCivil(new Date());
   const visibles = notifications?.filter(item => {
     const categorieOK = selection.categorie === 'all'
-      || evenements[item.type].filtre === selection.categorie;
+      || evenementsPartenaire[item.type].filtre === selection.categorie;
     const lectureOK = selection.lecture === 'all'
       || Boolean(item.lu) === (selection.lecture === 'read');
 
@@ -215,19 +131,22 @@ export default function NotificationsPartenairePage() {
   const nonLues = notifications?.filter(item => !item.lu).length ?? 0;
 
   return (
-    <section className="notifications-page" aria-labelledby="notifications-partenaire">
-      <header className="notifications-page__header">
-        <div>
+    <section className="notifications-page notifications-page--partner" aria-labelledby="notifications-partenaire">
+      <header className="notifications-hero">
+        <span className="notifications-hero__art" aria-hidden="true">
+          <BellRing size={46} strokeWidth={1.8} />
+        </span>
+        <div className="notifications-hero__copy">
           <h1 id="notifications-partenaire">Notifications</h1>
-          {notifications && <p aria-live="polite">{nonLues} non {nonLues === 1 ? 'lue' : 'lues'}</p>}
+          <p>Restez informé de toutes les activités importantes</p>
         </div>
         <button
           type="button"
-          className="notifications-page__mark-read"
+          className="notifications-hero__mark-read"
           disabled={enCours || nonLues === 0}
           onClick={() => void marquerCommeLu()}
         >
-          <CheckCheck size={17} aria-hidden="true" />
+          <Check size={17} aria-hidden="true" />
           Tout marquer comme lu
         </button>
       </header>
@@ -241,15 +160,19 @@ export default function NotificationsPartenairePage() {
         }} />
       ) : (
         <>
-          <section className="ws-panel" aria-labelledby="filtres-notifications">
-            <header className="ws-panel-heading">
-              <h2 id="filtres-notifications">Filtrer les notifications</h2>
-            </header>
-            <div className="ws-form">
-              {filtres.map(({ cle, label, options }) => (
-                <label key={cle}>
-                  {label}
+          <section className="notifications-toolbar" aria-labelledby="filtres-notifications">
+            <h2 id="filtres-notifications">
+              <Filter size={19} aria-hidden="true" />
+              Filtrer les notifications
+            </h2>
+            <div className="notifications-toolbar__controls">
+              {filtres.map(({ cle, label, options }) => {
+                const Icon = cle === 'categorie' ? LayoutGrid : cle === 'periode' ? CalendarDays : Clock3;
+                return (
+                  <label className="notifications-toolbar__control" key={cle}>
+                    <Icon size={16} aria-hidden="true" />
                   <select
+                    aria-label={label}
                     value={selection[cle]}
                     onChange={event => {
                       const valeur = event.target.value;
@@ -260,18 +183,19 @@ export default function NotificationsPartenairePage() {
                       <option key={valeur} value={valeur}>{label}</option>
                     ))}
                   </select>
-                </label>
-              ))}
-              <div className="ws-actions">
+                    <span className="notifications-toolbar__chevron" aria-hidden="true" />
+                  </label>
+                );
+              })}
+              {Object.values(selection).some(valeur => valeur !== 'all') && (
                 <button
                   type="button"
-                  className="ws-btn"
-                  disabled={Object.values(selection).every(valeur => valeur === 'all')}
+                  className="notifications-toolbar__reset"
                   onClick={() => setSelection(filtresDefaut)}
                 >
-                  Réinitialiser les filtres
+                  Réinitialiser
                 </button>
-              </div>
+              )}
             </div>
           </section>
 
@@ -283,12 +207,13 @@ export default function NotificationsPartenairePage() {
                     key={item.id}
                     notification={{
                       id: item.id,
-                      category: evenements[item.type].categorie,
-                      title: evenements[item.type].titre,
+                      category: evenementsPartenaire[item.type].categorie,
+                      title: evenementsPartenaire[item.type].titre,
                       message: item.message,
-                      time: afficherDate(item.created_at),
+                      time: afficherDateNotification(item.created_at),
                       read: Boolean(item.lu),
                     }}
+                    showArrow
                     onSelect={() => void marquerCommeLu(item)}
                   />
                 ))}

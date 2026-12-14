@@ -1,3 +1,4 @@
+import { getSessionToken } from "../auth/sessionToken";
 import { useEffect, useState } from "react";
 import {
   Link,
@@ -83,6 +84,7 @@ const statuses = {
   Terminée: "positive",
   Refusée: "negative",
   Annulée: "negative",
+  Expirée: "negative",
 };
 const clientProfileMock = {
   name: "Salma El Idrissi",
@@ -718,6 +720,7 @@ export function RentalsPage({ section }) {
             "En cours",
             "Terminée",
             "Refusée",
+            "Expirée",
           ];
   const filterOptions = partenaire
     ? options
@@ -1966,7 +1969,7 @@ function ClientAccountProfilePage() {
   const [editing, setEditing] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getSessionToken();
     if (!token) {
       setLoading(false);
       return;
@@ -2014,7 +2017,7 @@ function ClientAccountProfilePage() {
 
   async function enregistrerProfil(event) {
     event.preventDefault();
-    const token = localStorage.getItem("token");
+    const token = getSessionToken();
     if (!token) {
       setFeedback("Vous devez être connecté pour modifier votre profil.");
       return;

@@ -6,6 +6,7 @@ import EquipmentCategories from "../features/catalogue/components/EquipmentCateg
 import FicheObjetPage from "../features/public/pages/FicheObjetPage";
 import BecomePartnerPage from "../features/public/pages/BecomePartnerPage";
 import FaqPage from "../features/public/pages/FaqPage";
+import EvaluationPage from "../features/public/pages/EvaluationPage";
 
 function NotFound() {
   return <section className="kt-section kt-container">
@@ -18,6 +19,7 @@ function NotFound() {
 export default function PublicRoutes({ location, authOpen, workspaceOpen, onCloseWorkspace }) {
   return (
     <Routes location={location}>
+      <Route path="/evaluation/:token" element={<EvaluationPage />} />
       <Route element={<Layout authOpen={authOpen} workspaceOpen={workspaceOpen} onCloseWorkspace={onCloseWorkspace} />}>
         <Route index element={<Home />} />
         <Route path="/explorer" element={<ExplorerPage />} />

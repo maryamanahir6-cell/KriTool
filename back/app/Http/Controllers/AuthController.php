@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 use App\Models\code2fa;
 use App\Models\Utilisateur;
+use App\Services\Session2faPartenaire;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -138,6 +139,7 @@ public function renvoyerCode(Request $request){
 
 //la fonction de deconnection POST/API/deconnexion
 public function deconnexion(Request $request){
+    app(Session2faPartenaire::class)->reinitialiser($request);
     $request->user()->currentAccessToken()->delete();
      return response()->json(['message'=>'Déconnecté']);
 
@@ -282,29 +284,32 @@ private function activerSecondEspace(Request $request, string $roleCible)
             Rule::unique('utilisateurs', 'surnom')->ignore($user->id),
         ],
     ]);
-    $roles = $user->workspaceRoles();
-    $roleActuelAttendu = $roleCible === 'client' ? 'partenaire' : 'client';
+    return DB::transaction(function () use ($user, $data, $roleCible) {
+        $user = Utilisateur::query()->lockForUpdate()->findOrFail($user->id);
+        $roles = $user->workspaceRoles();
+        $roleActuelAttendu = $roleCible === 'client' ? 'partenaire' : 'client';
 
-    abort_if(
-        $user->role !== $roleActuelAttendu
-            || in_array($roleCible, $roles, true),
-        409,
-        'Cet espace est déjà activé ou ne correspond pas à votre espace actuel.'
-    );
+        abort_if(
+            $user->role !== $roleActuelAttendu
+                || in_array($roleCible, $roles, true),
+            409,
+            'Cet espace est déjà activé ou ne correspond pas à votre espace actuel.'
+        );
 
-    $roles[] = 'client';
-    $roles[] = 'partenaire';
-    $user->surnom = $data['surnom'];
-    $user->roles = array_values(array_unique($roles));
-    $user->role = $roleCible;
-    $user->save();
+        $roles[] = 'client';
+        $roles[] = 'partenaire';
+        $user->surnom = $data['surnom'];
+        $user->roles = array_values(array_unique($roles));
+        $user->role = $roleCible;
+        $user->save();
 
-    return response()->json([
-        'message' => 'Espace ' . $roleCible . ' activé.',
-        'user' => $user->only(['id', 'nom', 'prenom', 'surnom', 'email', 'role']) + [
-            'roles' => $user->workspaceRoles(),
-        ],
-    ]);
+        return response()->json([
+            'message' => 'Espace ' . $roleCible . ' activé.',
+            'user' => $user->only(['id', 'nom', 'prenom', 'surnom', 'email', 'role']) + [
+                'roles' => $user->workspaceRoles(),
+            ],
+        ]);
+    }, 3);
 }
 
 public function changerEspace(Request $request)

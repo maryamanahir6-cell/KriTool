@@ -1,3 +1,4 @@
+import { getSessionToken } from "../auth/sessionToken";
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
   /\/+$/,
   "",
@@ -7,7 +8,7 @@ async function requeteAbonnementObjet(
   annonceId: number,
   method: "GET" | "PUT" | "DELETE",
 ): Promise<boolean> {
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   if (!token && method !== "GET") {
     throw new Error("Connectez-vous pour recevoir les notifications de cet objet.");
   }

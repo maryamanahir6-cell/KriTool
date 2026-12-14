@@ -66,7 +66,7 @@ class ProfilPublicPartenaireTest extends TestCase
         $this->getJson('/api/partenaires/' . $partenaire->id . '/profil')
             ->assertOk()
             ->assertJsonPath('profil.id', $partenaire->id)
-            ->assertJsonPath('evaluation.note_moyenne', 4.0)
+            ->assertJsonPath('evaluation.note_moyenne', 4)
             ->assertJsonPath('evaluation.nombre_avis', 2)
             ->assertJsonCount(2, 'evaluation.avis')
             ->assertJsonFragment([

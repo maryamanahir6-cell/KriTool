@@ -67,9 +67,13 @@ export default function Topbar({
         </Link>
       </div>
       <div className="topbar__actions">
-        <Link to="/" className="topbar__home-link">
+        <a
+          href="/?public=1"
+          className="topbar__home-link"
+          onClick={() => sessionStorage.setItem("kritool.publicOverride", "1")}
+        >
           Retour au site <ArrowUpRight size={16} aria-hidden="true" />
-        </Link>
+        </a>
 
         <button
           type="button"
@@ -98,13 +102,14 @@ export default function Topbar({
           >
             <Bell size={17} />
             {unreadCount > 0 && (
-              <span className="topbar__notif-badge">{unreadCount}</span>
+              <span className="topbar__notif-badge" aria-hidden="true" />
             )}
           </button>
           {isNotificationsOpen && (
             <NotificationPopover
               id="topbar-notifications-popover"
               notifications={notifications}
+              unreadCount={unreadCount}
               onMarkAllRead={onMarkAllNotificationsRead}
               onSelect={handleNotificationSelect}
               onViewAll={() => {

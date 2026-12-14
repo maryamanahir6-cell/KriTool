@@ -1,3 +1,4 @@
+import { saveSessionToken } from "../sessionToken";
 import { useEffect, useRef, useState } from 'react';
 import { clearOnce } from '../../../shared/api/once';
 import './VerificationEmail.css';
@@ -142,7 +143,7 @@ function VerificationEmail({ email, onConnexion, onVerified }) {
             }
 
             clearOnce();
-            localStorage.setItem("token", token);
+            saveSessionToken(token);
             setVerifie(true);
             setMessage("");
 
