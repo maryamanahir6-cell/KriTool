@@ -6,6 +6,7 @@ import ExplorerPage from "../pages/public/ExplorerPage";
 import EquipmentCategories from "../components/EquipmentCategories";
 import FicheObjetPage from "../pages/public/FicheObjetPage";
 import BecomePartnerPage from "../pages/public/BecomePartnerPage";
+import EvaluationPage from "../pages/public/EvaluationPage";
 
 const helpSteps = [
   ["Trouvez un outil", "Comparez les annonces par ville et catégorie sur Explorer."],
@@ -32,6 +33,7 @@ function NotFound() {
 export default function PublicRoutes({ location, authOpen, workspaceOpen, onCloseWorkspace }) {
   return (
     <Routes location={location}>
+      <Route path="/evaluation/:token" element={<EvaluationPage />} />
       <Route element={<Layout authOpen={authOpen} workspaceOpen={workspaceOpen} onCloseWorkspace={onCloseWorkspace} />}>
         <Route index element={<Home />} />
         <Route path="/explorer" element={<ExplorerPage />} />

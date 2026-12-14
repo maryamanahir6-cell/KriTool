@@ -1,25 +1,32 @@
 <?php
 
+use App\Http\Controllers\AbonnementNotificationController;
 use App\Http\Controllers\Admin\PremiumAdminController;
 use App\Http\Controllers\Admin\RevenusAdminController;
 use App\Http\Controllers\Admin\TableauBordAdminController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\AbonnementNotificationController;
 use App\Http\Controllers\Client\DashboardController;
 use App\Http\Controllers\Client\ReservationController;
-use App\Http\Controllers\Partenaire\AnnonceController;
+use App\Http\Controllers\EvaluationController;
 use App\Http\Controllers\Partenaire\ActiverEspaceClientController;
+use App\Http\Controllers\Partenaire\AnnonceController;
 use App\Http\Controllers\Partenaire\DemandeController;
 use App\Http\Controllers\Partenaire\NotificationController;
 use App\Http\Controllers\Partenaire\PaiementPremiumController;
 use App\Http\Controllers\Partenaire\PremiumController;
 use App\Http\Controllers\Partenaire\ProfilPartenaireController;
 use App\Http\Controllers\Partenaire\TableauBordPartenaireController;
+use App\Http\Controllers\Partenaire\VersementController;
+use App\Http\Controllers\ProfilPublicPartenaireController;
 use App\Http\Controllers\RechercheController;
 use App\Http\Controllers\ReclamationController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Partenaire\VersementController;
-use App\Http\Controllers\ProfilPublicPartenaireController;
+
+Route::get('/evaluations/{token}', [EvaluationController::class, 'show'])
+    ->where('token', '[a-f0-9]{32}');
+Route::post('/evaluations/{token}', [EvaluationController::class, 'store'])
+    ->where('token', '[a-f0-9]{32}')
+    ->middleware('throttle:10,1');
 
 // Authentification et récupération du mot de passe
 Route::post('/inscription', [AuthController::class, 'inscription'])->middleware('throttle:10,1');

@@ -10,8 +10,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('reclamations', function (Blueprint $table) {
-            $table->enum('decision', ['acceptee', 'refusee'])->nullable()->after('statut');
-            $table->index(['cible_id', 'decision'], 'idx_reclamations_cible_decision');
+            if (! Schema::hasColumn('reclamations', 'decision')) {
+                $table->enum('decision', ['acceptee', 'refusee'])->nullable()->after('statut');
+            }
+            if (! Schema::hasIndex('reclamations', 'idx_reclamations_cible_decision')) {
+                $table->index(['cible_id', 'decision'], 'idx_reclamations_cible_decision');
+            }
         });
 
         DB::table('parametres')

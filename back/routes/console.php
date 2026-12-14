@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\TraiterEvaluationsReservations;
 use App\Http\Controllers\Partenaire\ArchiverAnnoncesExpirees;
 use Illuminate\Console\Application;
 use Illuminate\Foundation\Inspiring;
@@ -13,9 +14,14 @@ Artisan::command('inspire', function () {
 Application::starting(function ($artisan) {
     $artisan->resolveCommands([
         ArchiverAnnoncesExpirees::class,
+        TraiterEvaluationsReservations::class,
     ]);
 });
 
 Schedule::command('annonces:archiver-expirees')
+    ->everyMinute()
+    ->withoutOverlapping();
+
+Schedule::command('evaluations:traiter-cycle')
     ->everyMinute()
     ->withoutOverlapping();
