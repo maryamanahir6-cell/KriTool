@@ -1,3 +1,5 @@
+import { getSessionToken } from "../auth/sessionToken";
+
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
   /\/+$/,
   "",
@@ -25,7 +27,7 @@ export async function chargerProfilPublicPartenaire(
   partenaireId: number,
   signal?: AbortSignal,
 ): Promise<ProfilPublicPartenaire> {
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   const response = await fetch(
     `${apiBase}/partenaires/${partenaireId}/profil`,
     {
@@ -66,7 +68,7 @@ export async function modifierAbonnementPartenaire(
   partenaireId: number,
   abonne: boolean,
 ): Promise<void> {
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   if (!token) throw new Error("Connectez-vous pour suivre un partenaire.");
 
   const response = await fetch(

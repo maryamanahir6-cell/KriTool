@@ -153,7 +153,11 @@ class ReservationController extends Controller
     public function annuler(Request $request, int $id)
     {
         $client = $request->user();
-        abort_if($client->role !== 'client', 403, 'Cette action est réservée aux clients.');
+        abort_unless(
+            $client->hasActiveRole('client'),
+            403,
+            'Cette action est réservée aux clients.'
+        );
 
         $annulationReussie = DB::transaction(function () use ($client, $id) {
             $reservation = DB::table('reservations as r')

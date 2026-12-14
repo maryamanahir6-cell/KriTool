@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getSessionToken } from '../../auth/sessionToken';
 import {
   CalendarDays, ChevronLeft, ChevronRight, Coins, Crown, Home, RefreshCw, Star, TrendingUp,
 } from 'lucide-react';
@@ -168,7 +169,7 @@ export default function RevenusAdminPage() {
         <div className="k-admin-error" role="alert">
           <p>{erreur}</p>
           <div className="k-admin-actions">
-            {!localStorage.getItem('token') && <Link className="k-admin-button" to="/connexion">Se connecter</Link>}
+            {!getSessionToken() && <Link className="k-admin-button" to="/connexion">Se connecter</Link>}
             <button type="button" className="k-admin-button" onClick={() => setTentative(value => value + 1)}>Réessayer</button>
           </div>
         </div>

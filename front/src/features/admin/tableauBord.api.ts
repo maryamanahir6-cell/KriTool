@@ -1,3 +1,5 @@
+import { getSessionToken } from "../auth/sessionToken";
+
 export type PeriodeTableauBord = '7j' | '30j' | '12m';
 
 export type IndicateurTableauBord = {
@@ -119,7 +121,7 @@ function normaliser(value: unknown): TableauBordAdmin {
 }
 
 export async function chargerTableauBord(periodeDemandee: PeriodeTableauBord, signal: AbortSignal) {
-  const token = localStorage.getItem('token');
+  const token = getSessionToken();
   if (!token) throw new Error('Connectez-vous avec un compte administrateur pour consulter le tableau de bord.');
 
   const response = await fetch(`${base}${chemin}?periode=${periodeDemandee}`, {

@@ -6,7 +6,7 @@ import RequireRole from "../features/auth/RequireRole";
 import { fetchProfile } from "../features/auth/api/profileApi";
 import { clearSessionToken, getSessionToken } from "../features/auth/sessionToken";
 
-const AdminRoutes = lazy(() => import("./AdminRoutes"));
+const AdminRoutes = lazy(() => import("../app/router/adminRoutes"));
 const AuthRoutes = lazy(() => import("./AuthRoutes"));
 const ClientRoutes = lazy(() => import("./ClientRoutes"));
 const PartnerRoutes = lazy(() => import("./PartnerRoutes"));

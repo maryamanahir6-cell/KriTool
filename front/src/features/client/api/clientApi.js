@@ -1,5 +1,5 @@
 import { mockDashboard } from "../demo/mockDashboard";
-import { once } from "../../../shared/api/once";
+import { clearOnce, once } from "../../../shared/api/once";
 import { getSessionToken } from "../../auth/sessionToken";
 
 const DEMO_DELAY_MS = 250;
@@ -155,7 +155,7 @@ async function patchNotificationRead(path) {
     throw new Error("VITE_API_BASE_URL n’est pas configurée.");
   }
 
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   if (!token) {
     throw new Error("Connecte-toi pour modifier tes notifications.");
   }

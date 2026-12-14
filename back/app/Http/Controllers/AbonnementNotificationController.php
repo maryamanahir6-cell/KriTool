@@ -62,7 +62,11 @@ class AbonnementNotificationController extends Controller
     private function clientConnecte(Request $request): object
     {
         $client = $request->user();
-        abort_if(!$client || $client->role !== 'client', 403, 'Cette action est réservée aux clients.');
+        abort_if(
+            !$client || !$client->hasActiveRole('client'),
+            403,
+            'Cette action est réservée aux clients.'
+        );
 
         return $client;
     }

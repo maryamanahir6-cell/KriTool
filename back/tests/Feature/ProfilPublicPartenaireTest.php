@@ -14,7 +14,7 @@ class ProfilPublicPartenaireTest extends TestCase
 {
     use DatabaseTransactions;
 
-    private function creerUtilisateur(string $role): Utilisateur
+    private function creerUtilisateur(string $role, array $roles = []): Utilisateur
     {
         $unique = (string) Str::uuid();
 
@@ -28,6 +28,7 @@ class ProfilPublicPartenaireTest extends TestCase
             'adresse' => 'Adresse test',
             'ville' => 'Tanger',
             'role' => $role,
+            'roles' => $roles ?: [$role],
             'double_auth_active' => false,
         ]);
     }
@@ -139,6 +140,26 @@ class ProfilPublicPartenaireTest extends TestCase
             'client_id' => $client->id,
             'objet_id' => $annonce->objet_id,
         ]);
+    }
+
+    public function test_un_compte_avec_les_deux_espaces_peut_s_abonner_aux_partenaires_et_aux_objets(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $client = $this->creerUtilisateur('partenaire', ['client', 'partenaire']);
+        $annonce = DB::table('annonces')->first(['id', 'objet_id']);
+        $this->assertNotNull($annonce);
+        Sanctum::actingAs($client);
+
+        $this->putJson('/api/partenaires/' . $partenaire->id . '/abonnement')
+            ->assertOk()
+            ->assertJsonPath('abonne', true);
+        $this->getJson('/api/partenaires/' . $partenaire->id . '/profil')
+            ->assertOk()
+            ->assertJsonPath('abonne', true);
+
+        $this->putJson('/api/annonces/' . $annonce->id . '/abonnement')
+            ->assertOk()
+            ->assertJsonPath('abonne', true);
     }
 
     public function test_seuls_les_clients_peuvent_s_abonner(): void

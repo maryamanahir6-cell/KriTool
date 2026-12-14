@@ -122,7 +122,7 @@ function FenetreProfilPartenaire({
   }, [partenaireId, tentativeProfil]);
 
   const basculerAbonnement = async () => {
-    if (!localStorage.getItem("token")) {
+    if (!getSessionToken()) {
       onRequireLogin();
       return;
     }
@@ -553,7 +553,7 @@ export default function FicheObjetPage() {
 
   const reserver = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!localStorage.getItem("token")) {
+    if (!getSessionToken()) {
       ouvrirConnexion();
       return;
     }
@@ -583,7 +583,7 @@ export default function FicheObjetPage() {
   };
 
   const basculerAlerte = async () => {
-    if (!localStorage.getItem("token")) {
+    if (!getSessionToken()) {
       ouvrirConnexion();
       return;
     }
@@ -979,7 +979,7 @@ export default function FicheObjetPage() {
                   envoi
                 }
                 onClick={(event) => {
-                  if (!localStorage.getItem("token")) {
+                  if (!getSessionToken()) {
                     event.preventDefault();
                     ouvrirConnexion();
                   }

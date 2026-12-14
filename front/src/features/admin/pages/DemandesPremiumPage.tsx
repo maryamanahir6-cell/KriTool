@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getSessionToken } from '../../auth/sessionToken';
 import {
   afficherDemandePremium, deciderDemandePremium, demandes, listerDemandesPremium, paiements,
   type DemandePremiumAdmin, type FiltresPremium,
@@ -199,7 +200,7 @@ export default function DemandesPremiumPage() {
             <p role="alert" className="k-admin-error">{erreur}</p>
             <div className="k-admin-actions">
               <button className="k-admin-button" onClick={() => setTentative(n => n + 1)}>Réessayer</button>
-              {!localStorage.getItem('token') && <Link className="k-admin-button" to="/connexion">Se connecter</Link>}
+              {!getSessionToken() && <Link className="k-admin-button" to="/connexion">Se connecter</Link>}
             </div>
           </>
         ) : liste?.length ? (

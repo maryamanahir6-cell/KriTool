@@ -28,6 +28,7 @@ import {
   fetchClientProfile,
   updateClientProfile,
 } from "../auth/api/profileApi";
+import { getSessionToken } from "../auth/sessionToken";
 import { asset } from "../catalogue/catalogue.demo";
 import { chargerAnnoncesPartenaire } from "../annonces/annonces.api";
 import { workspacePreview } from "./demoConfig";
@@ -1968,7 +1969,7 @@ function ClientAccountProfilePage() {
   const [editing, setEditing] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getSessionToken();
     if (!token) {
       setLoading(false);
       return;
@@ -2016,7 +2017,7 @@ function ClientAccountProfilePage() {
 
   async function enregistrerProfil(event) {
     event.preventDefault();
-    const token = localStorage.getItem("token");
+    const token = getSessionToken();
     if (!token) {
       setFeedback("Vous devez être connecté pour modifier votre profil.");
       return;

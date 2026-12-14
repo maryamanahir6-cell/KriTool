@@ -53,7 +53,7 @@ class ProfilPublicPartenaireController extends Controller
             ->first();
 
         $client = Auth::guard('sanctum')->user();
-        $abonne = $client && $client->role === 'client'
+        $abonne = $client && $client->hasActiveRole('client')
             ? DB::table('abonnements_notification')
                 ->where('client_id', $client->id)
                 ->where('partenaire_id', $partenaire->id)
@@ -81,7 +81,11 @@ class ProfilPublicPartenaireController extends Controller
     public function abonner(Request $request, int $id)
     {
         $client = $request->user();
-        abort_if($client->role !== 'client', 403, 'Cette action est réservée aux clients.');
+        abort_unless(
+            $client->hasActiveRole('client'),
+            403,
+            'Cette action est réservée aux clients.'
+        );
 
         $this->verifierPartenaire($id);
 
@@ -106,7 +110,11 @@ class ProfilPublicPartenaireController extends Controller
     public function desabonner(Request $request, int $id)
     {
         $client = $request->user();
-        abort_if($client->role !== 'client', 403, 'Cette action est réservée aux clients.');
+        abort_unless(
+            $client->hasActiveRole('client'),
+            403,
+            'Cette action est réservée aux clients.'
+        );
 
         $this->verifierPartenaire($id);
 

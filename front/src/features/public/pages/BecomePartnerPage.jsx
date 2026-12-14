@@ -7,6 +7,7 @@ import {
   fetchProfile,
   switchWorkspaceRole,
 } from "../../auth/api/profileApi";
+import { getSessionToken } from "../../auth/sessionToken";
 import { clearOnce } from "../../../shared/api/once";
 import "./BecomePartnerPage.css";
 
@@ -15,7 +16,7 @@ export default function BecomePartnerPage({
   onClose,
   onActivated,
 }) {
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   const location = useLocation();
   const navigate = useNavigate();
   const surnameInput = useRef(null);
