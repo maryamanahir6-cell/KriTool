@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, CheckCircle2, Sparkles, X } from 'lucide-react';
-import { chargerOptionsPremium, creerDemandePremium, type OptionsPremium } from './premium.api';
-import './FormulairePremium.css';
+import { chargerOptionsPremium, creerDemandePremium, type OptionsPremium } from '../api/premium.api';
+import styles from './FormulairePremium.module.css';
 
 type Props = { annonceId: number; nomAnnonce: string; photoAnnonce?: string | null; onClose: () => void };
 

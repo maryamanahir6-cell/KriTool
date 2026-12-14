@@ -15,7 +15,7 @@ import {
 } from '../../features/notifications/partenaireNotifications';
 import { erreurDemande, EtatChargement } from '../../features/reservations/InterfaceDemandes';
 import { workspacePreview } from '../../features/workspace/demoConfig';
-import '../client/Notifications.css';
+import '../../shared/notifications/Notifications.css';
 import './NotificationsPartenairePage.css';
 
 const filtres = [

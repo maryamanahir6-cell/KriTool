@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useDashboardData } from "../../hooks/useDashboardData";
-import { mockDashboard } from "../../data/mockDashboard";
+import { useDashboardData } from "../../features/client/hooks/useDashboardData";
+import { mockDashboard } from "../../features/client/demo/mockDashboard";
 import { useWorkspaceDemo } from "../../features/workspace/useWorkspaceDemo";
 import { workspacePreview } from "../../features/workspace/demoConfig";
 import {

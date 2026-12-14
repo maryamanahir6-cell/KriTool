@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CreditCard, Sparkles } from 'lucide-react';
-import { confirmerPaiementPremium, lirePaiementPremium, type PaiementPremium } from '../../features/premium/premium.api';
+import { confirmerPaiementPremium, lirePaiementPremium, type PaiementPremium } from '../api/premium.api';
 
 const argent = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' });
 

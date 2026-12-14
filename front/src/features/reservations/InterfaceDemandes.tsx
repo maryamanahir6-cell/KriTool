@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { demanderCode, type ActionVerifiee, type StatutDemande } from './demandesPartenaire.api';
-import '../../components/auth/VerificationEmail.css';
+import '../auth/components/VerificationEmail.css';
 import './InterfaceDemandes.css';
 
 export const statutLibelles: Record<StatutDemande, string> = {

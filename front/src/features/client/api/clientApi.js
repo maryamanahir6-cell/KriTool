@@ -1,6 +1,6 @@
-import { mockDashboard } from "../data/mockDashboard";
-import { once } from "./once";
-import { getSessionToken } from "../features/auth/sessionToken";
+import { mockDashboard } from "../demo/mockDashboard";
+import { once } from "../../../shared/api/once";
+import { getSessionToken } from "../../auth/sessionToken";
 
 const DEMO_DELAY_MS = 250;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");

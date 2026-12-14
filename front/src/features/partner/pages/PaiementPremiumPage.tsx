@@ -1,13 +1,13 @@
 ﻿import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CalendarDays, CreditCard, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react';
-import visaLogo from '../../assets/visa-logo.svg';
+import visaLogo from '../../../assets/visa-logo.svg';
 import {
   lirePaiementPremium,
   confirmerPaiementPremium,
   type PaiementPremium,
-} from '../../features/premium/premium.api';
-import { chargerAnnoncePartenaire } from '../../features/annonces/annonces.api';
+} from '../api/premium.api';
+import { chargerAnnoncePartenaire } from '../../annonces/annonces.api';
 import './PaiementPremiumPage.css';
 
 const devise = new Intl.NumberFormat('fr-MA', {

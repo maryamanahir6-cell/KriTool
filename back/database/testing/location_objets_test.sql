@@ -435,7 +435,8 @@ CREATE TABLE `reservations` (
   `adresse_livraison` varchar(255) DEFAULT NULL COMMENT 'Adresse du client (depot ET recuperation)',
   `frais_livraison` decimal(10,2) NOT NULL DEFAULT 0.00 COMMENT '(aller + retour) x frais par trajet, copie a la reservation',
   `total_a_payer` decimal(10,2) GENERATED ALWAYS AS (`prix_total` + `frais_livraison`) STORED COMMENT 'Location + livraison (cout reel, calcule automatiquement)',
-  `statut` enum('en_attente','confirmee','refusee','terminee','annulee') NOT NULL DEFAULT 'en_attente',
+  `statut` enum('en_attente','confirmee','refusee','terminee','annulee','expiree') NOT NULL DEFAULT 'en_attente',
+  `motif_refus` varchar(255) DEFAULT NULL,
   `date_confirmation` datetime DEFAULT NULL,
   `date_retour` datetime DEFAULT NULL,
   `etat_retour` enum('conforme','endommage') DEFAULT NULL,
@@ -487,6 +488,7 @@ CREATE TABLE `utilisateurs` (
   `adresse` varchar(255) NOT NULL COMMENT 'Transmise au partenaire apres confirmation',
   `ville` varchar(80) NOT NULL,
   `role` enum('client','partenaire','admin') NOT NULL DEFAULT 'client',
+  `roles` json DEFAULT NULL,
   `double_auth_active` tinyint(1) NOT NULL DEFAULT 0 COMMENT '2FA activee ou non',
   `double_auth_secret` varchar(64) DEFAULT NULL COMMENT 'Cle secrete si 2FA par application (TOTP)',
   `statut_compte` enum('actif','suspendu') NOT NULL DEFAULT 'actif',
@@ -520,6 +522,8 @@ ALTER TABLE `abonnements_notification`
   ADD KEY `idx_abonnements_client` (`client_id`),
   ADD KEY `idx_abonnements_filtre` (`categorie_id`,`ville`),
   ADD KEY `idx_abonnements_objet` (`objet_id`),
+  ADD UNIQUE KEY `uq_abonnement_client_objet` (`client_id`,`objet_id`),
+  ADD UNIQUE KEY `uq_abonnement_client_partenaire` (`client_id`,`partenaire_id`),
   ADD KEY `idx_abonnement_partenaire` (`partenaire_id`);
 
 --
@@ -743,7 +747,7 @@ ALTER TABLE `abonnements_notification`
   ADD CONSTRAINT `fk_abonnements_categorie` FOREIGN KEY (`categorie_id`) REFERENCES `categories` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_abonnements_client` FOREIGN KEY (`client_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_abonnements_objet` FOREIGN KEY (`objet_id`) REFERENCES `objets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_abonnement_partenaire` FOREIGN KEY (`partenaire_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE;
+  ADD CONSTRAINT `fk_abonnement_partenaire` FOREIGN KEY (`partenaire_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Contraintes pour la table `annonces`

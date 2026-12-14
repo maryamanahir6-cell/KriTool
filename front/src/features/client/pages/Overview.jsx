@@ -108,10 +108,10 @@ export default function Overview() {
         },
         { id: "pending", title: "En attente", value: 0, subtitle: "À suivre" },
         {
-          id: "active",
-          title: "Locations en cours",
-          value: rawRentals.length,
-          subtitle: "Matériel chez vous",
+          id: "refused",
+          title: "Refusées",
+          value: 0,
+          subtitle: "Demandes refusées",
         },
         {
           id: "completed",

@@ -12,9 +12,9 @@ import {
   Star,
   UserRound,
 } from 'lucide-react';
-import { requetePartenaire } from '../../features/annonces/annonces.api';
-import { dateDemande, erreurDemande } from '../../features/reservations/InterfaceDemandes';
-import { workspacePreview } from '../../features/workspace/demoConfig';
+import { requetePartenaire } from '../../annonces/annonces.api';
+import { dateDemande, erreurDemande } from '../../reservations/InterfaceDemandes';
+import { workspacePreview } from '../../workspace/demoConfig';
 import './ProfilPartenairePage.css';
 
 type AvisPublie = {

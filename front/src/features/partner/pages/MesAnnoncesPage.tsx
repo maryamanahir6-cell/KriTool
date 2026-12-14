@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, Package, Plus, Sparkles } from 'lucide-react';
 import { Link, useLocation, useOutletContext } from 'react-router-dom';
-import GaleriePhotos, { extrairePhotosObjet } from '../../components/common/GaleriePhotos';
-import NotificationPartenaire from '../../components/partner/NotificationPartenaire';
+import GaleriePhotos, { extrairePhotosObjet } from '../../../components/common/GaleriePhotos';
+import NotificationPartenaire from '../../../components/partner/NotificationPartenaire';
 import {
   changerStatutAnnoncePartenaire,
   chargerAnnoncesPartenaire,
   type AnnoncePartenaire,
 } from '../../annonces/annonces.api';
 
-import { chargerOptionsPremium } from '../../features/premium/premium.api';
-import FormulairePremium from '../../features/premium/FormulairePremium';
-import './MesAnnoncesPage.css';
+import { chargerOptionsPremium } from '../api/premium.api';
+import FormulairePremium from '../components/FormulairePremium';
+import styles from './MesAnnoncesPage.module.css';
 
 type PartenaireContext = { base: string };
 type Onglet = 'active' | 'archivee';

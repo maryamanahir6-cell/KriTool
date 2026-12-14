@@ -28,6 +28,7 @@ class DashboardController extends Controller
                 COALESCE(SUM(statut NOT IN ('annulee','refusee') AND created_at >= ?), 0) AS cette_semaine,
                 COALESCE(SUM(statut = 'en_attente'), 0) AS en_attente,
                 COALESCE(SUM(statut = 'confirmee' AND date_debut <= ?), 0) AS en_cours,
+                COALESCE(SUM(statut = 'refusee'), 0) AS refusees,
                 COALESCE(SUM(statut = 'terminee'), 0) AS terminees
             ", [$semaine, $today])
             ->first();
@@ -62,6 +63,7 @@ class DashboardController extends Controller
                 'r.date_debut',
                 'r.date_fin',
                 'r.statut',
+                'r.motif_refus',
                 'r.livraison_aller',
                 'r.livraison_retour',
                 'r.prix_total',
@@ -125,7 +127,6 @@ class DashboardController extends Controller
                     'toolName' => $rental->toolName,
                     'ownerName' => trim($rental->ownerFirstName . ' ' . $rental->ownerLastName),
                     'returnDate' => $rental->returnDate,
-                    'returnTime' => '18:00',
                     'returnLabel' => 'Retour prévu le ' . $rental->returnDate,
                     'dailyPrice' => $price . ' MAD/j',
                     'image' => $image,
@@ -200,9 +201,10 @@ class DashboardController extends Controller
         ];
 
         $notifications = DB::table('notifications')
-            ->where('utilisateur_id', $user->id)
+            ->leftJoin('reservations as notification_reservation', 'notification_reservation.id', '=', 'notifications.reservation_id')
+            ->where('notifications.utilisateur_id', $user->id)
             ->where(function ($query) use ($user) {
-                $query->where('type', '!=', 'reclamation')
+                $query->where('notifications.type', '!=', 'reclamation')
                     ->orWhereExists(function ($subquery) use ($user) {
                         $subquery->selectRaw('1')
                             ->from('reclamations as reclamation_auteur')
@@ -211,9 +213,19 @@ class DashboardController extends Controller
                     });
             });
 
-        $nonLues = (clone $notifications)->where('lu', 0)->count();
-        $dernieres = $notifications->orderByDesc('created_at')->orderByDesc('id')->limit(3)
-            ->get(['id', 'type', 'message', 'created_at', 'lu']);
+        $nonLues = (clone $notifications)->where('notifications.lu', 0)->count();
+        $dernieres = $notifications
+            ->orderByDesc('notifications.created_at')
+            ->orderByDesc('notifications.id')
+            ->limit(3)
+            ->get([
+                'notifications.id',
+                'notifications.type',
+                'notifications.message',
+                'notifications.created_at',
+                'notifications.lu',
+                'notification_reservation.statut as reservation_statut',
+            ]);
 
         $activite = $dernieres->map(fn ($n) => [
             'id' => 'notif-' . $n->id,
@@ -225,6 +237,7 @@ class DashboardController extends Controller
 
         $items = $dernieres->map(fn ($n) => [
             'id' => 'notif-' . $n->id,
+            'notificationId' => (int) $n->id,
             'title' => $titres[$n->type] ?? 'Notification',
             'message' => $n->message,
             'time' => $n->created_at ? \Illuminate\Support\Carbon::parse($n->created_at)->format('d/m/Y H:i') : '',
@@ -233,6 +246,9 @@ class DashboardController extends Controller
                 'annonce' => 'announcement',
                 default => 'other',
             },
+            'href' => $n->type === 'reservation' && $n->reservation_statut === 'refusee'
+                ? '/dashboard/reservations?statut=refusee'
+                : null,
             'read' => (bool) $n->lu,
         ]);
 
@@ -247,7 +263,7 @@ class DashboardController extends Controller
                 ['id' => 'reservations', 'title' => 'Réservations', 'value' => (int) $c->total,
                  'subtitle' => '+' . (int) $c->cette_semaine . ' cette semaine'],
                 ['id' => 'pending', 'title' => 'En attente', 'value' => (int) $c->en_attente, 'subtitle' => 'Demandes'],
-                ['id' => 'active', 'title' => 'En cours', 'value' => (int) $c->en_cours, 'subtitle' => 'Aujourd’hui'],
+                ['id' => 'refused', 'title' => 'Refusées', 'value' => (int) $c->refusees, 'subtitle' => 'Demandes refusées'],
                 ['id' => 'completed', 'title' => 'Terminées', 'value' => (int) $c->terminees, 'subtitle' => 'Projets'],
             ],
             'activeRentals' => $activeRentals,

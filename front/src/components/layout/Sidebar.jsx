@@ -12,7 +12,7 @@ import {
   LogOut,
   Settings,
 } from "lucide-react";
-import { useLogout } from "../../hooks/useLogout";
+import { useLogout } from "../../shared/hooks/useLogout";
 import "./Sidebar.css";
 import "./WorkspaceSidebarFix.css";
 

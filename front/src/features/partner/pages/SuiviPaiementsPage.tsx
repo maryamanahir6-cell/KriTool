@@ -4,8 +4,8 @@ import {
   CalendarDays, CheckCircle2, Clock3, CreditCard, Eye, Hourglass,
   TrendingUp, Wallet, XCircle,
 } from 'lucide-react';
-import { requetePartenaire } from '../../features/annonces/annonces.api';
-import videoPortefeuille from '../../assets/portefeuille-kritool.mp4';
+import { requetePartenaire } from '../../annonces/annonces.api';
+import videoPortefeuille from '../../../assets/portefeuille-kritool.mp4';
 import './SuiviPaiementsPage.css';
 
 type Versement = {

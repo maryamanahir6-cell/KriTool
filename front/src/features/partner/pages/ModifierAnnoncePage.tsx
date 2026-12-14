@@ -8,9 +8,9 @@ import {
 } from '../../annonces/annonces.api';
 
 import { ImagePlus, Image as IconePhoto, Package, CalendarDays, Coins, ArrowLeft, Save, X } from 'lucide-react';
-import GaleriePhotos from '../../components/common/GaleriePhotos';
+import GaleriePhotos from '../../../components/common/GaleriePhotos';
 import { enregistrerGalerie, lireGalerie, type Photo, type PhotoServeur } from './photosAnnonce';
-import './ModifierAnnoncePage.css';
+import styles from './ModifierAnnoncePage.module.css';
 
 const MIN_PHOTOS = 1;
 const MAX_PHOTOS = 8;

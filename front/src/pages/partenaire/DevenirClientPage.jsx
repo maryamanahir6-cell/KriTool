@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { clearOnce } from "../../api/once";
 import { requetePartenaire } from "../../features/annonces/annonces.api";
-import "../public/BecomePartnerPage.css";
+import "../../features/public/pages/BecomePartnerPage.css";
 
 export default function DevenirClientPage({ profile }) {
   const navigate = useNavigate();

@@ -80,3 +80,43 @@ export function activateClientWorkspace(token, surnom) {
 export function switchWorkspaceRole(token, role) {
   return updateProfile(token, "/profile/role", { role });
 }
+
+export async function fetchClientProfile(token) {
+  const response = await fetch(`${API_BASE_URL}/client/profile`, {
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  const body = await response.json();
+
+  if (!response.ok) {
+    throw new Error(body.message || "Profil client indisponible.");
+  }
+
+  return body.profil ?? body;
+}
+
+export async function updateClientProfile(token, values) {
+  const response = await fetch(`${API_BASE_URL}/client/profile`, {
+    method: "PATCH",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(values),
+  });
+  const body = await response.json();
+
+  if (!response.ok) {
+    const validationMessage = Object.values(body.errors ?? {})
+      .flat()
+      .find((message) => typeof message === "string");
+    throw new Error(
+      body.message || validationMessage || "La modification du profil a échoué.",
+    );
+  }
+
+  return body.profil ?? body;
+}

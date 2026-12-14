@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import NotificationPartenaire from '../../components/partner/NotificationPartenaire';
+import NotificationPartenaire from '../../../components/partner/NotificationPartenaire';
 import {
   accepterDemande,
   lireDemande,
@@ -9,7 +9,7 @@ import {
   statutVerification2fa,
   type DemandeRecue,
   verifierCodeSession,
-} from '../../features/reservations/demandesPartenaire.api';
+} from '../../reservations/demandesPartenaire.api';
 import {
   CompteAReboursDemande,
   dateDemande,

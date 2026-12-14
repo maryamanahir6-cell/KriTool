@@ -171,4 +171,104 @@ class AuthTest extends TestCase
 
         $response->assertStatus(403);
     }
+
+    public function test_activation_partenaire_ajoute_un_espace_sans_retirer_client(): void
+    {
+        $utilisateur = $this->creerUtilisateur();
+        $surnomPartenaire = 'Partenaire_' . bin2hex(random_bytes(4));
+
+        $response = $this->actingAs($utilisateur, 'sanctum')
+            ->patchJson('/api/profile/partenaire', [
+                'surnom' => $surnomPartenaire,
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('user.role', 'partenaire')
+            ->assertJsonPath('user.surnom', $surnomPartenaire)
+            ->assertJsonPath('user.roles', ['client', 'partenaire']);
+
+        $this->assertDatabaseHas('utilisateurs', [
+            'id' => $utilisateur->id,
+            'role' => 'partenaire',
+            'surnom' => $surnomPartenaire,
+        ]);
+    }
+
+    public function test_espace_actif_peut_etre_change_vers_un_role_autorise(): void
+    {
+        $utilisateur = $this->creerUtilisateur([
+            'role' => 'partenaire',
+            'roles' => ['client', 'partenaire'],
+        ]);
+
+        $response = $this->actingAs($utilisateur, 'sanctum')
+            ->patchJson('/api/profile/role', ['role' => 'client']);
+
+        $response->assertOk()
+            ->assertJsonPath('user.role', 'client')
+            ->assertJsonPath('user.roles', ['client', 'partenaire']);
+    }
+
+    public function test_partenaire_ne_peut_pas_activer_deux_fois_son_espace(): void
+    {
+        $utilisateur = $this->creerUtilisateur([
+            'role' => 'partenaire',
+            'roles' => ['partenaire'],
+        ]);
+
+        $this->actingAs($utilisateur, 'sanctum')
+            ->patchJson('/api/profile/partenaire', [
+                'surnom' => $utilisateur->surnom,
+            ])
+            ->assertStatus(409);
+    }
+
+    public function test_un_partenaire_peut_creer_son_espace_client_avec_un_surnom(): void
+    {
+        $utilisateur = $this->creerUtilisateur([
+            'role' => 'partenaire',
+            'roles' => ['partenaire'],
+        ]);
+        $surnomClient = 'Client_' . bin2hex(random_bytes(4));
+
+        $response = $this->actingAs($utilisateur, 'sanctum')
+            ->patchJson('/api/profile/client', ['surnom' => $surnomClient]);
+
+        $response->assertOk()
+            ->assertJsonPath('user.role', 'client')
+            ->assertJsonPath('user.surnom', $surnomClient)
+            ->assertJsonPath('user.roles', ['partenaire', 'client']);
+
+        $this->assertDatabaseHas('utilisateurs', [
+            'id' => $utilisateur->id,
+            'role' => 'client',
+            'surnom' => $surnomClient,
+        ]);
+    }
+
+    public function test_un_partenaire_peut_activer_son_espace_client_sans_changer_son_surnom(): void
+    {
+        $surnom = 'Partenaire_' . bin2hex(random_bytes(4));
+        $utilisateur = $this->creerUtilisateur([
+            'role' => 'partenaire',
+            'roles' => ['partenaire'],
+            'surnom' => $surnom,
+        ]);
+
+        $this->actingAs($utilisateur, 'sanctum')
+            ->patchJson('/api/profile/client')
+            ->assertOk()
+            ->assertJsonPath('user.role', 'client')
+            ->assertJsonPath('user.surnom', $surnom)
+            ->assertJsonPath('user.roles', ['partenaire', 'client']);
+    }
+
+    public function test_espace_non_attribue_ne_peut_pas_etre_active(): void
+    {
+        $utilisateur = $this->creerUtilisateur();
+
+        $this->actingAs($utilisateur, 'sanctum')
+            ->patchJson('/api/profile/role', ['role' => 'partenaire'])
+            ->assertForbidden();
+    }
 }

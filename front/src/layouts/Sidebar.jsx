@@ -16,6 +16,7 @@ import {
 import { useLogout } from "../shared/hooks/useLogout";
 import { clearOnce } from "../shared/api/once";
 import { switchWorkspaceRole } from "../features/auth/api/profileApi";
+import { getSessionToken } from "../features/auth/sessionToken";
 import BecomePartnerPage from "../features/public/pages/BecomePartnerPage";
 import "./Sidebar.css";
 import "./WorkspaceSidebarFix.css";
@@ -113,13 +114,63 @@ export default function Sidebar({
   const logout = onLogout ?? fallbackLogout.logout;
   const isLogoutBusy = onLogout ? logoutBusy : fallbackLogout.busy;
   const { base, sections, label } = menus[role];
-  const clientActif = profile?.role === "client" ||
-    (Array.isArray(profile?.roles) && profile.roles.includes("client"));
-  const switchTo = role === "partner" ? (clientActif ? "/dashboard/overview" : "/partner/devenir-client")
-    : canAccessPartner(profile) ? "/partner/overview" : "/devenirPartenaire";
-  const switchLabel = role === "partner" ? (clientActif ? "Espace client" : "Devenir client")
-    : canAccessPartner(profile) ? "Espace partenaire" : "Devenir partenaire";
+  const hasClientWorkspace =
+    role === "client" || currentProfile?.roles?.includes("client");
+  const needsWorkspaceSetup =
+    role === "partner" && Boolean(profile) && !hasClientWorkspace;
+  const switchTo =
+    role === "partner"
+      ? needsWorkspaceSetup
+        ? "/partner/devenir-client"
+        : "/dashboard/overview"
+      : canAccessPartner(currentProfile)
+        ? "/partner/overview"
+        : "/devenirPartenaire";
+  const switchLabel =
+    role === "partner"
+      ? needsWorkspaceSetup
+        ? "Devenir client"
+        : "Espace client"
+      : canAccessPartner(currentProfile)
+        ? "Espace partenaire"
+        : "Devenir partenaire";
   const showSwitch = role === "client" || role === "partner";
+  const needsPartnerActivation =
+    role === "client" && !canAccessPartner(currentProfile);
+  const needsPartnerSetup = needsPartnerActivation;
+
+  async function handleWorkspaceSwitch(event) {
+    if (role === "partner" && needsWorkspaceSetup) return;
+    if (needsPartnerSetup) {
+      event.preventDefault();
+      setActivationOpen(true);
+      return;
+    }
+    event.preventDefault();
+    if (switchBusy) return;
+
+    const token = getSessionToken();
+    if (!token) {
+      setSwitchError("Votre session a expiré. Reconnectez-vous.");
+      return;
+    }
+
+    setSwitchBusy(true);
+    setSwitchError("");
+    try {
+      await switchWorkspaceRole(token, role === "partner" ? "client" : "partenaire");
+      clearOnce();
+      navigate(switchTo);
+    } catch (cause) {
+      setSwitchError(
+        cause instanceof Error
+          ? cause.message
+          : "Impossible de changer d’espace.",
+      );
+    } finally {
+      setSwitchBusy(false);
+    }
+  }
 
   const sidebarClassName = [
     "dashboard-sidebar",

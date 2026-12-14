@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Utilisateur;
+use App\Services\Session2faPartenaire;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -161,6 +163,37 @@ class PartenaireDemandesTest extends TestCase
 
         $this->getJson('/api/partenaire/demandes')
             ->assertForbidden();
+    }
+
+    public function test_refus_demande_affiche_le_motif_et_redirige_vers_ses_reservations(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $client = $this->creerUtilisateur('client');
+        $reservationId = $this->creerReservationPour($partenaire, $client);
+        $message = 'Votre demande de réservation a été refusée. Motif : Indisponible';
+
+        Sanctum::actingAs($partenaire);
+        $request = Request::create('/api/partenaire/demandes/' . $reservationId . '/refuser', 'PATCH');
+        $request->setUserResolver(fn () => $partenaire);
+        app(Session2faPartenaire::class)->verifier($request);
+
+        $this->patchJson('/api/partenaire/demandes/' . $reservationId . '/refuser', [
+            'motif_refus' => 'Indisponible',
+        ])->assertOk();
+
+        Sanctum::actingAs($client);
+
+        $this->getJson('/api/client/dashboard')
+            ->assertOk()
+            ->assertJsonPath('notifications.items.0.title', 'Réservation mise à jour')
+            ->assertJsonPath('notifications.items.0.message', $message)
+            ->assertJsonPath('notifications.items.0.notificationId', DB::table('notifications')
+                ->where('reservation_id', $reservationId)
+                ->where('type', 'reservation')
+                ->value('id'))
+            ->assertJsonPath('notifications.items.0.href', '/dashboard/reservations?statut=refusee')
+            ->assertJsonPath('reservations.0.statut', 'refusee')
+            ->assertJsonPath('reservations.0.motif_refus', 'Indisponible');
     }
 
     public function test_accepter_une_demande_deja_traitee_renvoie_un_code_metier(): void

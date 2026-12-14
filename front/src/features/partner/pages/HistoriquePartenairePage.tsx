@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { History, CalendarDays, Clock3, Wrench, UserRound, Coins, CircleCheck, Ellipsis, Eye, Package } from 'lucide-react';
-import { listerDemandes } from '../../features/reservations/demandesPartenaire.api';
-import { dateDemande, EtatChargement, montantDemande, useChargement } from '../../features/reservations/InterfaceDemandes';
+import { listerDemandes } from '../../reservations/demandesPartenaire.api';
+import { dateDemande, EtatChargement, montantDemande, useChargement } from '../../reservations/InterfaceDemandes';
 import './HistoriquePartenairePage.css';
 
 async function chargerHistorique(_id: string, signal: AbortSignal) {

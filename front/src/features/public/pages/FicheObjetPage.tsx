@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import GaleriePhotos from "../../components/common/GaleriePhotos";
+import GaleriePhotos from "../../../components/common/GaleriePhotos";
 import {
   ArrowLeft,
   Bell,
@@ -16,9 +16,9 @@ import {
   X,
 } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import type { AnnonceRecherche } from "../../features/annonces/annonces.types";
-import { getSessionToken } from "../../features/auth/sessionToken";
-import CarteAnnonceDetail from "../../features/catalogue/CarteAnnonceDetail";
+import type { AnnonceRecherche } from "../../annonces/annonces.types";
+import { getSessionToken } from "../../auth/sessionToken";
+import CarteAnnonceDetail from "../../catalogue/CarteAnnonceDetail";
 import {
   ETAT_LABELS,
   formatDateFR,

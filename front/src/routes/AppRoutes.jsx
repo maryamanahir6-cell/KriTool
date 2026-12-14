@@ -3,10 +3,10 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AUTH_PATHS } from "./authPaths";
 import { workspacePreview } from "../features/workspace/demoConfig";
 import RequireRole from "../features/auth/RequireRole";
-import { fetchProfile } from "../api/profileApi";
+import { fetchProfile } from "../features/auth/api/profileApi";
 import { clearSessionToken, getSessionToken } from "../features/auth/sessionToken";
 
-const AdminRoutes = lazy(() => import("../app/router/adminRoutes"));
+const AdminRoutes = lazy(() => import("./AdminRoutes"));
 const AuthRoutes = lazy(() => import("./AuthRoutes"));
 const ClientRoutes = lazy(() => import("./ClientRoutes"));
 const PartnerRoutes = lazy(() => import("./PartnerRoutes"));
@@ -20,7 +20,13 @@ function normalize(path) {
   return path.replace(/\/+$/, "").toLowerCase() || "/";
 }
 
-const returnablePaths = new Set(["/", "/explorer", "/categories", "/commentcamarche", "/devenirpartenaire"]);
+const returnablePaths = new Set([
+  "/",
+  "/explorer",
+  "/categories",
+  "/faq",
+  "/devenirpartenaire",
+]);
 
 function readPublicLocation() {
   try {

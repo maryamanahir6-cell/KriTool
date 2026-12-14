@@ -4,13 +4,13 @@ import {
   Routes,
   useNavigate,
 } from "react-router-dom";
-import AuthLayout from "../components/auth/AuthLayout";
-import Connexion from "../components/auth/Connexion";
-import Inscription from "../components/auth/Inscription";
-import MotDePasseOublie from "../components/auth/MotDePasseOublie";
-import VerificationEmail from "../components/auth/VerificationEmail";
-import { cacheProfile, fetchProfile } from "../api/profileApi";
-import { clearOnce } from "../api/once";
+import AuthLayout from "../features/auth/components/AuthLayout";
+import Connexion from "../features/auth/components/Connexion";
+import Inscription from "../features/auth/components/Inscription";
+import MotDePasseOublie from "../features/auth/components/MotDePasseOublie";
+import VerificationEmail from "../features/auth/components/VerificationEmail";
+import { cacheProfile, fetchProfile } from "../features/auth/api/profileApi";
+import { clearOnce } from "../shared/api/once";
 import { saveSessionToken } from "../features/auth/sessionToken";
 
 export default function AuthRoutes({ location, background, onClose }) {
@@ -42,10 +42,16 @@ export default function AuthRoutes({ location, background, onClose }) {
     cacheProfile(token, profile);
     const returnPath = typeof background === "string" ? background : background?.pathname;
     const publicPages = ["/", "/explorer", "/categories", "/commentcamarche", "/devenirpartenaire"];
-    navigate(publicPages.includes(returnPath?.toLowerCase()) ? background : "/", {
+    const equipmentPage = /^\/equipement\/\d+\/?$/i.test(returnPath ?? "");
+    navigate(
+      publicPages.includes(returnPath?.toLowerCase()) || equipmentPage
+        ? background
+        : "/",
+      {
       replace: true,
       preventScrollReset: true,
-    });
+      },
+    );
   }
 
   const openAuth = (path, additionalState = {}) => {

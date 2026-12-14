@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, CloudUpload, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { cities } from '../../catalogue';
-import { clearAnnonceDraft, readAnnonceDraft, type AnnonceFields } from '../../data/annonceDraft';
-import { chargerCategoriesAnnonce, publierAnnonce, type CategorieAnnonce } from '../../features/annonces/annonces.api';
-import GaleriePhotos from '../common/GaleriePhotos';
-import NotificationPartenaire from './NotificationPartenaire';
-import './AjouterAnnonce.css';
+import { cities } from '../../../catalogue';
+import { clearAnnonceDraft, readAnnonceDraft, type AnnonceFields } from '../data/annonceDraft';
+import { chargerCategoriesAnnonce, publierAnnonce, type CategorieAnnonce } from '../../annonces/annonces.api';
+import GaleriePhotos from '../../../components/common/GaleriePhotos';
+import NotificationPartenaire from '../../../components/partner/NotificationPartenaire';
+import styles from './AjouterAnnonce.module.css';
 
 const MIN_PHOTOS = 1;
 const MAX_PHOTOS = 8;

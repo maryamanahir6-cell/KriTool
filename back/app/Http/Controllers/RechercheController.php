@@ -1,9 +1,9 @@
 <?php
 namespace App\Http\Controllers;
 
+use App\Services\DisponibiliteAnnonce;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Services\DisponibiliteAnnonce;
 class RechercheController extends Controller{
 private function requeteAnnoncesDisponibles()
 {
@@ -13,12 +13,32 @@ private function requeteAnnoncesDisponibles()
         ->join('utilisateurs as u', 'u.id', '=', 'o.partenaire_id')
         ->where('a.statut', 'active')
         ->where('o.archive', 0)
+        ->whereDate('a.date_dispo_debut', '<=', now()->toDateString())
         ->whereDate('a.date_dispo_fin', '>=', now()->toDateString())
+        ->whereNotExists(function ($query) {
+            $query->selectRaw('1')
+                ->from('reservations as r')
+                ->join(
+                    'annonces as reservation_annonce',
+                    'reservation_annonce.id',
+                    '=',
+                    'r.annonce_id'
+                )
+                ->whereColumn('reservation_annonce.objet_id', 'o.id')
+                ->where(function ($statuts) {
+                    $statuts->where('r.statut', 'en_attente')
+                        ->orWhere(function ($confirmee) {
+                            $confirmee
+                                ->whereIn('r.statut', ['confirmee', 'terminee'])
+                                ->whereDate('r.date_fin', '>=', now()->toDateString());
+                        });
+                });
+        })
         ->select([
             'a.id as annonce_id',
             'o.id as objet_id',
             'o.nom', 'o.description', 'o.marque', 'o.modele', 'o.photo', 'o.etat',
-            DB::raw('1 AS quantite'), 'o.caution', 'o.valeur',
+            'o.quantite', 'o.caution', 'o.valeur',
             'a.prix_par_jour', 'a.ville', 'a.latitude', 'a.longitude',
             'a.date_dispo_debut', 'a.date_dispo_fin',
             'a.livraison_possible', 'a.frais_livraison',
@@ -88,31 +108,9 @@ match ($f['tri'] ?? 'recent') {//plus recent en premier
 $query->orderByDesc('a.id'); 
 //les reultat return vers frontend
 
-$annonces = $query->paginate($f['par_page'] ?? 12)->withQueryString();//appliquer pagination
-
-$objetIds = $annonces->getCollection()->pluck('objet_id')->filter()->unique()->values();
-$photosParObjet = $objetIds->isEmpty()
-    ? collect()
-    : DB::table('photos_objets')
-        ->whereIn('objet_id', $objetIds)
-        ->orderBy('ordre')
-        ->orderBy('id')
-        ->get(['objet_id', 'chemin'])
-        ->groupBy('objet_id');
-
-$annonces->getCollection()->transform(function ($item) use ($photosParObjet) {
-    $photos = ($photosParObjet->get($item->objet_id) ?? collect())
-        ->map(fn ($p) => '/storage/' . ltrim($p->chemin, '/'))
-        ->values()
-        ->all();
-    if (empty($photos) && !empty($item->photo)) {
-        $photos = ['/storage/' . ltrim($item->photo, '/')];
-    }
-    $item->photos = $photos;
-    return $item;
-});
-
-return response()->json($annonces);
+return response()->json(
+    $query->paginate($f['par_page'] ?? 12)->withQueryString()//appliquer pagination
+);
 //fonction qui recupere les ville
 }
 
@@ -130,7 +128,7 @@ public function afficher(int $id)
     $annonce->objet_id = (int) $annonce->objet_id;
     $annonce->categorie_id = (int) $annonce->categorie_id;
     $annonce->partenaire_id = (int) $annonce->partenaire_id;
-    $annonce->quantite = 1;
+    $annonce->quantite = (int) $annonce->quantite;
     $annonce->caution = (float) $annonce->caution;
     $annonce->valeur = $annonce->valeur !== null ? (float) $annonce->valeur : null;
     $annonce->prix_par_jour = (float) $annonce->prix_par_jour;
@@ -206,11 +204,11 @@ public function disponibilites(int $id)
 public function villes()
 {
     return response()->json(
-        DB::table('annonces')
-            ->where('statut', 'active')
-            ->distinct()//eliminer les doublent
-            ->orderBy('ville')//order alphabetique
-            ->pluck('ville')//on recuper uniqement la colonne
+        $this->requeteAnnoncesDisponibles()
+            ->reorder()
+            ->distinct()
+            ->orderBy('a.ville')
+            ->pluck('a.ville')
     );
 }
 //fonction des categorie

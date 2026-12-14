@@ -11,11 +11,11 @@ import {
 } from 'lucide-react';
 import './FicheClientPage.css';
 import { Link, useParams } from 'react-router-dom';
-import { consulterFicheClient } from '../../features/reservations/demandesPartenaire.api';
+import { consulterFicheClient } from '../../reservations/demandesPartenaire.api';
 import {
   dateDemande,
   EnteteDemandes,
-} from '../../features/reservations/InterfaceDemandes';
+} from '../../reservations/InterfaceDemandes';
 
 function Note({ valeur }: { valeur?: number | string | null }) {
   const note = Number(valeur);

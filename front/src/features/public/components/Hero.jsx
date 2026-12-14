@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import HeroTools from "./HeroTools";
 import ExplorerMap from "../../catalogue/components/ExplorerMap";
+import GaleriePhotos, { extrairePhotosObjet } from "../../../components/common/GaleriePhotos";
 import "./Hero.css";
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(

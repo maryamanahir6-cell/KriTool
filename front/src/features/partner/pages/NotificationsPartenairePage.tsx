@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BellRing, CalendarDays, Check, Clock3, Filter, LayoutGrid } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import NotificationListItem from '../../components/notifications/NotificationListItem';
+import NotificationListItem from '../../../components/notifications/NotificationListItem';
 import {
   PARTNER_NOTIFICATIONS_SYNC_EVENT,
   afficherDateNotification,
@@ -12,9 +12,9 @@ import {
   notifierMiseAJourNotificationsPartenaire,
   routeNotificationPartenaire,
   type NotificationPartenaire,
-} from '../../features/notifications/partenaireNotifications';
-import { erreurDemande, EtatChargement } from '../../features/reservations/InterfaceDemandes';
-import { workspacePreview } from '../../features/workspace/demoConfig';
+} from '../../notifications/partenaireNotifications';
+import { erreurDemande, EtatChargement } from '../../reservations/InterfaceDemandes';
+import { workspacePreview } from '../../workspace/demoConfig';
 import '../client/Notifications.css';
 import './NotificationsPartenairePage.css';
 

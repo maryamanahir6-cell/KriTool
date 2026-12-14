@@ -1,5 +1,5 @@
 import { getSessionToken } from '../auth/sessionToken';
-import type { AnnonceFields } from '../../data/annonceDraft';
+import type { AnnonceFields } from '../partner/data/annonceDraft';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 
@@ -61,6 +61,28 @@ type AnnoncePubliee = {
   photos: string[];
 };
 
+const messagesErreurApi: Record<string, string> = {
+  CODE_EXPIRE: 'Le code a expiré. Demandez un nouveau code.',
+  CODE_INCORRECT: 'Le code saisi est incorrect.',
+  CODE_TENTATIVES_MAX: 'Le nombre maximal de tentatives est atteint. Demandez un nouveau code.',
+  DEMANDE_DEJA_TRAITEE: 'Cette demande a déjà été traitée.',
+  DEMANDE_DEJA_EN_COURS: 'Une demande Premium est déjà en cours pour cette annonce.',
+  FORFAIT_INDISPONIBLE: 'Ce forfait Premium n’est plus disponible.',
+  OBJET_DEJA_RESERVE: 'Cet objet a déjà une réservation active.',
+  PROFIL_ACCES_EXPIRE: 'L’autorisation de consultation a expiré. Demandez un nouveau code.',
+  SERVICE_INDISPONIBLE: 'Le service est momentanément indisponible. Réessayez dans quelques instants.',
+  STOCK_INSUFFISANT: 'Le stock est insuffisant pour cette période.',
+};
+
+function messageErreurHttp(status: number): string {
+  if (status === 401) return 'Ta session a expiré. Reconnecte-toi.';
+  if (status === 403) return 'Cette action est réservée aux partenaires.';
+  if (status === 422) return 'Vérifiez les informations saisies puis réessayez.';
+  if (status === 429) return 'Trop de tentatives. Patientez avant de réessayer.';
+  if (status >= 500) return 'Le service est momentanément indisponible. Réessayez dans quelques instants.';
+  return 'La requête n’a pas pu aboutir. Réessayez.';
+}
+
 export async function requetePartenaire<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getSessionToken();
   if (!token) throw new Error('Connecte-toi avec ton compte partenaire.');
@@ -87,7 +109,12 @@ export async function requetePartenaire<T>(path: string, init: RequestInit = {})
     const body = result as { errors?: Record<string, string[]>; message?: string; code?: string } | null;
     const errors = body?.errors ? Object.values(body.errors).flat() : [];
     throw Object.assign(
-      new Error(errors.join(' ') || body?.message || `La requête a échoué (HTTP ${response.status}).`),
+      new Error(
+        errors.join(' ')
+          || (body?.code ? messagesErreurApi[body.code] : undefined)
+          || body?.message
+          || messageErreurHttp(response.status),
+      ),
       { status: response.status, code: body?.code },
     );
   }

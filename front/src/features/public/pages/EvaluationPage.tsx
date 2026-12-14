@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import FormulaireEvaluation from "../../features/evaluations/FormulaireEvaluation";
+import FormulaireEvaluation from "../../evaluations/FormulaireEvaluation";
 import {
   chargerEvaluation,
   envoyerEvaluation,
-} from "../../features/evaluations/evaluations.api";
+} from "../../evaluations/evaluations.api";
 import type {
   EvaluationForm as EvaluationFormData,
   EvaluationSubmission,
-} from "../../features/evaluations/evaluations.types";
+} from "../../evaluations/evaluations.types";
 import "./EvaluationPage.css";
 
 export default function EvaluationPage() {

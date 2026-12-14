@@ -13,7 +13,7 @@ import {
   Table2,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { listerDemandes, type StatutDemande } from '../../features/reservations/demandesPartenaire.api';
+import { listerDemandes, type StatutDemande } from '../../reservations/demandesPartenaire.api';
 import {
   CompteAReboursDemande,
   dateDemande,
@@ -22,7 +22,7 @@ import {
   statutLibelles,
   Statut,
   useChargement,
-} from '../../features/reservations/InterfaceDemandes';
+} from '../../reservations/InterfaceDemandes';
 import './DemandesRecuesPage.css';
 
 const chargerListe = (_id: string, signal: AbortSignal) => listerDemandes(signal);
