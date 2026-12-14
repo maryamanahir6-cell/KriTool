@@ -37,11 +37,6 @@ function Graphique({ activite }: { activite: Activite }) {
           <text key={d} className="k-revenue-date-label" x={x(i)} y="193" textAnchor="middle">{d.slice(8)}/{d.slice(5, 7)}</text>)}
       </svg>
     </div>
-    <details><summary>Consulter les valeurs par jour</summary><div className="k-revenue-table-wrap"><table className="k-revenue-table">
-      <thead><tr><th>Jour</th>{series.map((s, i) => <th key={s.annonce_id}>{classement[i].nom}</th>)}</tr></thead>
-      <tbody>{jours.map((d, j) => <tr key={d}><td data-label="Jour">{d.split('-').reverse().join('/')}</td>
-        {series.map((s, i) => <td key={s.annonce_id} data-label={classement[i].nom}>{s.valeurs[j]}</td>)}</tr>)}</tbody>
-    </table></div></details>
   </>;
 }
 
@@ -100,7 +95,7 @@ export default function TableauBordPartenairePage() {
         <div><span>{titre}</span><strong>{valeur ?? '—'}</strong><small>{note}</small></div></article>)}</section>
     {erreur ? <section className="k-admin-panel"><p role="alert">Impossible de charger les statistiques pour le moment.</p>
       <button className="k-admin-button" onClick={() => charger(periode)}>Réessayer</button></section>
-      : !resultat ? <p role="status">Chargement du tableau de bord…</p> : <>
+      : !resultat ? <p role="status">Chargement du tableau de bord…</p> : <div className="partenaire-activite">
       <section className="k-admin-panel k-revenue-panel"><div className="k-admin-panel-head"><h2><TrendingUp size={20} />Évolution des annonces les plus louées</h2></div>
         <Graphique activite={resultat.activite} /></section>
       <section className="k-admin-panel"><h2>Classement des annonces</h2>
@@ -109,6 +104,6 @@ export default function TableauBordPartenairePage() {
           <tbody>{resultat.activite.classement.map((a, i) => <tr key={a.annonce_id}><td data-label="Rang">{i + 1}</td>
             <td data-label="Équipement">{a.nom}</td><td data-label="Locations terminées">{a.locations_terminees}</td></tr>)}</tbody>
         </table></div> : <p>Aucune annonce louée sur cette période.</p>}
-      </section></>}
+      </section></div>}
   </div>;
 }

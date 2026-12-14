@@ -1,19 +1,18 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { clearOnce } from "../api/once";
+import { clearSessionToken, getSessionToken } from "../../features/auth/sessionToken";
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api")
   .replace(/\/+$/, "");
 
 export function useLogout() {
-  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function logout() {
     if (busy) return;
 
-    const token = localStorage.getItem("token");
+    const token = getSessionToken();
     setBusy(true);
     setError("");
 
@@ -32,9 +31,9 @@ export function useLogout() {
         }
       }
 
-      localStorage.removeItem("token");
+      clearSessionToken(token);
       clearOnce();
-      navigate("/", { replace: true });
+      window.location.replace("/?public=1");
     } catch {
       setError("Déconnexion impossible. Vérifie la connexion et réessaie.");
     } finally {

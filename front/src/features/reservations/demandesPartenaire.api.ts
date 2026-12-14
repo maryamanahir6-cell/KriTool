@@ -1,4 +1,4 @@
-import { requetePartenaire } from '../annonces/annonces.api';
+import { chargerAnnoncesPartenaire, requetePartenaire } from '../annonces/annonces.api';
 
 export type StatutDemande =
   | 'en_attente'
@@ -6,21 +6,36 @@ export type StatutDemande =
   | 'refusee'
   | 'annulee'
   | 'en_cours'
-  | 'terminee';
+  | 'terminee'
+  | 'expiree';
 
 export type DemandeRecue = {
   id: number;
   reference: string;
   equipement_nom: string;
+  photo_url?: string | null;
+  annonce_id?: number | string;
+  objet_id?: number | string;
   client_surnom: string;
   date_debut: string;
   date_fin: string;
   statut: StatutDemande;
   quantite?: number | null;
+  mode_recuperation?: string | null;
+  mode_retour?: string | null;
+  mode_paiement?: string | null;
+  livraison_aller?: boolean | number | string | null;
+  livraison_retour?: boolean | number | string | null;
+  prix_par_jour?: number | string | null;
+  prix_total?: number | string | null;
+  frais_livraison?: number | string | null;
+  caution_montant?: number | string | null;
   mode_remise?: 'livraison' | 'retrait' | null;
   montant_total?: number | string | null;
   caution?: number | string | null;
   motif_refus?: string | null;
+  date_limite_reponse?: string | null;
+  temps_restant_secondes?: number | null;
 };
 
 type DemandeApi = Omit<DemandeRecue, 'equipement_nom' | 'reference'> & {
@@ -46,15 +61,18 @@ export type FicheClient = {
 
 export type LocationClient = {
   id: number;
+  annonce_id?: number | null;
+  objet_id?: number | null;
   nom?: string | null;
   objet_nom?: string | null;
+  photo_url?: string | null;
   date_debut?: string | null;
   date_fin?: string | null;
   url_fiche?: string | null;
   informations_dossier?: string | null;
 };
 
-export type ActionVerifiee = 'accepter' | 'voir_fiche_client';
+export type ActionVerifiee = 'session';
 
 type Enveloppe<T> = { data: T; message?: string };
 
@@ -71,6 +89,21 @@ function donnees<T>(reponse: Enveloppe<T> | T): T {
     : reponse;
 }
 
+function urlPhoto(valeur?: string | null): string | null {
+  if (typeof valeur !== 'string' || !valeur.trim()) return null;
+  try {
+    const origine = new URL(import.meta.env.VITE_API_BASE_URL || '/api', window.location.origin).origin;
+    const chemin = valeur.trim()
+      .replace(/^public\/(?=objets\/)/, '')
+      .replace(/^\/?objets\//, '/storage/objets/')
+      .replace(/^\/?storage\//, '/storage/');
+    const url = new URL(chemin, origine);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 function normaliserDemande(demande: DemandeApi): DemandeRecue {
   if (demande?.id == null || !demande.statut) {
     throw new Error('Le serveur a renvoyé une demande incomplète.');
@@ -78,6 +111,7 @@ function normaliserDemande(demande: DemandeApi): DemandeRecue {
 
   return {
     ...demande,
+    photo_url: urlPhoto(demande.photo_url),
     reference: demande.reference ?? `RES-${demande.id}`,
     equipement_nom: demande.equipement_nom ?? demande.objet_nom ?? 'Équipement',
     montant_total: demande.total_a_payer ?? demande.montant_total,
@@ -107,7 +141,17 @@ export async function listerDemandes(signal: AbortSignal) {
     throw new Error('La liste des demandes reçue est invalide.');
   }
 
-  return demandes.map(normaliserDemande);
+  const liste = demandes.map(normaliserDemande);
+  if (!liste.some(d => !d.photo_url && (d.annonce_id != null || d.objet_id != null))) return liste;
+
+  // Certaines versions de la liste renvoient uniquement les identifiants de l’équipement.
+  const annonces = await chargerAnnoncesPartenaire(signal).catch(() => []);
+  const parAnnonce = new Map(annonces.map(a => [String(a.annonce_id), a.photo_url]));
+  const parObjet = new Map(annonces.map(a => [String(a.objet_id), a.photo_url]));
+  return liste.map(d => ({
+    ...d,
+    photo_url: d.photo_url ?? parAnnonce.get(String(d.annonce_id)) ?? parObjet.get(String(d.objet_id)) ?? null,
+  }));
 }
 
 export async function lireDemande(id: string, signal: AbortSignal) {
@@ -124,27 +168,32 @@ export async function lireDemande(id: string, signal: AbortSignal) {
   });
 }
 
-export const demanderCode = (id: string, action: ActionVerifiee) =>
-  envoyer<void>(
-    `${chemin(id)}${action === 'accepter' ? '' : '/client'}/envoyer-code`,
+export const demanderCode = (id: string, _action: ActionVerifiee) =>
+  envoyer<{ expires_in?: number; max_attempts?: number }>(
+    `${chemin(id)}/envoyer-code`,
     'POST',
   );
 
-export const accepterDemande = (id: string, code: string) =>
-  envoyer<void>(`${chemin(id)}/accepter`, 'POST', { code });
+export const statutVerification2fa = (id: string) =>
+  lire<{ verifie: boolean }>(`${chemin(id)}/verification`);
+
+export const verifierCodeSession = (id: string, code: string) =>
+  envoyer<void>(`${chemin(id)}/verifier-code`, 'POST', { code });
+
+export const accepterDemande = (id: string) =>
+  envoyer<void>(`${chemin(id)}/accepter`, 'POST');
 
 export const refuserDemande = (id: string, motif_refus: string) =>
   envoyer<void>(`${chemin(id)}/refuser`, 'PATCH', { motif_refus });
 
-export async function consulterFicheClient(id: string, code: string) {
+export async function consulterFicheClient(id: string) {
   const client = `${chemin(id)}/client`;
 
   type JetonFiche = { fiche_client_token?: string };
   const verification = donnees(
     await envoyer<Enveloppe<JetonFiche> | JetonFiche>(
-      `${client}/verifier-code`,
+      `${client}/autoriser`,
       'POST',
-      { code },
     ),
   );
 
@@ -153,7 +202,7 @@ export async function consulterFicheClient(id: string, code: string) {
     !verification.fiche_client_token.trim()
   ) {
     throw new Error(
-      'Le serveur n’a pas fourni le jeton de consultation. Demandez un nouveau code.',
+      'Le serveur n’a pas fourni le jeton de consultation.',
     );
   }
 
@@ -163,6 +212,7 @@ export async function consulterFicheClient(id: string, code: string) {
 
   type LocationApi = Omit<LocationClient, 'id'> & {
     reservation_id: number;
+    photo?: string | null;
     description?: string | null;
   };
 
@@ -183,6 +233,7 @@ export async function consulterFicheClient(id: string, code: string) {
     historique: reponseHistorique.historique.map(location => ({
       ...location,
       id: location.reservation_id,
+      photo_url: urlPhoto(location.photo),
       informations_dossier: location.description,
     })),
   };

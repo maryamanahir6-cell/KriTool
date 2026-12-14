@@ -4,8 +4,11 @@ import { Link } from 'react-router-dom';
 import { cities } from '../../catalogue/catalogue.demo';
 import { clearAnnonceDraft, readAnnonceDraft, saveAnnonceDraft, type AnnonceFields } from '../data/annonceDraft';
 import { chargerCategoriesAnnonce, publierAnnonce, type CategorieAnnonce } from '../../annonces/annonces.api';
+import GaleriePhotos from '../../../components/common/GaleriePhotos';
+import NotificationPartenaire from './NotificationPartenaire';
 import styles from './AjouterAnnonce.module.css';
 
+const MIN_PHOTOS = 1;
 const MAX_PHOTOS = 8;
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 const formats = ['image/png', 'image/jpeg'];
@@ -53,6 +56,7 @@ export default function AjouterAnnonce() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
+  const [publicationNotice, setPublicationNotice] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [formError, setFormError] = useState('');
   const [categories, setCategories] = useState<CategorieAnnonce[]>([]);
@@ -81,8 +85,14 @@ export default function AjouterAnnonce() {
             ...stored,
             categorie: /^[1-9][0-9]*$/.test(stored.categorie) ? stored.categorie : '',
             ville: ancienneVille ?? stored.ville,
+            quantite: '1',
+            fraisLivraison: stored.fraisLivraison ?? '0',
+            remise: stored.remise === 'livraison' ? 'livraison' : 'retrait',
           });
-          setPhotos(draft.photos);
+          setPhotos(draft.photos.slice(0, MAX_PHOTOS));
+          if (draft.photos.length > MAX_PHOTOS) {
+            setNotice(`Votre brouillon contenait plus de ${MAX_PHOTOS} images. Les ${MAX_PHOTOS} premières ont été conservées.`);
+          }
         }
       } catch {
         if (mounted) setNotice('Le brouillon local n’a pas pu être chargé.');
@@ -125,27 +135,45 @@ export default function AjouterAnnonce() {
 
   function addPhotos(files: FileList | null) {
     if (!files || loading || saving || publishing) return;
-    const accepted = [...photos];
-    const problems = new Set<string>();
+    const selected = Array.from(files);
+    if (selected.length === 0) return;
 
-    for (const file of files) {
+    const problems = new Set<string>();
+    const valid: File[] = [];
+
+    for (const file of selected) {
       if (!formats.includes(file.type) || file.size === 0 || file.size > MAX_PHOTO_SIZE) {
-        problems.add('Chaque photo doit être un JPG ou PNG de 5 Mo maximum.');
+        problems.add('Chaque image doit être un fichier JPG ou PNG de 5 Mo maximum.');
         continue;
       }
-      if (accepted.some((photo) => photoKey(photo) === photoKey(file))) continue;
-      if (accepted.length >= MAX_PHOTOS) {
-        problems.add('Tu peux ajouter jusqu’à 8 photos.');
-        break;
-      }
-      accepted.push(file);
+      valid.push(file);
     }
 
-    setPhotos(accepted);
+    setPhotos((current) => {
+      const next = [...current];
+      for (const file of valid) {
+        if (next.some((photo) => photoKey(photo) === photoKey(file))) continue;
+        if (next.length >= MAX_PHOTOS) {
+          problems.add(`Vous pouvez ajouter ${MAX_PHOTOS} photos maximum.`);
+          break;
+        }
+        next.push(file);
+      }
+      return next;
+    });
+
     setPhotoError([...problems].join(' '));
     setFormError('');
     setNotice('');
   }
+
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+
+  useEffect(() => {
+    const urls = photos.map(file => URL.createObjectURL(file));
+    setPreviewUrls(urls);
+    return () => urls.forEach(url => URL.revokeObjectURL(url));
+  }, [photos]);
 
   function removePhoto(file: File) {
     setPhotos((current) => current.filter((photo) => photoKey(photo) !== photoKey(file)));
@@ -178,8 +206,8 @@ export default function AjouterAnnonce() {
       setFormError('Sélectionne une catégorie disponible.');
       return;
     }
-    if (photos.length === 0) {
-      setFormError('Ajoute au moins une photo avant de prévisualiser.');
+    if (photos.length < MIN_PHOTOS || photos.length > MAX_PHOTOS) {
+      setFormError(`Ajoute entre ${MIN_PHOTOS} et ${MAX_PHOTOS} photos avant de prévisualiser.`);
       return;
     }
 
@@ -195,17 +223,17 @@ export default function AjouterAnnonce() {
     setPublishError('');
 
     try {
-      const annonce = await publierAnnonce(fields, photos);
+      await publierAnnonce(fields, photos);
       preview.current?.close();
       setFields(initialFields);
       setPhotos([]);
       setPhotoError('');
-      const message = `Annonce publiée (n° ${annonce.annonce_id}).`;
+      setNotice('');
+      setPublicationNotice('Annonce publiée avec succès.');
       try {
         await clearAnnonceDraft();
-        setNotice(message);
       } catch {
-        setNotice(`${message} L’ancien brouillon n’a pas pu être supprimé de ce navigateur.`);
+        setNotice('L’ancien brouillon n’a pas pu être supprimé de ce navigateur.');
       }
     } catch (error) {
       setPublishError(error instanceof Error ? error.message : 'Impossible de publier l’annonce.');
@@ -219,9 +247,10 @@ export default function AjouterAnnonce() {
   const categorie = categories.find((item) => String(item.id) === fields.categorie)?.nom;
 
   return (
-    <div className={`${styles['pa-shell']} pa-shell--embedded`}>
-      <section className={styles['pa-content']} aria-labelledby="pa-title">
-        <header className={styles['pa-heading']}>
+    <div className={styles["pa-shell"] + " pa-shell--embedded"}>
+      {publicationNotice && <NotificationPartenaire message={publicationNotice} onDismiss={() => setPublicationNotice('')} />}
+      <section className={styles["pa-content"]} aria-labelledby="pa-title">
+        <header className={styles["pa-heading"]}>
           <Link className="ws-btn" to="/partner/annonces">Retour aux annonces</Link>
           <h1 id="pa-title">Ajouter un équipement</h1>
           <p>Publiez une annonce claire pour recevoir des demandes pertinentes.</p>
@@ -248,30 +277,43 @@ export default function AjouterAnnonce() {
                 }}
               >
                 <CloudUpload size={24} aria-hidden="true" />
-                <strong>Déposez vos photos ici</strong>
-                <span>JPG ou PNG · 8 photos maximum · 5 Mo par photo</span>
+                <strong>
+                  {photos.length > 0
+                    ? `${photos.length} / ${MAX_PHOTOS} photo${photos.length > 1 ? 's' : ''} sélectionnée${photos.length > 1 ? 's' : ''}`
+                    : 'Déposez vos images ici'}
+                </strong>
+                <span>Entre {MIN_PHOTOS} et {MAX_PHOTOS} photos · JPG ou PNG · 5 Mo maximum par image</span>
                 <input
                   ref={picker}
                   type="file"
-                  accept="image/jpeg,image/png"
                   multiple
+                  accept="image/jpeg,image/png"
                   hidden
                   onChange={(event) => {
                     addPhotos(event.currentTarget.files);
                     event.currentTarget.value = '';
                   }}
                 />
-                <button type="button" className={styles['pa-button']} onClick={() => picker.current?.click()}>
-                  Parcourir
+                <button
+                  type="button"
+                  className={styles["pa-button"]}
+                  disabled={photos.length >= MAX_PHOTOS}
+                  onClick={() => picker.current?.click()}
+                >
+                  {photos.length >= MAX_PHOTOS
+                    ? 'Limite de 8 photos atteinte'
+                    : photos.length > 0
+                      ? 'Ajouter d’autres images'
+                      : 'Choisir des images'}
                 </button>
               </div>
               {photoError && <p className={styles['pa-error']} role="alert">{photoError}</p>}
               {photos.length > 0 && (
-                <ul className={styles['pa-photo-list']}>
-                  {photos.map((file, index) => (
+                <ul className={styles["pa-photo-list"]}>
+                  {photos.map((file) => (
                     <li key={photoKey(file)}>
-                      <Photo file={file} alt={`Photo ${index + 1} de l’équipement`} />
-                      <button type="button" className={styles['pa-remove']} aria-label={`Retirer la photo ${index + 1}`} onClick={() => removePhoto(file)}>
+                      <Photo file={file} alt="Aperçu de la photo de l’équipement" />
+                      <button type="button" className={styles["pa-remove"]} aria-label="Retirer la photo de l’équipement" onClick={() => removePhoto(file)}>
                         <X size={16} aria-hidden="true" />
                       </button>
                     </li>
@@ -315,10 +357,6 @@ export default function AjouterAnnonce() {
                 <label>
                   Modèle (facultatif)
                   <input maxLength={80} value={fields.modele} onChange={(event) => changeField('modele', event.target.value)} />
-                </label>
-                <label>
-                  Quantité
-                  <input type="number" min="1" max="999" step="1" required value={fields.quantite} onChange={(event) => changeField('quantite', event.target.value)} />
                 </label>
               </div>
             </section>
@@ -385,7 +423,11 @@ export default function AjouterAnnonce() {
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-          {photos.length > 0 && <div className={styles['pa-cover']}><Photo file={photos[0]} alt={fields.nom} /></div>}
+          {previewUrls.length > 0 && (
+            <div className={styles["pa-cover"]}>
+              <GaleriePhotos photos={previewUrls} alt={fields.nom || 'Aperçu'} />
+            </div>
+          )}
           <h3>{fields.nom}</h3>
           <p className={styles['pa-meta']}>{[categorie, fields.ville, etats[fields.etat as keyof typeof etats]].filter(Boolean).join(' · ')}</p>
           <p className={styles['pa-description']}>{fields.description}</p>
@@ -393,20 +435,12 @@ export default function AjouterAnnonce() {
             <div><dt>Prix par jour</dt><dd>{argent.format(Number(fields.prix))}</dd></div>
             <div><dt>Caution</dt><dd>{argent.format(Number(fields.caution))}</dd></div>
             <div><dt>Mode de remise</dt><dd>{modes[fields.remise as keyof typeof modes]}</dd></div>
-            <div><dt>Quantité</dt><dd>{fields.quantite}</dd></div>
             {fields.remise === 'livraison' && <div><dt>Frais de livraison</dt><dd>{argent.format(Number(fields.fraisLivraison))}</dd></div>}
             <div><dt>Disponibilité</dt><dd>{fields.debut} au {fields.fin}</dd></div>
           </dl>
-          {photos.length > 1 && (
-            <ul className={styles['pa-photo-list']}>
-              {photos.slice(1).map((file, index) => (
-                <li key={photoKey(file)}><Photo file={file} alt={`Photo ${index + 2} de l’équipement`} /></li>
-              ))}
-            </ul>
-          )}
-          {publishError && <p role="alert" className={styles['pa-error']}>{publishError}</p>}
-          <div className={styles['pa-actions']}>
-            <button type="button" className={`${styles['pa-button']} ${styles['pa-primary']}`} disabled={publishing} onClick={handlePublish}>
+          {publishError && <p role="alert" className={styles["pa-error"]}>{publishError}</p>}
+          <div className={styles["pa-actions"]}>
+            <button type="button" className={styles["pa-button"] + " " + styles["pa-primary"]} disabled={publishing} onClick={handlePublish}>
               {publishing ? 'Publication…' : 'Publier l’annonce'}
             </button>
           </div>

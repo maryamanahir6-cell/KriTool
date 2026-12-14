@@ -1,15 +1,16 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, CheckCircle2, Sparkles, X } from 'lucide-react';
-import { chargerOptionsPremium, creerDemandePremium, creerSessionPaiementPremium, type OptionsPremium } from '../api/premium.api';
+import { chargerOptionsPremium, creerDemandePremium, type OptionsPremium } from '../api/premium.api';
 import styles from './FormulairePremium.module.css';
 
-type Props = { annonceId: number; nomAnnonce: string; onClose: () => void };
+type Props = { annonceId: number; nomAnnonce: string; photoAnnonce?: string | null; onClose: () => void };
 
 const argent = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' });
 const duree = (semaines: number) => `${semaines} semaine${semaines === 1 ? '' : 's'}`;
 const messageErreur = (erreur: unknown) => erreur instanceof Error ? erreur.message : 'Une erreur est survenue.';
 
-export default function FormulairePremium({ annonceId, nomAnnonce, onClose }: Props) {
+export default function FormulairePremium({ annonceId, nomAnnonce, photoAnnonce, onClose }: Props) {
   const dialogue = useRef<HTMLDialogElement>(null);
   const titreEtape = useRef<HTMLHeadingElement>(null);
   const envoiEnCours = useRef(false);
@@ -60,21 +61,6 @@ export default function FormulairePremium({ annonceId, nomAnnonce, onClose }: Pr
 
   function fermer() {
     if (!envoiEnCours.current) dialogue.current?.close();
-  }
-
-  async function payer() {
-    if (!demande || !payable || envoiEnCours.current) return;
-    envoiEnCours.current = true;
-    setEnvoi(true);
-    setErreur('');
-    try {
-      const url = await creerSessionPaiementPremium(demande.id);
-      window.location.assign(url);
-    } catch (cause) {
-      setErreur(messageErreur(cause));
-      envoiEnCours.current = false;
-      setEnvoi(false);
-    }
   }
 
   async function envoyer() {
@@ -134,9 +120,9 @@ export default function FormulairePremium({ annonceId, nomAnnonce, onClose }: Pr
           {erreur && <p role="alert">{erreur}</p>}
           <div className={styles['premium-actions']}>
             <button className="ws-btn" type="button" onClick={fermer} disabled={envoi}>Retour à mes annonces</button>
-            {payable && <button className="ws-btn ws-btn--primary" type="button" onClick={payer} disabled={envoi}>
-              {envoi ? 'Ouverture du paiement…' : 'Payer le forfait'}
-            </button>}
+            {payable && <Link className="ws-btn ws-btn--primary"
+              to={`/partner/premium/${demande.id}/paiement`}
+              state={{ photoAnnonce }}>Payer le forfait</Link>}
           </div>
         </div>
       ) : actif || indisponible || !forfait ? (

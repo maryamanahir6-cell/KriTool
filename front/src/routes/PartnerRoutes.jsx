@@ -1,8 +1,11 @@
+import DevenirClientPage from "../features/partner/pages/DevenirClientPage";
+import SuiviPaiementsPage from "../features/partner/pages/SuiviPaiementsPage";
 import { Navigate, Route, Routes } from "react-router-dom";
 import DashboardLayout from "../layouts/DashboardLayout";
 import AjouterAnnonce from "../features/partner/pages/AjouterAnnonce";
 import MesAnnoncesPage from "../features/partner/pages/MesAnnoncesPage";
 import ModifierAnnoncePage from "../features/partner/pages/ModifierAnnoncePage";
+import PaiementPremiumPage from "../features/partner/pages/PaiementPremiumPage";
 import {
   ClaimsPage, ClientProfilePage,
   RentalPage, RentalsPage,
@@ -23,6 +26,7 @@ export default function PartnerRoutes({ location, returnTo, profile }) {
     <Routes location={location}>
       <Route path="/partner" element={<DashboardLayout role="partner" returnTo={returnTo} profile={profile} />}>
         <Route index element={<Navigate to="overview" replace />} />
+        <Route path="devenir-client" element={<DevenirClientPage profile={profile} />} />
         <Route path="overview" element={<TableauBordPartenairePage />} />
         <Route path="ajouter-annonce" element={<AjouterAnnonce />} />
         <Route path="annonces" element={<MesAnnoncesPage />} />
@@ -31,9 +35,11 @@ export default function PartnerRoutes({ location, returnTo, profile }) {
         <Route path="demandes/:rentalId" element={workspacePreview ? <RentalPage /> : <DetailDemandePage />} />
         <Route path="demandes/:rentalId/client" element={workspacePreview ? <ClientProfilePage /> : <FicheClientPage />} />
         <Route path="active-rentals" element={<Navigate to="/partner/demandes?statut=en_cours" replace />} />
+        <Route path="paiements" element={<SuiviPaiementsPage />} />
         <Route path="history" element={workspacePreview ? <RentalsPage section="history" /> : <HistoriquePartenairePage />} />
         <Route path="notifications" element={<NotificationsPartenairePage />} />
         <Route path="claims" element={workspacePreview ? <ClaimsPage /> : <ReclamationsPage />} />
+        <Route path="premium/:id/paiement" element={<PaiementPremiumPage />} />
         <Route path="premium" element={<Navigate to="/partner/annonces" replace />} />
         <Route path="settings" element={<ProfilPartenairePage />} />
         <Route path="*" element={<WorkspaceNotFound />} />

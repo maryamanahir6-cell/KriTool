@@ -13,11 +13,11 @@ class ReservationController extends Controller
     public function creer(Request $request)
     {
         $client = $request->user();
-        abort_if($client->role !== 'client', 403, 'Cette action est réservée aux clients.');
+        abort_if(!$client->hasActiveRole('client'), 403, 'Cette action est réservée aux clients.');
 
         $data = $request->validate([
             'annonce_id' => 'required|integer|min:1',
-            'quantite' => 'required|integer|min:1|max:999',
+            'quantite' => 'sometimes|required|integer|min:1|max:999',
             'date_debut' => 'required|date_format:Y-m-d|after_or_equal:today',
             'date_fin' => 'required|date_format:Y-m-d|after_or_equal:date_debut',
             'mode_recuperation' => 'required|in:main,livraison',
@@ -57,7 +57,8 @@ class ReservationController extends Controller
                 ]);
             }
 
-            if ((int) $data['quantite'] > (int) $objet->quantite) {
+            $quantite = (int) ($data['quantite'] ?? 1);
+            if ($quantite > (int) $objet->quantite) {
                 throw ValidationException::withMessages([
                     'quantite' => ['La quantité demandée dépasse le stock disponible.'],
                 ]);
@@ -82,10 +83,7 @@ class ReservationController extends Controller
                 ->exists();
 
             if ($reservationActive) {
-                abort(
-                    409,
-                    'Cet objet a déjà une demande en attente ou une réservation en cours.'
-                );
+                return null;
             }
 
             $livraisonAller = $data['mode_recuperation'] === 'livraison';
@@ -99,15 +97,15 @@ class ReservationController extends Controller
 
             $jours = (int) CarbonImmutable::parse($data['date_debut'], 'UTC')
                 ->diffInDays(CarbonImmutable::parse($data['date_fin'], 'UTC')) + 1;
-            $prixTotal = $jours * (float) $annonce->prix_par_jour * (int) $data['quantite'];
+            $prixTotal = $jours * (float) $annonce->prix_par_jour * $quantite;
             $fraisLivraison = ((int) $livraisonAller + (int) $livraisonRetour)
                 * (float) $annonce->frais_livraison;
-            $caution = (float) $objet->caution * (int) $data['quantite'];
+            $caution = (float) $objet->caution * $quantite;
 
             $reservationId = DB::table('reservations')->insertGetId([
                 'annonce_id' => $annonce->id,
                 'client_id' => $client->id,
-                'quantite' => $data['quantite'],
+                'quantite' => $quantite,
                 'date_debut' => $data['date_debut'],
                 'date_fin' => $data['date_fin'],
                 'prix_total' => $prixTotal,
@@ -138,6 +136,12 @@ class ReservationController extends Controller
             ];
         });
 
+        if ($reservation === null) {
+            return response()->json([
+                'message' => 'Cet objet a déjà une demande en attente ou une réservation en cours.',
+            ], 409);
+        }
+
         return response()->json([
             'message' => 'Votre demande de réservation a bien été envoyée.',
             'reservation' => [
@@ -153,7 +157,7 @@ class ReservationController extends Controller
     public function annuler(Request $request, int $id)
     {
         $client = $request->user();
-        abort_if($client->role !== 'client', 403, 'Cette action est réservée aux clients.');
+        abort_if(!$client->hasActiveRole('client'), 403, 'Cette action est réservée aux clients.');
 
         $annulationReussie = DB::transaction(function () use ($client, $id) {
             $reservation = DB::table('reservations as r')

@@ -107,9 +107,31 @@ match ($f['tri'] ?? 'recent') {//plus recent en premier
 $query->orderByDesc('a.id'); 
 //les reultat return vers frontend
 
-return response()->json(
-    $query->paginate($f['par_page'] ?? 12)->withQueryString()//appliquer pagination
-);
+$annonces = $query->paginate($f['par_page'] ?? 12)->withQueryString();//appliquer pagination
+
+$objetIds = $annonces->getCollection()->pluck('objet_id')->filter()->unique()->values();
+$photosParObjet = $objetIds->isEmpty()
+    ? collect()
+    : DB::table('photos_objets')
+        ->whereIn('objet_id', $objetIds)
+        ->orderBy('ordre')
+        ->orderBy('id')
+        ->get(['objet_id', 'chemin'])
+        ->groupBy('objet_id');
+
+$annonces->getCollection()->transform(function ($item) use ($photosParObjet) {
+    $photos = ($photosParObjet->get($item->objet_id) ?? collect())
+        ->map(fn ($p) => '/storage/' . ltrim($p->chemin, '/'))
+        ->values()
+        ->all();
+    if (empty($photos) && !empty($item->photo)) {
+        $photos = ['/storage/' . ltrim($item->photo, '/')];
+    }
+    $item->photos = $photos;
+    return $item;
+});
+
+return response()->json($annonces);
 //fonction qui recupere les ville
 }
 

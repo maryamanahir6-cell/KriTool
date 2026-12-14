@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import GaleriePhotos from "../../../components/common/GaleriePhotos";
 import {
   ArrowLeft,
   Bell,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { AnnonceRecherche } from "../../annonces/annonces.types";
+import { getSessionToken } from "../../auth/sessionToken";
 import CarteAnnonceDetail from "../../catalogue/CarteAnnonceDetail";
 import {
   ETAT_LABELS,
@@ -44,7 +46,7 @@ const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
 );
 
 async function envoyerReservation(payload: Record<string, unknown>) {
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   const response = await fetch(`${apiBase}/reservations`, {
     method: "POST",
     headers: {
@@ -120,7 +122,7 @@ function FenetreProfilPartenaire({
   }, [partenaireId, tentativeProfil]);
 
   const basculerAbonnement = async () => {
-    if (!localStorage.getItem("token")) {
+    if (!getSessionToken()) {
       onRequireLogin();
       return;
     }
@@ -551,7 +553,7 @@ export default function FicheObjetPage() {
 
   const reserver = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!localStorage.getItem("token")) {
+    if (!getSessionToken()) {
       ouvrirConnexion();
       return;
     }
@@ -581,7 +583,7 @@ export default function FicheObjetPage() {
   };
 
   const basculerAlerte = async () => {
-    if (!localStorage.getItem("token")) {
+    if (!getSessionToken()) {
       ouvrirConnexion();
       return;
     }
@@ -642,15 +644,16 @@ export default function FicheObjetPage() {
       <div className="kt-fiche__grid">
         <div className="kt-fiche__visual">
           <div className="kt-fiche__image-wrap">
-            <img
-              src={imageSrc}
+            <GaleriePhotos
+              photos={
+                photos.length > 0
+                  ? photos.map((photo) => resolveAnnoncePhoto(photo, annonce.categorie))
+                  : [imageSrc]
+              }
               alt={annonce.nom}
-              onError={(event) => {
-                const target = event.currentTarget;
-                if (target.dataset.fallbackApplied === "1") return;
-                target.dataset.fallbackApplied = "1";
-                target.src = resolveFallbackAsset(annonce.categorie);
-              }}
+              activeIndex={photoActive}
+              onIndexChange={setPhotoActive}
+              onImageError={() => resolveFallbackAsset(annonce.categorie)}
             />
             {isPremium && (
               <span className="kt-fiche__badge-premium">
@@ -976,7 +979,7 @@ export default function FicheObjetPage() {
                   envoi
                 }
                 onClick={(event) => {
-                  if (!localStorage.getItem("token")) {
+                  if (!getSessionToken()) {
                     event.preventDefault();
                     ouvrirConnexion();
                   }

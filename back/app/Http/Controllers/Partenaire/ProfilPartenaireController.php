@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Partenaire;
 use App\Http\Controllers\Controller;
+use App\Services\Session2faPartenaire;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -28,10 +29,17 @@ class ProfilPartenaireController extends Controller
     {
         $partenaire = $this->partenaireConnecte($request);
 
-        // Invalider les anciens codes du profil partenaire
+        if (app(Session2faPartenaire::class)->estVerifiee($request)) {
+            return response()->json([
+                'message' => 'La vérification 2FA de votre session est déjà effectuée.',
+            ]);
+        }
+
+        // Invalider les anciens codes de la session partenaire
         DB::table('codes_2fa')
             ->where('utilisateur_id', $partenaire->id)
-            ->where('usage_code', 'profil_partenaire')
+            ->where('reservation_id', null)
+            ->where('usage_code', 'session_demande')
             ->where('utilise', 0)
             ->update(['utilise' => 1]);
 
@@ -47,7 +55,7 @@ class ProfilPartenaireController extends Controller
         DB::table('codes_2fa')->insert([
             'utilisateur_id' => $partenaire->id,
             'reservation_id' => null,
-            'usage_code' => 'profil_partenaire',
+            'usage_code' => 'session_demande',
             'code_hash' => Hash::make($code),
             'expire_at' => now()->addMinutes((int) $duree),
             'essais' => 0,
@@ -77,7 +85,7 @@ class ProfilPartenaireController extends Controller
             // Invalider le code si l'envoi échoue
             DB::table('codes_2fa')
                 ->where('utilisateur_id', $partenaire->id)
-                ->where('usage_code', 'profil_partenaire')
+                ->where('usage_code', 'session_demande')
                 ->where('utilise', 0)
                 ->update(['utilise' => 1]);
 
@@ -113,7 +121,7 @@ class ProfilPartenaireController extends Controller
             $verification = DB::table('codes_2fa')
                 ->where('utilisateur_id', $partenaire->id)
                 ->where('reservation_id', null)
-                ->where('usage_code', 'profil_partenaire')
+                ->where('usage_code', 'session_demande')
                 ->where('utilise', 0)
                 ->orderByDesc('id')
                 ->lockForUpdate()
@@ -174,6 +182,8 @@ class ProfilPartenaireController extends Controller
                 'code' => $codes[$resultat] ?? 'CODE_INCORRECT',
             ], $resultat === 'limite' ? 429 : 422);
         }
+        app(Session2faPartenaire::class)->verifier($request);
+
         // Autorisation temporaire pendant 2 minutes
         Cache::store('file')->put(
             'profil_partenaire_' . $partenaire->id,
@@ -186,6 +196,40 @@ class ProfilPartenaireController extends Controller
             'profil_token' => $token,
             'duree_acces_minutes' => 2
         ], 200);
+    }
+
+    public function verification2faStatut(Request $request)
+    {
+        $this->partenaireConnecte($request);
+
+        return response()->json([
+            'verifie' => app(Session2faPartenaire::class)
+                ->estVerifiee($request),
+        ]);
+    }
+
+    public function autoriser(Request $request)
+    {
+        $partenaire = $this->partenaireConnecte($request);
+
+        if (!app(Session2faPartenaire::class)->estVerifiee($request)) {
+            return response()->json([
+                'code' => 'VERIFICATION_NECESSAIRE',
+            ], 403);
+        }
+
+        $token = Str::random(64);
+
+        Cache::store('file')->put(
+            'profil_partenaire_' . $partenaire->id,
+            $token,
+            now()->addMinutes(2)
+        );
+
+        return response()->json([
+            'profil_token' => $token,
+            'duree_acces_minutes' => 2,
+        ]);
     }
     //afficher le profil
      public function afficherProfil(Request $request)

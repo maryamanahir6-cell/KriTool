@@ -1,3 +1,4 @@
+import { getSessionToken } from "../features/auth/sessionToken";
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
@@ -62,6 +63,7 @@ const partnerSections = [
   { title: "Locations", items: [
     { to: "/partner/demandes", label: "Demandes reçues", icon: ClipboardList },
     { to: "/partner/history", label: "Historique", icon: History },
+    { to: "/partner/paiements", label: "Suivi des paiements", icon: Wallet },
   ] },
   { title: "Suivi", items: [
     { to: "/partner/notifications", label: "Notifications", icon: Bell },
@@ -118,7 +120,7 @@ export default function Sidebar({
     role === "partner" && Boolean(profile) && !hasClientWorkspace;
   const switchTo =
     role === "partner"
-      ? "/dashboard/overview"
+      ? (needsWorkspaceSetup ? "/partner/devenir-client" : "/dashboard/overview")
       : canAccessPartner(currentProfile)
         ? "/partner/overview"
         : "/devenirPartenaire";
@@ -133,9 +135,10 @@ export default function Sidebar({
   const showSwitch = role === "client" || role === "partner";
   const needsPartnerActivation =
     role === "client" && !canAccessPartner(currentProfile);
-  const needsPartnerSetup = needsPartnerActivation || needsWorkspaceSetup;
+  const needsPartnerSetup = needsPartnerActivation;
 
   async function handleWorkspaceSwitch(event) {
+    if (needsWorkspaceSetup) return;
     if (needsPartnerSetup) {
       event.preventDefault();
       setActivationOpen(true);
@@ -144,7 +147,7 @@ export default function Sidebar({
     event.preventDefault();
     if (switchBusy) return;
 
-    const token = localStorage.getItem("token");
+    const token = getSessionToken();
     if (!token) {
       setSwitchError("Votre session a expiré. Reconnectez-vous.");
       return;

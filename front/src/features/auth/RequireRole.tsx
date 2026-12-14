@@ -4,6 +4,7 @@ import Sidebar from "../../layouts/Sidebar";
 import Topbar from "../../layouts/Topbar";
 import { clearOnce } from "../../shared/api/once";
 import { fetchProfile } from "./api/profileApi";
+import { clearSessionToken, getSessionToken } from "./sessionToken";
 
 type WorkspaceProfile = {
   name?: string;
@@ -24,7 +25,7 @@ type Props = {
 type Status = "loading" | "allowed" | "login" | "forbidden" | "error";
 
 export default function RequireRole({ role, children, render }: Props) {
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   const location = useLocation();
   const [status, setStatus] = useState<Status>("loading");
   const [authorized, setAuthorized] = useState<{
@@ -69,8 +70,8 @@ export default function RequireRole({ role, children, render }: Props) {
             : undefined;
 
         if (statusCode === 401) {
-          if (localStorage.getItem("token") === token) {
-            localStorage.removeItem("token");
+          if (getSessionToken() === token) {
+            clearSessionToken(token);
             clearOnce();
           }
           setStatus("login");
@@ -102,6 +103,7 @@ export default function RequireRole({ role, children, render }: Props) {
 
   if (status === "loading") {
     const isPartner = role === "partenaire";
+    const isAdmin = role === "admin";
     return (
       <div
         className="dashboard-shell dashboard-shell--loading"
@@ -113,13 +115,13 @@ export default function RequireRole({ role, children, render }: Props) {
           onMarkAllNotificationsRead={() => {}}
           onNotificationSelect={() => {}}
           onViewAllNotifications={() => {}}
-          userName="Client"
-          userRole={isPartner ? "Partenaire" : "Client"}
-          userInitials="CL"
-          profileTo={isPartner ? "/partner/settings" : "/dashboard/settings"}
+          userName={isAdmin ? "Administration" : isPartner ? "Partenaire" : "Client"}
+          userRole={isAdmin ? "Administration" : isPartner ? "Partenaire" : "Client"}
+          userInitials={isAdmin ? "AD" : isPartner ? "PA" : "CL"}
+          profileTo={isAdmin ? "/admin/overview" : isPartner ? "/partner/settings" : "/dashboard/settings"}
         />
         <Sidebar
-          role={isPartner ? "partner" : "client"}
+          role={isAdmin ? "admin" : isPartner ? "partner" : "client"}
           profile={undefined}
           isCollapsed
           isMobileOpen={false}

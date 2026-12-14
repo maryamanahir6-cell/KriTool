@@ -25,7 +25,7 @@
 .edition-page :global(.ws-grid) label:has(textarea) { grid-column:1/-1; }
 .edition-apercu { position:relative; isolation:isolate; overflow:hidden; border-radius:12px; background:#243944; aspect-ratio:1.95; color:white; }
 .edition-apercu > img { width:100%; height:100%; object-fit:cover; }
-.edition-apercu > .edition-legende { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:end; padding:14px; gap:2px; background:linear-gradient(transparent 15%,#111c29ed); }
+.edition-apercu > .edition-legende { position:absolute; inset:0; z-index:2; pointer-events:none; display:flex; flex-direction:column; justify-content:end; padding:14px; gap:2px; background:linear-gradient(transparent 35%,#111c29e6); }
 .edition-apercu strong { font-size:1.2rem; overflow-wrap:anywhere; }
 .edition-apercu span { font-size:.85rem; }
 .edition-miniatures { padding-block:3px; }

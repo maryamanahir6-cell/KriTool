@@ -12,6 +12,15 @@
 .k-admin-nav a { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 8px; color: #d5deea; font-weight: 650; }
 .k-admin-nav a:hover, .k-admin-nav a.active { background: #a83e0d; color: white; }
 .k-admin-nav svg { flex: 0 0 auto; }
+.k-admin-shell .dashboard-content { max-width: 1600px; }
+.k-admin-shell .k-admin { min-height: 0; background: transparent; }
+.k-admin-shell .k-admin-main { min-width: 0; display: grid; gap: 16px; align-content: start; }
+.k-admin h1, .k-admin h2, .k-admin h3 { margin: 0; color: var(--admin-text); }
+.k-admin h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); letter-spacing: -.045em; }
+.k-admin h2 { font-size: 1.12rem; }
+.k-admin h3 { font-size: 1rem; }
+.k-admin p, .k-admin small, .k-admin dt { color: var(--admin-muted); }
+.k-admin p { margin: 7px 0; }
 .k-admin-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .k-admin-dialog { min-width: 0; padding: clamp(13px, 2vw, 22px); background: var(--admin-panel); border: 1px solid var(--admin-line); border-radius: 13px; }
 .k-admin-stats .k-admin-panel { display: grid; align-content: start; gap: 6px; }
@@ -41,25 +50,7 @@
 .k-admin-dialog .k-admin-actions, .k-admin-confirm { margin-top: 14px; }
 .k-admin-confirm label { margin-top: 9px; }
 
-@media (max-width: 760px) {
-  .k-admin-frame { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "content"; }
-  .k-admin-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .k-admin-nav a { padding: 8px; font-size: .87rem; }
-}
-
 @media (max-width: 420px) {
-  .k-admin-brand small { display: block; margin-inline-start: 0; }
   .k-admin-dossier, .k-admin-filters, .k-admin-stats { grid-template-columns: minmax(0, 1fr); }
   .k-admin-list > li { align-items: flex-start; flex-wrap: wrap; }
-}
-
-@media (max-width: 760px) {
-  .dashboard-shell:has(.k-admin-main) .topbar__user > span:last-child {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }

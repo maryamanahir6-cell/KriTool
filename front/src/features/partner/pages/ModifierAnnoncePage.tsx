@@ -1,55 +1,19 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import {
   chargerAnnoncePartenaire,
   chargerCategoriesAnnonce,
-  modifierAnnoncePartenaire,
   type AnnoncePartenaire,
   type CategorieAnnonce,
 } from '../../annonces/annonces.api';
 
-import { ImagePlus, Trash2, Image as IconePhoto, Package, CalendarDays, Coins, ArrowLeft, Save, ChevronLeft, ChevronRight } from 'lucide-react';
-import { lireGalerie, type Photo, type PhotoServeur } from './photosAnnonce';
-import { useDefilementPhotos } from '../../catalogue/useDefilementPhotos';
+import { ImagePlus, Image as IconePhoto, Package, CalendarDays, Coins, ArrowLeft, Save, X } from 'lucide-react';
+import GaleriePhotos from '../../../components/common/GaleriePhotos';
+import { enregistrerGalerie, lireGalerie, type Photo, type PhotoServeur } from './photosAnnonce';
 import styles from './ModifierAnnoncePage.module.css';
 
-function Miniature({ item }: { item: Photo }) {
-  const [url, setUrl] = useState('');
-  useEffect(() => {
-    if ('photo' in item) return;
-    const apercu = URL.createObjectURL(item.fichier);
-    setUrl(apercu);
-    return () => URL.revokeObjectURL(apercu);
-  }, [item]);
-  const src = 'photo' in item ? item.photo.url : url;
-  return src ? <img src={src} alt={'photo' in item ? 'Photo enregistrée' : item.fichier.name} /> : null;
-}
-
-function Diaporama({ photos, couverture, nom, details }: {
-  photos: Photo[]; couverture: string | null; nom: string; details: string;
-}) {
-  const [position, setPosition] = useDefilementPhotos(photos.length);
-  const index = Math.min(position, Math.max(0, photos.length - 1));
-  const multiple = photos.length > 1;
-
-  function avancer(delta: number) {
-    setPosition((index + delta + photos.length) % photos.length);
-  }
-
-  return <section className={styles['edition-apercu']} aria-label="Aperçu des photos de l’annonce">
-    <div className={styles['edition-piste']} style={{ transform: 'translateX(-' + index * 100 + '%)' }}>
-      {photos.length ? photos.map((p, i) =>
-        <div className={styles['edition-diapo']} key={p.cle} aria-hidden={i !== index}><Miniature item={p} /></div>)
-        : couverture ? <img src={couverture} alt="Couverture actuelle" /> : <IconePhoto size={32} />}
-    </div>
-    <div className={styles['edition-legende']}><strong>{nom || 'Équipement'}</strong><span>{details}</span></div>
-    {multiple && <nav className={styles['edition-commandes']} aria-label="Commandes du diaporama">
-      <button type="button" onClick={() => avancer(-1)} aria-label="Photo précédente"><ChevronLeft size={16} /></button>
-      <span>{index + 1} / {photos.length}</span>
-      <button type="button" onClick={() => avancer(1)} aria-label="Photo suivante"><ChevronRight size={16} /></button>
-    </nav>}
-  </section>;
-}
+const MIN_PHOTOS = 1;
+const MAX_PHOTOS = 8;
 
 type PartenaireContext = { base: string };
 type ChampsFormulaire = {
@@ -59,9 +23,9 @@ type ChampsFormulaire = {
   marque: string;
   modele: string;
   etat: string;
-  quantite: string;
+
   caution: string;
-  valeur: string;
+
   prix_par_jour: string;
   ville: string;
   date_dispo_debut: string;
@@ -75,9 +39,9 @@ const etatInitial: ChampsFormulaire = {
   marque: '',
   modele: '',
   etat: 'bon',
-  quantite: '1',
+
   caution: '0',
-  valeur: '',
+
   prix_par_jour: '',
   ville: '',
   date_dispo_debut: '',
@@ -92,9 +56,9 @@ function champsDepuisAnnonce(annonce: AnnoncePartenaire): ChampsFormulaire {
     marque: annonce.marque ?? '',
     modele: annonce.modele ?? '',
     etat: annonce.etat,
-    quantite: String(annonce.quantite),
+
     caution: String(annonce.caution),
-    valeur: annonce.valeur === null ? '' : String(annonce.valeur),
+
     prix_par_jour: String(annonce.prix_par_jour),
     ville: annonce.ville,
     date_dispo_debut: annonce.date_dispo_debut,
@@ -112,10 +76,29 @@ function Edition({ listingId }: { listingId?: string }) {
   const navigate = useNavigate();
   const id = Number(listingId);
   const [annonce, setAnnonce] = useState<AnnoncePartenaire | null>(null);
-  const [initiales, setInitiales] = useState<PhotoServeur[] | null>(null);
+  const [photosInitiales, setPhotosInitiales] = useState<PhotoServeur[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [avisPhotos, setAvisPhotos] = useState('');
-  const sequence = useRef(0);
+
+  const [apercusFichiers, setApercusFichiers] = useState(new Map<string, string>());
+
+  useEffect(() => {
+    const urls = new Map<string, string>();
+    for (const item of photos) {
+      if ('fichier' in item) urls.set(item.cle, URL.createObjectURL(item.fichier));
+    }
+    setApercusFichiers(urls);
+    return () => urls.forEach(url => URL.revokeObjectURL(url));
+  }, [photos]);
+
+  const apercuUrls = useMemo(
+    () =>
+      photos
+        .map((item) => ('photo' in item ? item.photo.url : apercusFichiers.get(item.cle) ?? ''))
+        .filter(Boolean),
+    [photos, apercusFichiers],
+  );
+
   const selecteur = useRef<HTMLInputElement>(null);
   const verrou = useRef(false);
   const [champs, setChamps] = useState(etatInitial);
@@ -139,9 +122,15 @@ function Edition({ listingId }: { listingId?: string }) {
       .then((item) => {
         if (!controller.signal.aborted) {
           const galerie = lireGalerie((item as AnnoncePartenaire & { photos?: unknown }).photos);
-          setInitiales(galerie);
-          setPhotos((galerie ?? []).map(photo => ({ cle: 'photo-' + photo.id, photo })));
-          setAnnonce(item);
+          const initiales: PhotoServeur[] =
+            galerie && galerie.length > 0
+              ? galerie
+              : item.photo_url
+                ? [{ id: item.photo_url, url: item.photo_url }]
+                : [];
+          setPhotosInitiales(initiales);
+          setPhotos(initiales.map((p) => ({ cle: `srv:${p.id}`, photo: p })));
+          setAnnonce({ ...item, photo_url: item.photo_url || initiales[0]?.url || null });
           setChamps(champsDepuisAnnonce(item));
         }
       })
@@ -181,36 +170,56 @@ function Edition({ listingId }: { listingId?: string }) {
     setChamps((current) => ({ ...current, [name]: value }));
   }
 
-  function ajouter(fichiers: File[]) {
+  function choisirPhotos(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const problemes = new Set<string>();
+    const valides: File[] = [];
+
+    for (const fichier of Array.from(files)) {
+      if (!['image/jpeg', 'image/png'].includes(fichier.type) || fichier.size === 0 || fichier.size > 5 * 1024 * 1024) {
+        problemes.add('Chaque image doit être un fichier JPG ou PNG de 5 Mo maximum.');
+        continue;
+      }
+      valides.push(fichier);
+    }
+
+    setPhotos((current) => {
+      const next = [...current];
+      for (const fichier of valides) {
+        const cle = `file:${fichier.name}:${fichier.size}:${fichier.lastModified}`;
+        if (next.some((item) => item.cle === cle)) continue;
+        if (next.length >= MAX_PHOTOS) {
+          problemes.add(`Vous pouvez ajouter ${MAX_PHOTOS} photos maximum.`);
+          break;
+        }
+        next.push({ cle, fichier });
+      }
+      return next;
+    });
+
+    setAvisPhotos([...problemes].join(' '));
+  }
+
+  function retirerPhoto(cle: string) {
+    if (photos.length <= MIN_PHOTOS) {
+      setAvisPhotos('Une annonce doit contenir au moins 1 photo.');
+      return;
+    }
+    setPhotos((current) => current.filter((item) => item.cle !== cle));
     setAvisPhotos('');
-    if (!fichiers.length) return;
-    if (photos.length + fichiers.length > 8) {
-      setAvisPhotos('Maximum 8 photos. Places disponibles : ' + Math.max(0, 8 - photos.length) + '.');
-      return;
-    }
-    if (fichiers.some(f => !['image/jpeg', 'image/png'].includes(f.type) || !f.size || f.size > 5 * 1024 * 1024)) {
-      setAvisPhotos('Sélectionnez des fichiers JPG ou PNG de 5 Mo maximum chacun.');
-      return;
-    }
-    setPhotos([...photos, ...fichiers.map(fichier => ({ cle: 'ajout-' + ++sequence.current, fichier }))]);
   }
 
   async function enregistrer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!annonce || verrou.current || erreurCategories) return;
-    if (initiales && (photos.length < 1 || photos.length > 8)) {
-      setAvisPhotos('Conservez entre 1 et 8 photos.');
-      return;
-    }
-    if (initiales && (photos.length !== initiales.length || photos.some(p => 'fichier' in p))) {
-      setErreur('Le serveur ne prend pas encore en charge la modification des photos. Aucune modification n’a été envoyée. Restaurez la galerie d’origine pour enregistrer les autres champs.');
+    if (photos.length < MIN_PHOTOS || photos.length > MAX_PHOTOS) {
+      setAvisPhotos(`Une annonce doit contenir entre ${MIN_PHOTOS} et ${MAX_PHOTOS} photos.`);
       return;
     }
     verrou.current = true;
 
     setEnregistrement(true);
     setErreur('');
-    const valeur = champs.valeur.trim();
     try {
       const donnees = {
         nom: champs.nom.trim(),
@@ -219,22 +228,24 @@ function Edition({ listingId }: { listingId?: string }) {
         marque: champs.marque.trim(),
         modele: champs.modele.trim(),
         etat: champs.etat,
-        quantite: Number(champs.quantite),
+
         caution: Number(champs.caution),
-        valeur: valeur ? Number(valeur) : null,
+
         prix_par_jour: Number(champs.prix_par_jour),
         ville: champs.ville.trim(),
         date_dispo_debut: champs.date_dispo_debut,
         date_dispo_fin: champs.date_dispo_fin,
       };
-      await modifierAnnoncePartenaire(annonce.annonce_id, donnees);
+      await enregistrerGalerie(annonce.annonce_id, donnees, photos, photosInitiales);
       navigate(`${base}/annonces`, { state: { notice: 'Annonce modifiée avec succès.' } });
     } catch (cause) {
       const status = cause && typeof cause === 'object' && 'status' in cause ? cause.status : undefined;
       verrou.current = false;
       if (status === 422) setErreur('Certains champs ou fichiers ont été refusés. Vérifiez les dates, les montants et les photos.');
       else if (status === 413) setErreur('L’ensemble des fichiers dépasse la taille acceptée par le serveur.');
-      else setErreur('Enregistrement non confirmé. Votre saisie reste disponible dans cet onglet.');
+      else if (cause instanceof Error && cause.message === 'Galerie non confirmée') {
+        setErreur('Les photos n’ont pas été confirmées. Vérifiez l’annonce avant de réessayer.');
+      } else setErreur('Enregistrement non confirmé. Votre saisie reste disponible dans cet onglet.');
       setEnregistrement(false);
     }
   }
@@ -243,8 +254,7 @@ function Edition({ listingId }: { listingId?: string }) {
     <div className={`ws-page ${styles['edition-page']}`}>
       <header className="ws-heading">
         <div>
-          <h1>Modifier une annonce</h1>
-          {annonce && <p>{annonce.nom}</p>}
+          <h1>{annonce?.nom?.trim() ? `Modifier ${annonce.nom.trim()}` : 'Modifier une annonce'}</h1>
         </div>
         <div className="ws-actions">
           <Link className="ws-btn" to={`${base}/annonces`}><ArrowLeft size={16} /> Mes annonces</Link>
@@ -292,9 +302,6 @@ function Edition({ listingId }: { listingId?: string }) {
                   <option value="use">Usagé</option>
                 </select>
               </label>
-                <label>Quantité
-                <input name="quantite" type="number" min="1" max="999" step="1" value={champs.quantite} onChange={(event) => modifierChamp('quantite', event.target.value)} required />
-              </label>
                 <label>Marque
                 <input name="marque" value={champs.marque} onChange={(event) => modifierChamp('marque', event.target.value)} maxLength={80} />
               </label>
@@ -315,9 +322,6 @@ function Edition({ listingId }: { listingId?: string }) {
                 <label>Caution (MAD)
                 <input name="caution" type="number" min="0" step="0.01" value={champs.caution} onChange={(event) => modifierChamp('caution', event.target.value)} required />
               </label>
-                <label>Valeur estimée (MAD)
-                <input name="valeur" type="number" min="0" step="0.01" value={champs.valeur} onChange={(event) => modifierChamp('valeur', event.target.value)} />
-              </label>
               </div></div>
             </fieldset>
             <fieldset className={`ws-panel ${styles['edition-fiche']}`} disabled={enregistrement}>
@@ -335,33 +339,56 @@ function Edition({ listingId }: { listingId?: string }) {
               </div></div>
             </fieldset>
             </div>
-            <fieldset className={`ws-panel ${styles['edition-photos']}`} disabled={enregistrement}>
-              <legend><IconePhoto size={18} /> Photos de l’annonce</legend>
-              <Diaporama photos={photos} couverture={annonce.photo_url} nom={champs.nom}
-                details={[champs.ville, champs.prix_par_jour && champs.prix_par_jour + ' MAD / jour'].filter(Boolean).join(' · ')} />
-              {initiales === null ? <>
-                
-                <p role="status">La galerie complète est indisponible. Vous pouvez modifier les autres informations.</p>
-              </> : <>
-                <p aria-live="polite"><strong>{photos.length} / 8</strong> photos · 1 minimum</p>
-                <div className={styles['edition-miniatures']}>{photos.map((p, i) =>
-                  <div className={styles['edition-vignette']} key={p.cle}>
-                    <Miniature item={p} />
-                    <button type="button" aria-label={'Retirer la photo ' + (i + 1)} title="Retirer la photo"
-                      disabled={photos.length === 1} onClick={() => {
-                        setPhotos(photos.filter(item => item.cle !== p.cle)); setAvisPhotos('');
-                      }}><Trash2 size={16} aria-hidden="true" /></button>
-                  </div>)}</div>
-                <input type="file" ref={selecteur} accept="image/jpeg,image/png" multiple hidden onChange={event => {
-                  const fichiers = Array.from(event.currentTarget.files ?? []);
-                  event.currentTarget.value = ''; ajouter(fichiers);
-                }} />
-                <button type="button" className={`ws-btn ${styles['edition-ajouter']}`} disabled={photos.length >= 8} onClick={() => selecteur.current?.click()}>
-                  <ImagePlus size={17} /> Ajouter des photos</button>
-                <p>JPG ou PNG · 5 Mo maximum par photo.</p>
-                {photos.length === 1 && <p>Pour remplacer la dernière photo, ajoutez d’abord sa remplaçante.</p>}
-                {avisPhotos && <p role="alert" className="ws-error">{avisPhotos}</p>}
-              </>}
+            <fieldset className={"ws-panel " + styles["edition-photos"]} disabled={enregistrement}>
+              <legend><IconePhoto size={18} /> Photos de l’annonce ({photos.length}/{MAX_PHOTOS})</legend>
+              <div className={styles["edition-apercu"]}>
+                {apercuUrls.length > 0 && <GaleriePhotos photos={apercuUrls} alt={champs.nom || 'Équipement'} compact />}
+                <div className={styles["edition-legende"]}>
+                  <strong>{champs.nom || 'Équipement'}</strong>
+                  <span>{[champs.ville, champs.prix_par_jour && champs.prix_par_jour + ' MAD / jour'].filter(Boolean).join(' · ')}</span>
+                </div>
+              </div>
+              <p>Entre {MIN_PHOTOS} et {MAX_PHOTOS} photos · JPG ou PNG · 5 Mo maximum par image</p>
+              {photos.length > 0 && (
+                <div className={styles["edition-miniatures"]}>
+                  {photos.map((item, idx) => {
+                    const url = 'photo' in item ? item.photo.url : apercusFichiers.get(item.cle) ?? '';
+                    return (
+                      <div className={styles["edition-vignette"]} key={item.cle}>
+                        {url && <img src={url} alt={`${champs.nom || 'Équipement'} — vue ${idx + 1}`} />}
+                        <button
+                          type="button"
+                          aria-label={`Retirer la photo ${idx + 1}`}
+                          disabled={photos.length <= MIN_PHOTOS}
+                          onClick={() => retirerPhoto(item.cle)}
+                        >
+                          <X size={15} aria-hidden="true" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              <input
+                type="file"
+                ref={selecteur}
+                multiple
+                accept="image/jpeg,image/png"
+                hidden
+                onChange={(event) => {
+                  choisirPhotos(event.currentTarget.files);
+                  event.currentTarget.value = '';
+                }}
+              />
+              <button
+                type="button"
+                className={"ws-btn " + styles["edition-ajouter"]}
+                disabled={photos.length >= MAX_PHOTOS}
+                onClick={() => selecteur.current?.click()}
+              >
+                <ImagePlus size={17} /> {photos.length >= MAX_PHOTOS ? 'Limite de 8 photos atteinte' : 'Ajouter des photos'}
+              </button>
+              {avisPhotos && <p role="alert" className="ws-error">{avisPhotos}</p>}
             </fieldset>
             <div className="ws-actions">
               <button className="ws-btn ws-btn--primary" type="submit" disabled={enregistrement || chargementCategories || Boolean(erreurCategories)}>

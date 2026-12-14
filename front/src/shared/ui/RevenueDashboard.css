@@ -145,12 +145,21 @@ html[data-theme="dark"] .k-revenue-stat--total .k-revenue-stat-icon { background
   overflow-x: auto;
 }
 
+.k-revenue-chart-panel .k-revenue-chart-scroll {
+  display: flex;
+  justify-content: center;
+}
+
 .k-revenue-chart {
   display: block;
   width: 100%;
   min-width: 520px;
   height: auto;
   overflow: visible;
+}
+
+.k-revenue-chart-panel .k-revenue-chart {
+  max-width: 1100px;
 }
 
 .k-revenue-grid line {

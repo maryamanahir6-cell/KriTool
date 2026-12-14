@@ -1,3 +1,4 @@
+import { getSessionToken } from "../../auth/sessionToken";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
@@ -15,7 +16,7 @@ export default function BecomePartnerPage({
   onClose,
   onActivated,
 }) {
-  const token = localStorage.getItem("token");
+  const token = getSessionToken();
   const location = useLocation();
   const navigate = useNavigate();
   const surnameInput = useRef(null);

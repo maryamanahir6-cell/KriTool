@@ -161,10 +161,6 @@
 
 .pa-wide { grid-column: 1 / -1; }
 
-.pa-grid .pa-delivery {
-  width: calc(50% - 8px);
-}
-
 .pa-grid :is(input, select, textarea) {
   display: block;
   width: 100%;
@@ -240,17 +236,19 @@
 .pa-notice.pa-error { color: #982c2f; }
 
 .pa-photo-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 14px;
 }
 
 .pa-photo-list li {
   position: relative;
+  flex: 0 0 150px;
+  width: 150px;
   overflow: hidden;
   border: 1px solid var(--pa-line);
-  border-radius: 6px;
+  border-radius: 10px;
   aspect-ratio: 4 / 3;
   background: var(--pa-background);
 }
@@ -326,7 +324,6 @@
   .pa-menu li:not(.pa-menu-active) { display: none; }
   .pa-content { padding: 18px 14px; }
   .pa-grid { grid-template-columns: minmax(0, 1fr); }
-  .pa-grid .pa-delivery { width: 100%; }
   .pa-actions .pa-button { flex: 1 1 175px; }
 }
 

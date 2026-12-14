@@ -8,6 +8,14 @@ import { useDashboardData } from "../features/client/hooks/useDashboardData";
 import { mockDashboard } from "../features/client/demo/mockDashboard";
 import { useWorkspaceDemo } from "../features/workspace/useWorkspaceDemo";
 import { workspacePreview } from "../features/workspace/demoConfig";
+import {
+  PARTNER_NOTIFICATIONS_SYNC_EVENT,
+  chargerNotificationsPartenaire,
+  demoNotificationsPartenaire,
+  formaterNotificationPourPopover,
+  marquerNotificationPartenaireLue,
+  notifierMiseAJourNotificationsPartenaire,
+} from "../features/notifications/partenaireNotifications";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import "./DashboardLayout.css";
@@ -26,7 +34,94 @@ function ClientDashboardLayout({ profile }) {
   );
 }
 
+function PartnerDashboardLayout({ profile }) {
+  const navigate = useNavigate();
+  const [items, setItems] = useState(() =>
+    workspacePreview ? demoNotificationsPartenaire : [],
+  );
+  const [unreadTotal, setUnreadTotal] = useState(() =>
+    workspacePreview ? demoNotificationsPartenaire.filter((n) => !n.lu).length : 0,
+  );
+
+  const loadNotifications = useCallback((signal) => {
+    if (workspacePreview) return;
+    chargerNotificationsPartenaire(signal)
+      .then(({ notifications, nonLues }) => {
+        if (signal?.aborted) return;
+        setItems(notifications);
+        setUnreadTotal(nonLues);
+      })
+      .catch(() => {
+        // Silencieux dans la barre supérieure pour ne pas bloquer le tableau de bord.
+      });
+  }, []);
+
+  useEffect(() => {
+    if (workspacePreview) return undefined;
+    const controller = new AbortController();
+    loadNotifications(controller.signal);
+
+    const handleSync = () => loadNotifications();
+    window.addEventListener(PARTNER_NOTIFICATIONS_SYNC_EVENT, handleSync);
+    return () => {
+      controller.abort();
+      window.removeEventListener(PARTNER_NOTIFICATIONS_SYNC_EVENT, handleSync);
+    };
+  }, [loadNotifications]);
+
+  const formattedNotifications = items.map(formaterNotificationPourPopover);
+
+  const handleMarkAllRead = async () => {
+    if (unreadTotal === 0) return;
+    if (!workspacePreview) {
+      try {
+        await marquerNotificationPartenaireLue();
+        notifierMiseAJourNotificationsPartenaire();
+      } catch {
+        return;
+      }
+    }
+    setItems((current) => current.map((item) => ({ ...item, lu: true })));
+    setUnreadTotal(0);
+  };
+
+  const handleSelect = async (notification) => {
+    if (!notification.read) {
+      if (!workspacePreview) {
+        try {
+          await marquerNotificationPartenaireLue(notification.id);
+          notifierMiseAJourNotificationsPartenaire();
+        } catch {
+          // On navigue tout de même vers la cible.
+        }
+      }
+      setItems((current) =>
+        current.map((item) =>
+          item.id === notification.id ? { ...item, lu: true } : item,
+        ),
+      );
+      setUnreadTotal((count) => Math.max(0, count - 1));
+    }
+    navigate(notification.href ?? "/partner/notifications");
+  };
+
+  return (
+    <WorkspaceLayout
+      role="partner"
+      profile={profile}
+      dashboard={emptyDashboard}
+      partnerNotifications={{
+        notifications: formattedNotifications,
+        unreadCount: unreadTotal,
+        onMarkAllRead: handleMarkAllRead,
+        onSelect: handleSelect,
+      }}
+    />
+  );
+}
+
 export default function DashboardLayout({ role = "client", profile }) {
+  if (role === "partner") return <PartnerDashboardLayout profile={profile} />;
   if (role !== "client")
     return (
       <WorkspaceLayout
@@ -46,7 +141,7 @@ export default function DashboardLayout({ role = "client", profile }) {
   return <ClientDashboardLayout profile={profile} />;
 }
 
-function WorkspaceLayout({ role, profile, dashboard }) {
+function WorkspaceLayout({ role, profile, dashboard, partnerNotifications }) {
   const navigate = useNavigate();
   const location = useLocation();
   const scrollContainer = useRef(null);
@@ -123,14 +218,14 @@ function WorkspaceLayout({ role, profile, dashboard }) {
   notificationItemsRef.current = Array.isArray(notificationItems)
     ? notificationItems
     : [];
-  const notifications = Array.isArray(notificationItems)
+  const clientNotifications = Array.isArray(notificationItems)
     ? notificationItems.map((notification) => ({
         ...notification,
         read:
           notification.read || readNotificationIds.includes(notification.id),
       }))
     : [];
-  const markAllNotificationsRead = useCallback(async () => {
+  const markAllClientNotificationsRead = useCallback(async () => {
     setNotificationActionError("");
     const ids = notificationItemsRef.current.map(
       (notification) => notification.id,
@@ -152,7 +247,7 @@ function WorkspaceLayout({ role, profile, dashboard }) {
       );
     }
   }, [dashboard.refresh]);
-  const handleNotificationSelect = useCallback(
+  const handleClientNotificationSelect = useCallback(
     (notification) => {
       setNotificationActionError("");
       if (notification.read) {
@@ -195,6 +290,10 @@ function WorkspaceLayout({ role, profile, dashboard }) {
     [base, dashboard.refresh, navigate],
   );
 
+  const notifications = partnerNotifications?.notifications ?? clientNotifications;
+  const markAllNotificationsRead = partnerNotifications?.onMarkAllRead ?? markAllClientNotificationsRead;
+  const handleNotificationSelect = partnerNotifications?.onSelect ?? handleClientNotificationSelect;
+
   return (
     <div
       className={`dashboard-shell${showContent ? " dashboard-shell--with-content" : ""}${isSidebarCollapsed ? "" : " dashboard-shell--expanded"}`}
@@ -205,13 +304,13 @@ function WorkspaceLayout({ role, profile, dashboard }) {
 
       {showContent && (
         <Topbar
-          notificationMode={isAdmin ? "hidden" : isPartner ? "link" : "popover"}
+          notificationMode={isAdmin ? "hidden" : "popover"}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onOpenMobileMenu={() => setIsMobileMenuOpen((open) => !open)}
           mobileMenuOpen={isMobileMenuOpen}
           notifications={notifications}
-          unreadCount={notifications.filter((item) => !item.read).length}
+          unreadCount={partnerNotifications?.unreadCount ?? notifications.filter((item) => !item.read).length}
           onMarkAllNotificationsRead={markAllNotificationsRead}
           onNotificationSelect={handleNotificationSelect}
           onViewAllNotifications={() => navigate(`${base}/notifications`)}

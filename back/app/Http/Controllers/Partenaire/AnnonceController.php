@@ -39,7 +39,6 @@ class AnnonceController extends Controller
             'marque'       => 'nullable|string|max:80',
             'modele'       => 'nullable|string|max:80',
             'etat'         => 'required|in:neuf,bon,use',
-            'quantite'     => 'required|integer|min:1|max:999',
             'caution'      => 'required|numeric|min:0|max:99999999',
             'valeur'       => 'nullable|numeric|min:0|max:99999999',
 
@@ -91,7 +90,7 @@ class AnnonceController extends Controller
                     'marque' => $d['marque'] ?? null,
                     'modele' => $d['modele'] ?? null,
                     'etat' => $d['etat'],
-                    'quantite' => $d['quantite'],
+                    'quantite' => 1,
                     'caution' => $d['caution'],
                     'valeur' => $d['valeur'] ?? null,
                     'archive' => 0,
@@ -300,6 +299,7 @@ class AnnonceController extends Controller
             'photo_url' => $a->photo
                 ? '/storage/' . ltrim($a->photo, '/')
                 : null,
+            'photos' => $this->photosObjet($a->objet_id),
             'statut' => $a->statut,
         ];
     }
@@ -427,7 +427,6 @@ class AnnonceController extends Controller
             'marque' => 'sometimes|nullable|string|max:80',
             'modele' => 'sometimes|nullable|string|max:80',
             'etat' => 'sometimes|required|in:neuf,bon,use',
-            'quantite' => 'sometimes|required|integer|min:1|max:999',
             'caution' => 'sometimes|required|numeric|min:0|max:99999999',
             'valeur' => 'sometimes|nullable|numeric|min:0|max:99999999',
 
@@ -490,9 +489,8 @@ class AnnonceController extends Controller
             'marque',
             'modele',
             'etat',
-            'quantite',
             'caution',
-            'valeur'
+            'valeur',
         ];
 
         $champsAnnonce = [
@@ -602,11 +600,10 @@ class AnnonceController extends Controller
                     $ann['livraison_possible'] = $livraison ? 1 : 0;
                 }
 
-                if (!empty($objet)) {
-                    DB::table('objets')
-                        ->where('id', $annonce->objet_id)
-                        ->update($objet);
-                }
+                $objet['quantite'] = 1;
+                DB::table('objets')
+                    ->where('id', $annonce->objet_id)
+                    ->update($objet);
 
                 if (!empty($ann)) {
                     DB::table('annonces')
