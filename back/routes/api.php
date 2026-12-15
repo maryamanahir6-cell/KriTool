@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\RevenusAdminController;
 use App\Http\Controllers\Admin\TableauBordAdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Client\DashboardController;
+use App\Http\Controllers\Client\ProfilClientController;
 use App\Http\Controllers\Client\ReservationController;
 use App\Http\Controllers\EvaluationController;
 use App\Http\Controllers\Partenaire\AnnonceController;
@@ -49,6 +50,12 @@ Route::get('/partenaires/{id}/profil', [ProfilPublicPartenaireController::class,
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/deconnexion', [AuthController::class, 'deconnexion']);
     Route::get('/profile', [AuthController::class, 'profile']);
+    Route::get('/client/profile/verification', [ProfilClientController::class, 'verification2faStatut']);
+    Route::post('/client/profile/envoyer-code', [ProfilClientController::class, 'envoyerCode'])
+        ->middleware('throttle:3,1');
+    Route::post('/client/profile/verifier-code', [ProfilClientController::class, 'verifierCode'])
+        ->middleware('throttle:5,1');
+    Route::post('/client/profile/autoriser', [ProfilClientController::class, 'autoriser']);
     Route::get('/client/profile', [AuthController::class, 'profilClient']);
     Route::patch('/client/profile', [AuthController::class, 'modifierProfilClient']);
     Route::patch('/profile/partenaire', [AuthController::class, 'activerPartenaire']);

@@ -172,7 +172,7 @@ CREATE TABLE `codes_2fa` (
   `id` int(10) UNSIGNED NOT NULL,
   `utilisateur_id` int(10) UNSIGNED NOT NULL,
   `reservation_id` int(10) UNSIGNED DEFAULT NULL,
-  `usage_code` enum('confirmation_reservation','fiche_client','profil_partenaire','session_demande') DEFAULT NULL,
+  `usage_code` enum('confirmation_reservation','fiche_client','profil_partenaire','profil_client','session_demande') DEFAULT NULL,
   `code_hash` varchar(255) NOT NULL,
   `expire_at` datetime NOT NULL COMMENT 'ex. 5 minutes apres la creation',
   `essais` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Limiter a 3-5 essais',
