@@ -7,7 +7,7 @@ use Carbon\Carbon;
 
 class RevenusAdminController extends Controller
 {
-    // Vérifier que l'utilisateur connecté est un admin
+
     private function adminConnecte(Request $request)
     {
         $user = $request->user();
@@ -21,7 +21,7 @@ class RevenusAdminController extends Controller
         return $user;
     }
 
-    // Construire la requête des paiements confirmés
+
     private function requeteRevenus(Request $request)
     {
         $this->adminConnecte($request);
@@ -54,7 +54,7 @@ class RevenusAdminController extends Controller
         return $query;
     }
 
-    // Montant de référence selon le type de paiement
+
     private function montantReference()
     {
         return "
@@ -68,7 +68,7 @@ class RevenusAdminController extends Controller
         ";
     }
 
-    // GET : statistiques des revenus
+
     public function statistiquesRevenus(Request $request)
     {
         $montant = $this->montantReference();
@@ -125,7 +125,7 @@ class RevenusAdminController extends Controller
         ]);
     }
 
-    // GET : évolution des revenus pour le graphique
+
     public function evolutionRevenus(Request $request)
     {
         $montant = $this->montantReference();
@@ -170,7 +170,7 @@ class RevenusAdminController extends Controller
         ]);
     }
 
-    // GET : historique des transactions
+
     public function listerTransactions(Request $request)
     {
         $transactions = $this->requeteRevenus($request)

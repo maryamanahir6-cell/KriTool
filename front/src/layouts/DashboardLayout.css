@@ -120,13 +120,13 @@
   border: 1px solid var(--dashboard-line);
   border-radius: 12px;
   outline: none;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   color: #263449;
   font-size: 13px;
 }
 .topbar__search-input:focus {
   border-color: #f4b17e;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
 }
 .topbar__actions {
   display: flex;
@@ -147,7 +147,7 @@
   height: 34px;
   border: 1px solid #e8edf2;
   border-radius: 50%;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   color: #536174;
   cursor: pointer;
 }
@@ -189,7 +189,7 @@
   cursor: pointer;
 }
 .topbar__user:hover {
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
 }
 .topbar__avatar {
   display: inline-flex;
@@ -277,4 +277,17 @@
   .dashboard-content {
     padding: 18px 14px 24px;
   }
+}
+
+@media (max-width: 520px) {
+  .dashboard-topbar { gap: 8px; }
+  .topbar__left, .topbar__actions { gap: 6px; }
+  .topbar__home-link {
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--dashboard-line);
+    border-radius: 50%;
+  }
+  .topbar__home-link > span { display: none; }
 }

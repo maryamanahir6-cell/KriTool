@@ -1,7 +1,7 @@
 .k-admin-main:has(> .k-board) {
   padding: clamp(16px, 2vw, 26px);
   border-radius: 20px;
-  background: #f6f8fa;
+  background: light-dark(#f6f8fa, var(--muted-surface));
 }
 
 .k-board {
@@ -36,7 +36,7 @@
 }
 
 .k-admin .k-board h1 {
-  color: #182438;
+  color: light-dark(#182438, var(--ink));
   font-size: clamp(1.45rem, 2vw, 1.85rem);
   letter-spacing: -0.04em;
 }
@@ -45,7 +45,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #182438;
+  color: light-dark(#182438, var(--ink));
   font-size: 1.02rem;
   font-weight: 750;
 }
@@ -143,7 +143,7 @@
 .k-board-category-dot { width: 9px; height: 9px; border-radius: 50%; }
 .k-board-category-name { overflow-wrap: anywhere; color: #334155; font-size: 0.8rem; }
 .k-board-category-amount { color: #334155; font-size: 0.76rem; white-space: nowrap; }
-.k-board-category-percent { color: #64748b; font-size: 0.74rem; text-align: right; }
+.k-board-category-percent { color: light-dark(#64748b, var(--muted)); font-size: 0.74rem; text-align: right; }
 .k-admin .k-board-category-empty { grid-column: 1 / -1; text-align: center; }
 
 .k-board-user-line {

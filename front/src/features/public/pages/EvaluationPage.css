@@ -12,7 +12,7 @@
   padding: clamp(24px, 5vw, 48px);
   border: 1px solid #e6e9ed;
   border-radius: 20px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   box-shadow: 0 16px 48px rgb(23 39 55 / 8%);
 }
 
@@ -75,7 +75,7 @@
   padding: 11px 12px;
   border: 1px solid #d5dbe1;
   border-radius: 9px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   color: #25313d;
   font: inherit;
 }

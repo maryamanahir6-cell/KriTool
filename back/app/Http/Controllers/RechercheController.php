@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class RechercheController extends Controller{
+private const PREMIUM_ACTIF = '(a.premium_fin >= CURDATE() AND (a.premium_debut IS NULL OR a.premium_debut <= CURDATE()))';
+
 private function requeteAnnoncesDisponibles()
 {
     return DB::table('annonces as a')
@@ -43,7 +45,7 @@ private function requeteAnnoncesDisponibles()
             'a.livraison_possible', 'a.frais_livraison',
             'c.id as categorie_id', 'c.nom as categorie',
             'u.id as partenaire_id', 'u.surnom as partenaire',
-            DB::raw('(a.premium_fin IS NOT NULL AND a.premium_fin >= CURDATE()) AS premium'),
+            DB::raw('COALESCE(' . self::PREMIUM_ACTIF . ', 0) AS premium'),
             DB::raw('(SELECT ROUND(AVG(e.note_objet),1)
                 FROM evaluations e
                 JOIN reservations r ON r.id = e.reservation_id
@@ -53,9 +55,9 @@ private function requeteAnnoncesDisponibles()
         ]);
 }
 
-//fonction  recherche
+
 public function rechercher(Request $request){
-    //verifier les parametres avant la recherche
+
     $f = $request->validate([
     'q'             => 'nullable|string|max:100',
     'ville'         => 'nullable|string|max:80',
@@ -64,10 +66,15 @@ public function rechercher(Request $request){
     'partenaire_id' => 'nullable|integer|min:1',
     'tri'           => 'nullable|in:recent,prix_asc,prix_desc',
     'par_page'      => 'nullable|integer|min:1|max:50',
+    'premium'       => 'nullable|boolean',
 ]);
 $query = $this->requeteAnnoncesDisponibles();
 
-//recherche par texte
+if (!empty($f['premium'])) {
+    $query->whereRaw(self::PREMIUM_ACTIF);
+}
+
+
 
 if (!empty($f['q'])) {
     $mot = '%' . addcslashes($f['q'], '%_\\') . '%';
@@ -80,34 +87,34 @@ if (!empty($f['q'])) {
           ->orWhere('c.nom', 'like', $mot);
     });
 }
-//filtre par ville
+
 if (!empty($f['ville'])){
     $query->where('a.ville', $f['ville']);
 }
-//filtre par categorie
+
 if (!empty($f['categorie_id'])){
     $query->where('o.categorie_id', $f['categorie_id']);
 }
-//filtre par le prix
+
 if (isset($f['prix_max'])){
     $query->where('a.prix_par_jour', '<=', $f['prix_max']);
 }
-//filtrer par le partenaire
+
 if (!empty($f['partenaire_id'])){
     $query->where('o.partenaire_id', $f['partenaire_id']);}
 
-//pour les annoces premium on le traite avant les annoces noraml a traite apres ok
+
 $query->orderByDesc('premium');
-//choisir le type de tri choisi par utilisateur
-match ($f['tri'] ?? 'recent') {//plus recent en premier
-    'prix_asc'  => $query->orderBy('a.prix_par_jour'),//les prix les moins chers en premier
-    'prix_desc' => $query->orderByDesc('a.prix_par_jour'),//les prix les plus chers en premier
+
+match ($f['tri'] ?? 'recent') {
+    'prix_asc'  => $query->orderBy('a.prix_par_jour'),
+    'prix_desc' => $query->orderByDesc('a.prix_par_jour'),
     default     => $query->orderByDesc('a.created_at'),
 };
-$query->orderByDesc('a.id'); 
-//les reultat return vers frontend
+$query->orderByDesc('a.id');
 
-$annonces = $query->paginate($f['par_page'] ?? 12)->withQueryString();//appliquer pagination
+
+$annonces = $query->paginate($f['par_page'] ?? 12)->withQueryString();
 
 $objetIds = $annonces->getCollection()->pluck('objet_id')->filter()->unique()->values();
 $photosParObjet = $objetIds->isEmpty()
@@ -132,7 +139,7 @@ $annonces->getCollection()->transform(function ($item) use ($photosParObjet) {
 });
 
 return response()->json($annonces);
-//fonction qui recupere les ville
+
 }
 
 public function afficher(int $id)
@@ -194,7 +201,7 @@ public function villes()
             ->pluck('a.ville')
     );
 }
-//fonction des categorie
+
 
 public function categories()
 {

@@ -1,20 +1,42 @@
-import { useLayoutEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 const themeStorageKey = "kritool.theme";
+const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+const listeners = new Set();
+
+function lireTheme() {
+  const theme = localStorage.getItem(themeStorageKey);
+  return theme === "dark" || (theme !== "light" && systemTheme.matches);
+}
+
+let darkMode = lireTheme();
+
+function appliquerTheme(valeur) {
+  darkMode = valeur;
+  document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+  listeners.forEach(listener => listener());
+}
+
+appliquerTheme(darkMode);
+systemTheme.addEventListener("change", () => appliquerTheme(lireTheme()));
+window.addEventListener("storage", event => {
+  if (event.key === themeStorageKey || event.key === null) appliquerTheme(lireTheme());
+});
+
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getSnapshot() {
+  return darkMode;
+}
+
+function toggleTheme() {
+  localStorage.setItem(themeStorageKey, darkMode ? "light" : "dark");
+  appliquerTheme(!darkMode);
+}
 
 export default function useTheme() {
-  const [darkMode, setDarkMode] = useState(
-    () => localStorage.getItem(themeStorageKey) === "dark",
-  );
-
-  useLayoutEffect(() => {
-    const theme = darkMode ? "dark" : "light";
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem(themeStorageKey, theme);
-  }, [darkMode]);
-
-  return {
-    darkMode,
-    toggleTheme: () => setDarkMode((enabled) => !enabled),
-  };
+  return { darkMode: useSyncExternalStore(subscribe, getSnapshot), toggleTheme };
 }

@@ -54,6 +54,6 @@ return new class extends Migration
         Schema::table('notifications', function (Blueprint $table) {
             $table->dropColumn('action');
         });
-        // Conserver les paiements, y compris quand la table a été ajoutée ici.
+
     }
 };

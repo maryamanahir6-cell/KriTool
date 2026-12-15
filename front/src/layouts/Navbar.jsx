@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   Bell,
@@ -11,12 +11,11 @@ import {
 } from "lucide-react";
 import { useLogout } from "../shared/hooks/useLogout";
 import useTheme from "../shared/hooks/useTheme";
-import MotionToggleButton from "../shared/ui/MotionToggleButton";
 import logoMark from "../assets/logoKritool.webp?no-inline";
-import { getSessionToken } from "../features/auth/sessionToken";
+import { clearSessionToken, getSessionToken, subscribeToSessionToken } from "../features/auth/sessionToken";
+import { fetchProfile } from "../features/auth/api/profileApi";
 import "./Navbar.css";
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
 const dashboardByRole = { client: "/dashboard", partenaire: "/partner", admin: "/admin", administrateur: "/admin" };
 const notificationsByDashboard = {
   "/dashboard": "/dashboard/notifications",
@@ -29,34 +28,20 @@ function usePublicWorkspace(token) {
   useEffect(() => {
     if (!token) return undefined;
 
-    const controller = new AbortController();
-    async function loadRole() {
-      try {
-        const response = await fetch(`${apiBase}/profile`, {
-          headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-          signal: controller.signal,
-        });
-        if (!response.ok) return;
-        const result = await response.json();
-        const profile = result?.user ?? result?.utilisateur ?? result?.data ?? result;
-        const role = profile?.role;
-        if (!controller.signal.aborted && Object.hasOwn(dashboardByRole, role)) {
-          setVerified({ token, role });
-        }
-      } catch {
-        // The public pages remain usable when the profile cannot be checked.
-      }
-    }
-
-    void loadRole();
-    return () => controller.abort();
+    let active = true;
+    fetchProfile(token).then(profile => {
+      if (active && Object.hasOwn(dashboardByRole, profile?.role)) setVerified({ token, role: profile.role });
+    }).catch(error => {
+      if (active && error?.status === 401) clearSessionToken(token);
+    });
+    return () => { active = false; };
   }, [token]);
 
   return verified?.token === token ? dashboardByRole[verified.role] : null;
 }
 
 const LINKS = [
-  { to: "/", label: "Accueil" },
+  { to: "/?public=1", label: "Accueil" },
   { to: "/explorer", label: "Explorer" },
   { to: "/categories", label: "Catégories" },
   { to: "/faq", label: "FAQ" },
@@ -67,7 +52,7 @@ function NavigationLinks({ onNavigate }) {
     <NavLink
       key={to}
       to={to}
-      end={to === "/"}
+      end={to.startsWith("/?")}
       className="jir-nav__link"
       onClick={onNavigate}
     >
@@ -76,14 +61,15 @@ function NavigationLinks({ onNavigate }) {
   ));
 }
 
-export default function Navbar({ authOpen = false, workspaceOpen = false, onCloseWorkspace }) {
+export default function Navbar({ workspaceOpen = false, onCloseWorkspace }) {
   const [openPath, setOpenPath] = useState(null);
   const { darkMode, toggleTheme } = useTheme();
   const location = useLocation();
   const { pathname } = location;
   const menuOpen = openPath === pathname;
   const authState = { authBackground: location };
-  const dashboard = usePublicWorkspace(authOpen ? null : getSessionToken());
+  const token = useSyncExternalStore(subscribeToSessionToken, getSessionToken);
+  const dashboard = usePublicWorkspace(token);
   const notificationsPath = dashboard ? notificationsByDashboard[dashboard] : null;
   const { logout, busy, error } = useLogout();
 
@@ -115,13 +101,13 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
 
   return (
     <header
-      className={`jir-nav jir-nav--glass${dashboard ? " jir-nav--session" : ""}${isHomePage ? " jir-nav--home" : " jir-nav--interior"}`}
+      className={`jir-nav jir-nav--glass${token ? " jir-nav--session" : ""}${isHomePage ? " jir-nav--home" : " jir-nav--interior"}`}
       onKeyDown={(event) => {
         if (event.key === "Escape") closeMenu();
       }}
     >
       <div className="jir-nav__bar">
-        <Link to="/" className="jir-nav__brand" onClick={closeMenu}>
+        <Link to="/?public=1" className="jir-nav__brand" onClick={closeMenu}>
           <span className="jir-nav__brand-icon" aria-hidden="true">
             <img src={logoMark} className="logo__mark" alt="" width={72} height={72} />
           </span>
@@ -155,11 +141,11 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
             >
               {darkMode ? <Sun size={21} /> : <Moon size={21} />}
             </button>
-            <MotionToggleButton className="jir-nav__icon jir-nav__motion-toggle" size={16} />
+
           </div>
 
           <div className="jir-nav__auth">
-            {dashboard ? (
+            {token ? (
               <>
                 {notificationsPath && (
                   <Link
@@ -172,7 +158,7 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
                     <Bell size={18} aria-hidden="true" />
                   </Link>
                 )}
-                {workspaceOpen ? (
+                {dashboard && (workspaceOpen ? (
                   <button type="button" className="jir-nav__signup jir-nav__workspace"
                     aria-expanded="true" aria-controls="workspace-panel"
                     onClick={onCloseWorkspace}>
@@ -182,7 +168,7 @@ export default function Navbar({ authOpen = false, workspaceOpen = false, onClos
                   <Link to={dashboard} className="jir-nav__signup jir-nav__workspace" onClick={closeMenu}>
                     <LayoutGrid size={18} aria-hidden="true" /> Mon espace
                   </Link>
-                )}
+                ))}
                 <button type="button" className="jir-nav__login" disabled={busy} onClick={logout}>
                   Déconnexion
                 </button>

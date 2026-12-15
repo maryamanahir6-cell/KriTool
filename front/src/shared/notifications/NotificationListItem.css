@@ -5,16 +5,16 @@
   width: 100%;
   padding: 14px 16px;
   border: 0;
-  border-bottom: 1px solid #edf0f3;
-  background: #fff;
-  color: #1d2939;
+  border-bottom: 1px solid light-dark(#edf0f3, var(--line));
+  background: light-dark(#fff, var(--surface));
+  color: light-dark(#1d2939, var(--ink));
   font: inherit;
   text-align: left;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 .notification-item:hover {
-  background: #f8fafc;
+  background: light-dark(#f8fafc, var(--muted-surface));
 }
 .notification-item--unread {
   background: #fffaf6;
@@ -61,7 +61,7 @@
   gap: 10px;
 }
 .notification-item__title {
-  color: #172338;
+  color: light-dark(#172338, var(--ink));
   font-size: 13px;
   font-weight: 750;
   line-height: 1.4;

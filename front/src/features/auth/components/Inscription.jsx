@@ -33,7 +33,7 @@ function Inscription({ onConnexion , onVerification }) {
         });
     };
 
-    
+
 const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -86,7 +86,6 @@ const handleSubmit = async (e) => {
             return;
         }
 
-        // Inscription réussie : afficher la page de vérification
         onVerification({
             email: resultat.email,
             horloge: horlogeLocale(resultat),
@@ -116,7 +115,6 @@ const handleSubmit = async (e) => {
 
                 <form className="inscription-form" onSubmit={handleSubmit}>
 
-                    {/* Choix du type de compte */}
                     <div className="role-group">
                         <label>Type de compte</label>
 
@@ -139,7 +137,6 @@ const handleSubmit = async (e) => {
                         </div>
                     </div>
 
-                    {/* Prénom et nom */}
                     <div className="form-row">
                         <div className="form-group">
                             <label htmlFor="prenom">Prénom</label>
@@ -168,7 +165,6 @@ const handleSubmit = async (e) => {
                         </div>
                     </div>
 
-                    {/* Surnom */}
                     <div className="form-group">
                         <label htmlFor="surnom">Surnom</label>
                         <input
@@ -182,7 +178,6 @@ const handleSubmit = async (e) => {
                         />
                     </div>
 
-                    {/* Email */}
                     <div className="form-group">
                         <label htmlFor="email">Adresse e-mail</label>
                         <input
@@ -196,7 +191,6 @@ const handleSubmit = async (e) => {
                         />
                     </div>
 
-                    {/* Téléphone */}
                     <div className="form-group">
                         <label htmlFor="telephone">Téléphone</label>
                         <input
@@ -210,7 +204,6 @@ const handleSubmit = async (e) => {
                         />
                     </div>
 
-                    {/* Adresse */}
                     <div className="form-group">
                         <label htmlFor="adresse">Adresse</label>
                         <input
@@ -224,7 +217,6 @@ const handleSubmit = async (e) => {
                         />
                     </div>
 
-                    {/* Ville */}
                     <div className="form-group">
                         <label htmlFor="ville">Ville</label>
                         <input
@@ -238,7 +230,6 @@ const handleSubmit = async (e) => {
                         />
                     </div>
 
-                    {/* Mot de passe */}
                     <div className="form-group">
                         <label htmlFor="password">Mot de passe</label>
 
@@ -263,7 +254,6 @@ const handleSubmit = async (e) => {
                         </div>
                     </div>
 
-                    {/* Confirmation */}
                     <div className="form-group">
                         <label htmlFor="confirmation">
                             Confirmer le mot de passe
@@ -290,7 +280,6 @@ const handleSubmit = async (e) => {
                         </div>
                     </div>
 
-                    {/* Conditions */}
                     <div className="terms-group">
                         <label>
                             <input type="checkbox" required />
@@ -303,7 +292,6 @@ const handleSubmit = async (e) => {
                         </p>
                     )}
 
-                    {/* Bouton */}
                     <button
                         type="submit"
                         className="inscription-button"

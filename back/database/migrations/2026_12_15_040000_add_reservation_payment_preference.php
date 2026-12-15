@@ -17,6 +17,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Conserver les préférences déjà enregistrées.
+
     }
 };

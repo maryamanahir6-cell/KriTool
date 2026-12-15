@@ -1,4 +1,4 @@
-<?php 
+<?php
 namespace App\Http\Controllers;
 use App\Services\CodeParEmail;
 use App\Models\Utilisateur;
@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 
 class AuthController extends Controller {
 
-//post/api/inscription
+
 public function inscription(Request $request){
 $data=$request->validate([
     'nom'=>'required|string|max:80',
@@ -30,19 +30,19 @@ $data=$request->validate([
 $data['mot_de_passe']=Hash::make($data['mot_de_passe']);
 $data['double_auth_active']=true;
 $data['roles']=[$data['role']];
-//creer utilsateur
+
 $user=Utilisateur::create($data);
-//envoyer le code de verif
+
 $horloge = $this->envoyerCode($user);
 return response()->json(['message' => 'Un code de vérification a été envoyé par e-mail.',
     'email' => $user->email] + $horloge, 201);
 
 }
 
-//traitement de connexion POST/api/connexion
- 
+
+
 public function connexion(Request $request){
-    $data=$request->validate([ 'email'=>'required|email', 
+    $data=$request->validate([ 'email'=>'required|email',
     'mot_de_passe'=>'required|string',]);
 
     $user=Utilisateur::where('email',$data['email'])->first();
@@ -50,7 +50,7 @@ public function connexion(Request $request){
         return response()->json(['message'=>'email ou mot de passe incorrect'],401);
 
     }
-    //le compte est suspendu
+
     if($user->statut_compte=='suspendu'){
          return response()->json(['message'=>'Votre compte est suspendu'],403);
 
@@ -61,7 +61,7 @@ public function connexion(Request $request){
         'token' => $user->createToken('auth')->plainTextToken,
     ]);
 }
-//genere le code a 6 chiffre
+
 private function envoyerCode(Utilisateur $user): array
 {
     [$code, $expiration] = CodeParEmail::generer($user->id);
@@ -93,9 +93,12 @@ public function verifierCode(Request $request)
         return response()->json(['message' => 'Votre compte est suspendu.'], 403);
     }
 
+    $token = $user->createToken('auth');
+    Cache::store('file')->put('connexion_2fa_session:' . $token->accessToken->id, true, now()->addHours(24));
+
     return response()->json([
         'message' => 'Connexion réussie',
-        'token' => $user->createToken('auth')->plainTextToken,
+        'token' => $token->plainTextToken,
         'utilisateur' => $user->only(['id', 'nom', 'prenom', 'surnom', 'email']),
     ]);
 }
@@ -111,16 +114,18 @@ public function renvoyerCode(Request $request)
     return response()->json(['message' => 'Un nouveau code a été envoyé.'] + $horloge);
 }
 
-//la fonction de deconnection POST/API/deconnexion
+
 public function deconnexion(Request $request){
     app(Session2faClient::class)->reinitialiser($request);
     app(Session2faPartenaire::class)->reinitialiser($request);
-    $request->user()->currentAccessToken()->delete();
+    $token = $request->user()->currentAccessToken();
+    Cache::store('file')->forget('connexion_2fa_session:' . $token->id);
+    $token->delete();
      return response()->json(['message'=>'Déconnecté']);
 
 }
-//GET/API/PROFILE
-//recupere les infos de l'utilisateur actiuelle
+
+
 public function Profile(Request $request){
     $user = $request->user();
     return response()->json($user->only(['id','nom','prenom','surnom','email','telephone','adresse','ville','role']) + [
@@ -277,7 +282,7 @@ private function activerSecondEspace(Request $request, string $roleCible)
             Rule::unique('utilisateurs', 'surnom')->ignore($user->id),
         ],
     ]);
-    return DB::transaction(function () use ($user, $data, $roleCible) {
+    return DB::transaction(function () use ($request, $user, $data, $roleCible) {
         $user = Utilisateur::query()->lockForUpdate()->findOrFail($user->id);
         $roles = $user->workspaceRoles();
         $roleActuelAttendu = $roleCible === 'client' ? 'partenaire' : 'client';
@@ -288,6 +293,8 @@ private function activerSecondEspace(Request $request, string $roleCible)
             409,
             'Cet espace est déjà activé ou ne correspond pas à votre espace actuel.'
         );
+
+        $this->verifierSessionChangementEspace($request, $user->role);
 
         $roles[] = 'client';
         $roles[] = 'partenaire';
@@ -305,31 +312,51 @@ private function activerSecondEspace(Request $request, string $roleCible)
     }, 3);
 }
 
+private function verifierSessionChangementEspace(Request $request, string $roleActuel): void
+{
+    abort_unless(in_array($roleActuel, ['client', 'partenaire'], true), 403);
+
+    $tokenId = $request->user()->currentAccessToken()?->id;
+    if (($tokenId && Cache::store('file')->has('connexion_2fa_session:' . $tokenId))
+        || app(Session2faClient::class)->estVerifiee($request)
+        || app(Session2faPartenaire::class)->estVerifiee($request)) {
+        return;
+    }
+
+    throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
+        'code' => 'VERIFICATION_NECESSAIRE',
+        'message' => 'Vérifiez votre session pour changer d’espace.',
+        'role_verification' => $roleActuel,
+    ], 403));
+}
+
 public function changerEspace(Request $request)
 {
-    $user = $request->user();
-    $data = $request->validate([
-        'role' => 'required|in:client,partenaire',
-    ]);
-    $roles = $user->workspaceRoles();
+    $data = $request->validate(['role' => 'required|in:client,partenaire']);
 
-    abort_unless(
-        in_array($data['role'], $roles, true),
-        403,
-        'Vous ne disposez pas de cet espace.'
-    );
+    return DB::transaction(function () use ($request, $data) {
+        $user = Utilisateur::query()->lockForUpdate()->findOrFail($request->user()->id);
+        abort_unless(
+            in_array($data['role'], $user->workspaceRoles(), true),
+            403,
+            'Vous ne disposez pas de cet espace.'
+        );
 
-    $user->role = $data['role'];
-    $user->save();
+        if ($user->role !== $data['role']) {
+            $this->verifierSessionChangementEspace($request, $user->role);
+            $user->role = $data['role'];
+            $user->save();
+        }
 
-    return response()->json([
-        'message' => 'Espace changé.',
-        'user' => $user->only(['id', 'nom', 'prenom', 'surnom', 'email', 'role']) + [
-            'roles' => $user->workspaceRoles(),
-        ],
-    ]);
+        return response()->json([
+            'message' => 'Espace changé.',
+            'user' => $user->only(['id', 'nom', 'prenom', 'surnom', 'email', 'role']) + [
+                'roles' => $user->workspaceRoles(),
+            ],
+        ]);
+    }, 3);
 }
-// pour le mot de pase oublier
+
 public function envoyerCodeReset(Request $request)
 {
     $data = $request->validate(['email' => 'required|email']);
@@ -397,35 +424,35 @@ public function verifierCodeReset(Request $request)
     });
 }
 
-//POST/API/MOT-DE6PASSE/
+
 public function reinitialiserMotDePasse(Request $request){
-    //recuperation des donnees
+
     $data=$request->validate([
     'email'=>'required|email',
     'reset_token'=>'required|string',
     'mot_de_passe'=>'required|string|min:8|confirmed',
 ]);
-//constriure une cle unique 
+
 $cle='reset_token:'.strtolower($data['email']);
-//recupere le toke enregister
+
 $hash=Cache::store('file')->get($cle);
-//cherche utilisateur 
+
 $user=Utilisateur::where('email',$data['email'])->first();
-//verif de securite
+
 if(!$hash || !$user || !Hash::check($data['reset_token'],$hash)){
     return response()->json([
         'message'=>'Session de réinitialisation expirée essayez de recommencez.'
     ],422);
 }
-//modifier le mot de passe 
 
-$user->mot_de_passe=Hash::make($data['mot_de_passe']);//hasher le mot de passe
-$user->save();//enregister dans la bse de donnees
-//supprime le token de cache
+
+$user->mot_de_passe=Hash::make($data['mot_de_passe']);
+$user->save();
+
 Cache::store('file')->forget($cle);
-//deconnecte toutes les sessions
+
 $user->tokens()->delete();
-//messsage de succes
+
 return response()->json([
     'message'=>'Mot de passe modifié.Vous pouvez vous connecter.'
 ]);

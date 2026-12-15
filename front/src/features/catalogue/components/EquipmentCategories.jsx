@@ -94,7 +94,7 @@ export default function EquipmentCategories({ standalone = false }) {
                         return (
                             <li key={id}>
                                 <Link className={`equipment-category equipment-category--${tone}${cutout ? ' equipment-category--cutout' : ''}`}
-                                    to={{ pathname: '/explorer', search: `?categorie_id=${encodeURIComponent(id)}`, hash: '#hero-results-title' }}>
+                                    to={{ pathname: '/explorer', search: `?categorie_id=${encodeURIComponent(id)}` }}>
                                     <img src={image} alt="" loading="lazy" />
                                     <span className="equipment-category__name">{nom}</span>
                                     <span className="equipment-category__arrow" aria-hidden="true"><ArrowUpRight size={22} /></span>

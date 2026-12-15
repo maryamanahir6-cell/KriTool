@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 
 class ProfilPartenaireController extends Controller
 {
-    //verifier le partanire connecter
+
  private function partenaireConnecte(Request $request)
     {
         $user = $request->user();
@@ -23,8 +23,8 @@ class ProfilPartenaireController extends Controller
         return $user;
 
     }
-//envoyer le code
- //Envoyer le code de vérification
+
+
     public function envoyerCode(Request $request)
     {
         $partenaire = $this->partenaireConnecte($request);
@@ -38,7 +38,7 @@ class ProfilPartenaireController extends Controller
         [$code, $expiration, $idCode] = CodeParEmail::generer($partenaire->id, null, 'session_demande');
         $secondes = CodeParEmail::DUREE_SECONDES;
 
-        // Envoyer le code par e-mail
+
         try {
             Mail::raw(
                 "Votre code de vérification pour consulter votre profil partenaire est : $code\nCe code expire dans $secondes secondes.",
@@ -69,7 +69,7 @@ class ProfilPartenaireController extends Controller
             'email' => $partenaire->email,
         ] + CodeParEmail::horloge($expiration), 200);
     }
-    //verifier le code
+
     public function verifierCode(Request $request)
     {
         $partenaire = $this->partenaireConnecte($request);
@@ -86,7 +86,7 @@ class ProfilPartenaireController extends Controller
         $token = Str::random(64);
         app(Session2faPartenaire::class)->verifier($request);
 
-        // Autorisation temporaire pendant 2 minutes
+
         Cache::store('file')->put(
             'profil_partenaire_' . $partenaire->id,
             $token,
@@ -133,12 +133,12 @@ class ProfilPartenaireController extends Controller
             'duree_acces_minutes' => 2,
         ]);
     }
-    //afficher le profil
+
      public function afficherProfil(Request $request)
     {
         $partenaire = $this->partenaireConnecte($request);
 
-        // Vérifier le jeton temporaire
+
         $token = $request->header('X-Profil-Token');
 
         $tokenEnregistre = Cache::store('file')->get(
@@ -155,7 +155,7 @@ class ProfilPartenaireController extends Controller
             ], 403);
         }
 
-        // Informations du partenaire connecté
+
         $profil = DB::table('utilisateurs')
             ->where('id', $partenaire->id)
             ->select(
@@ -172,7 +172,7 @@ class ProfilPartenaireController extends Controller
             )
             ->first();
 
-        // Récupérer uniquement les avis publiés reçus par le partenaire
+
         $avis = DB::table('evaluations as e')
             ->join('utilisateurs as u', 'e.auteur_id', '=', 'u.id')
             ->where('e.cible_id', $partenaire->id)
@@ -188,7 +188,7 @@ class ProfilPartenaireController extends Controller
             ->orderByDesc('e.date_reponse')
             ->get();
 
-        // Calcul de la moyenne sur les avis publiés
+
         $statistiques = DB::table('evaluations')
             ->where('cible_id', $partenaire->id)
             ->where('type_evaluation', 'client_vers_partenaire')

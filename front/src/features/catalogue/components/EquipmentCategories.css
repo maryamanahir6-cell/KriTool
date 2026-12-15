@@ -32,7 +32,7 @@
     align-items: center;
     gap: 9px;
     padding: 9px 14px;
-    border: 1px solid var(--line, #dbe2e5);
+    border: 1px solid var(--line, light-dark(#dbe2e5, var(--line)));
     border-radius: 999px;
     color: var(--link, #205b91);
     background: var(--surface, #fff);
@@ -131,7 +131,7 @@
 
 .equipment-categories__notice {
     margin: 0;
-    border: 1px solid var(--line, #dbe2e5);
+    border: 1px solid var(--line, light-dark(#dbe2e5, var(--line)));
     border-radius: 12px;
     padding: 12px 15px;
     background: var(--surface, #fff);
@@ -139,7 +139,7 @@
 .equipment-categories__notice p { margin: 0 0 7px; }
 .equipment-categories__notice button {
     padding: 6px 11px;
-    border: 1px solid var(--line, #dbe2e5);
+    border: 1px solid var(--line, light-dark(#dbe2e5, var(--line)));
     border-radius: 8px;
     color: var(--ink, #182638);
     background: var(--muted-surface, #f1f1ec);

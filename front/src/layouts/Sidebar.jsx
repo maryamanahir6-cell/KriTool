@@ -1,6 +1,4 @@
-import { getSessionToken } from "../features/auth/sessionToken";
-import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
   AlertCircle,
   Bell,
@@ -15,9 +13,6 @@ import {
   Settings,
 } from "lucide-react";
 import { useLogout } from "../shared/hooks/useLogout";
-import { clearOnce } from "../shared/api/once";
-import { switchWorkspaceRole } from "../features/auth/api/profileApi";
-import BecomePartnerPage from "../features/public/pages/BecomePartnerPage";
 import "./Sidebar.css";
 import "./WorkspaceSidebarFix.css";
 
@@ -102,74 +97,26 @@ export default function Sidebar({
   onLogout,
   logoutBusy = false,
 }) {
-  const navigate = useNavigate();
   const fallbackLogout = useLogout();
-  const [switchBusy, setSwitchBusy] = useState(false);
-  const [switchError, setSwitchError] = useState("");
-  const [activationOpen, setActivationOpen] = useState(false);
-  const [workspaceProfile, setWorkspaceProfile] = useState(null);
-  const currentProfile = workspaceProfile ?? profile;
   const mobileOpen = isMobileOpen ?? false;
   const closeMobile = onCloseMobile ?? (() => {});
   const logout = onLogout ?? fallbackLogout.logout;
   const isLogoutBusy = onLogout ? logoutBusy : fallbackLogout.busy;
   const { base, sections, label } = menus[role];
   const hasClientWorkspace =
-    role === "client" || currentProfile?.roles?.includes("client");
+    role === "client" || profile?.roles?.includes("client");
   const needsWorkspaceSetup =
     role === "partner" && Boolean(profile) && !hasClientWorkspace;
-  const switchTo =
-    role === "partner"
-      ? (needsWorkspaceSetup ? "/partner/devenir-client" : "/dashboard/overview")
-      : canAccessPartner(currentProfile)
-        ? "/partner/overview"
-        : "/devenirPartenaire";
+  const switchTo = role === "partner" ? "/partner/devenir-client" : "/devenirPartenaire";
   const switchLabel =
     role === "partner"
       ? needsWorkspaceSetup
         ? "Devenir client"
         : "Espace client"
-      : canAccessPartner(currentProfile)
+      : canAccessPartner(profile)
         ? "Espace partenaire"
         : "Devenir partenaire";
   const showSwitch = role === "client" || role === "partner";
-  const needsPartnerActivation =
-    role === "client" && !canAccessPartner(currentProfile);
-  const needsPartnerSetup = needsPartnerActivation;
-
-  async function handleWorkspaceSwitch(event) {
-    if (needsWorkspaceSetup) return;
-    if (needsPartnerSetup) {
-      event.preventDefault();
-      setActivationOpen(true);
-      return;
-    }
-    event.preventDefault();
-    if (switchBusy) return;
-
-    const token = getSessionToken();
-    if (!token) {
-      setSwitchError("Votre session a expiré. Reconnectez-vous.");
-      return;
-    }
-
-    setSwitchBusy(true);
-    setSwitchError("");
-    try {
-      await switchWorkspaceRole(token, role === "partner" ? "client" : "partenaire");
-      clearOnce();
-      navigate(switchTo);
-    } catch (cause) {
-      setSwitchError(
-        cause instanceof Error
-          ? cause.message
-          : "Impossible de changer d’espace.",
-      );
-    } finally {
-      setSwitchBusy(false);
-    }
-  }
-
   const sidebarClassName = [
     "dashboard-sidebar",
 
@@ -186,13 +133,6 @@ export default function Sidebar({
           className="sidebar-backdrop"
           onClick={closeMobile}
           aria-hidden="true"
-        />
-      )}
-      {activationOpen && (
-        <BecomePartnerPage
-          targetRole={role === "partner" ? "client" : "partenaire"}
-          onClose={() => setActivationOpen(false)}
-          onActivated={setWorkspaceProfile}
         />
       )}
       <aside
@@ -220,20 +160,15 @@ export default function Sidebar({
           {showSwitch && <Link
             className="sidebar__switch-btn"
             to={switchTo}
-            onClick={(event) => {
-              closeMobile();
-              void handleWorkspaceSwitch(event);
-            }}
+            onClick={closeMobile}
             aria-label={switchLabel}
-            aria-disabled={switchBusy}
-            title={switchError || (isCollapsed ? switchLabel : undefined)}
+            title={isCollapsed ? switchLabel : undefined}
           >
             <Handshake size={19} aria-hidden="true" />
             <span className="sidebar__switch-label">
-              {switchBusy ? "Changement…" : switchLabel}
+              {switchLabel}
             </span>
           </Link>}
-          {switchError && <p className="sidebar__switch-error" role="alert">{switchError}</p>}
           {fallbackLogout.error && <p role="alert">{fallbackLogout.error}</p>}
           <button
             type="button"

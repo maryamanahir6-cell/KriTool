@@ -7,6 +7,8 @@ import { fetchDashboardData } from './features/client/api/clientApi.js';
 import { fetchProfile } from './features/auth/api/profileApi.js';
 import { workspacePreview } from './features/workspace/demoConfig';
 import { getSessionToken } from './features/auth/sessionToken';
+import './shared/hooks/useTheme';
+import './shared/hooks/useMotionPreference';
 import './styles.css';
 
 
@@ -20,7 +22,6 @@ const isPartnerWorkspace =
 const token = getSessionToken();
 
 if (!workspacePreview && token && (isClientWorkspace || isPartnerWorkspace)) {
-  // React's route consumers handle these same promises after mounting.
   void fetchProfile(token).catch(() => {});
   if (isClientWorkspace) void fetchDashboardData().catch(() => {});
 }

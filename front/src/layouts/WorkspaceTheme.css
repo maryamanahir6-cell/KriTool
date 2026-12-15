@@ -7,7 +7,7 @@
   --ws-surface: #fff;
   --ws-subtle: #f3f6f8;
   --ws-shadow: 0 8px 26px rgb(32 48 71 / 6%);
-  background: #f6f8fa;
+  background: light-dark(#f6f8fa, var(--muted-surface));
 }
 
 html:not([data-theme="dark"]) .dashboard-shell {
@@ -59,7 +59,7 @@ html[data-theme="dark"] .dashboard-shell {
   bottom: 9px;
   width: 3px;
   border-radius: 4px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   content: "";
 }
 .dashboard-shell .sidebar__logout-btn:hover {

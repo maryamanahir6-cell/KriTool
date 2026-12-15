@@ -8,6 +8,31 @@ use Illuminate\Support\Facades\DB;
 
 class NotificationsEspace
 {
+    public static function destinationClient(object $notification): ?string
+    {
+        $reservation = $notification->reservation_id ?? null;
+        $statut = $notification->reservation_statut ?? null;
+
+        if ($notification->type === 'reclamation') {
+            return '/dashboard/claims' . ($notification->reclamation_id ? '?reclamation=' . $notification->reclamation_id : '');
+        }
+
+        if ($reservation !== null && ($notification->action ?? null) === 'reservation_confirmee_main') {
+            return '/dashboard/reservations';
+        }
+
+        if ($reservation !== null && (($notification->action ?? null) === 'payer_reservation'
+            || ($notification->type === 'reservation' && in_array($statut, ['confirmee', 'en_cours', 'terminee'], true)))) {
+            return '/dashboard/payments?reservation=' . $reservation;
+        }
+
+        if ($notification->type === 'reservation' && $statut === 'refusee') {
+            return '/dashboard/reservations?statut=refusee';
+        }
+
+        return $reservation !== null ? '/dashboard/reservations/' . $reservation : null;
+    }
+
     public static function pour(Utilisateur $utilisateur, string $espace): Builder
     {
         $requete = DB::table('notifications')->where('notifications.utilisateur_id', $utilisateur->id);
@@ -37,8 +62,8 @@ class NotificationsEspace
                 WHEN objet.partenaire_id = notifications.utilisateur_id THEN 'partenaire'
             END");
 
-        // Sans dossier lié, le type reste un repère stable pour les comptes à deux rôles.
-        // Les anciennes notifications sans repère sont affichées dans l'espace client.
+
+
         if ($utilisateur->hasActiveRole('client') && $utilisateur->hasActiveRole('partenaire')) {
             return $requete->whereRaw("COALESCE((" . $reservation->toSql() . "), CASE
                 WHEN notifications.type IN ('demande_reservation', 'demande_recue', 'annulation',

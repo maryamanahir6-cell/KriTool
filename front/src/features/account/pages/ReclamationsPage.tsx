@@ -18,7 +18,6 @@ import {
 import { dateDemande, erreurDemande } from '../../reservations/InterfaceDemandes';
 import '../../reclamations/Reclamations.css';
 
-/** Page « Réclamations » commune aux espaces client et partenaire (Suivi + Déposer). */
 export default function ReclamationsPage() {
   const [params] = useSearchParams();
   const location = useLocation();

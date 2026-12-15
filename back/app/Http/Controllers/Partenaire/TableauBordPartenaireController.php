@@ -9,9 +9,7 @@ use Carbon\CarbonPeriod;
 
 class TableauBordPartenaireController extends Controller
 {
-    /**
-     * Vérifier le rôle du compte connecté.
-     */
+
     private function verifierPartenaire(Request $request)
     {
         $utilisateur = $request->user();
@@ -25,9 +23,7 @@ class TableauBordPartenaireController extends Controller
         return null;
     }
 
-    /**
-     * Récupérer la période demandée.
-     */
+
     private function recupererPeriode(Request $request): array
     {
         $filtre = $request->query('filtre', 'aujourd_hui');
@@ -54,9 +50,7 @@ class TableauBordPartenaireController extends Controller
         return [$dates['date_debut'], $dates['date_fin']];
     }
 
-    /**
-     * Appliquer le filtre de dates aux réservations terminées.
-     */
+
     private function appliquerFiltreDates($query, string $dateDebut, string $dateFin)
     {
         return $query
@@ -66,11 +60,7 @@ class TableauBordPartenaireController extends Controller
             );
     }
 
-    /**
-     * API 1 : Statistiques du tableau de bord.
-     *
-     * GET /api/partenaire/tableau-bord/statistiques
-     */
+
     public function statistiques(Request $request)
     {
         $erreur = $this->verifierPartenaire($request);
@@ -83,14 +73,14 @@ class TableauBordPartenaireController extends Controller
 
         [$dateDebut, $dateFin] = $this->recupererPeriode($request);
 
-        // Nombre d'annonces actuellement actives.
+
         $annoncesActives = DB::table('annonces as a')
             ->join('objets as o', 'o.id', '=', 'a.objet_id')
             ->where('o.partenaire_id', $partenaireId)
             ->where('a.statut', 'active')
             ->count('a.id');
 
-        // Nombre de demandes de réservation en attente.
+
         $demandesEnAttente = DB::table('reservations as r')
             ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
             ->join('objets as o', 'o.id', '=', 'a.objet_id')
@@ -98,7 +88,7 @@ class TableauBordPartenaireController extends Controller
             ->where('r.statut', 'en_attente')
             ->count('r.id');
 
-        // Nombre de réservations terminées pendant la période.
+
         $queryLocations = DB::table('reservations as r')
             ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
             ->join('objets as o', 'o.id', '=', 'a.objet_id')
@@ -120,11 +110,7 @@ class TableauBordPartenaireController extends Controller
         ]);
     }
 
-    /**
-     * API 2 : Classement des annonces et évolution quotidienne.
-     *
-     * GET /api/partenaire/tableau-bord/activite
-     */
+
     public function activite(Request $request)
     {
         $erreur = $this->verifierPartenaire($request);
@@ -137,8 +123,8 @@ class TableauBordPartenaireController extends Controller
 
         [$dateDebut, $dateFin] = $this->recupererPeriode($request);
 
-        // Réservations terminées pendant la période,
-        // regroupées par annonce.
+
+
         $queryClassement = DB::table('reservations as r')
             ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
             ->join('objets as o', 'o.id', '=', 'a.objet_id')
@@ -170,15 +156,15 @@ class TableauBordPartenaireController extends Controller
             })
             ->values();
 
-        // Générer toutes les dates de la période,
-        // même si aucune réservation n'est terminée certains jours.
+
+
         $jours = collect(
             CarbonPeriod::create($dateDebut, $dateFin)
         )->map(function ($date) {
             return $date->format('Y-m-d');
         })->values();
 
-        // Garder les trois premières annonces pour le graphique.
+
         $topAnnonces = $classement->take(3)->values();
 
         $series = [];
@@ -189,7 +175,7 @@ class TableauBordPartenaireController extends Controller
                 ->pluck('annonce_id')
                 ->all();
 
-            // Nombre de réservations terminées par annonce et par jour.
+
             $queryJours = DB::table('reservations as r')
                 ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
                 ->join('objets as o', 'o.id', '=', 'a.objet_id')
@@ -215,8 +201,8 @@ class TableauBordPartenaireController extends Controller
                 )
                 ->get();
 
-            // Construire les séries avec 0 lorsqu'il n'y a
-            // aucune réservation terminée pour un jour donné.
+
+
             foreach ($topAnnonces as $annonce) {
 
                 $valeurs = [];

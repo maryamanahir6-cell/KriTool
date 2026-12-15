@@ -2,6 +2,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import Sidebar from "../../layouts/Sidebar";
 import Topbar from "../../layouts/Topbar";
+import "../../layouts/DashboardLayout.css";
+import "../../layouts/WorkspaceTheme.css";
+import PageLoading from "../../shared/ui/PageLoading";
 import { clearOnce } from "../../shared/api/once";
 import { fetchProfile } from "./api/profileApi";
 import { clearSessionToken, getSessionToken } from "./sessionToken";
@@ -131,7 +134,7 @@ export default function RequireRole({ role, children, render }: Props) {
           onLogout={() => {}}
         />
         <div className="dashboard-main-wrapper">
-          <main className="dashboard-content dashboard-loading-placeholder" />
+          <main className="dashboard-content"><PageLoading label="Vérification du compte…" /></main>
         </div>
       </div>
     );
@@ -145,6 +148,11 @@ export default function RequireRole({ role, children, render }: Props) {
 
   if (authorized?.token !== token || authorized?.authorizedRole !== role) {
     return <p role="status">Vérification du compte…</p>;
+  }
+  if (role !== "admin" && authorized.profile.role !== role) {
+    const cible = role === "client" ? "/devenirClient" : "/devenirPartenaire";
+    const destination = location.pathname + location.search + location.hash;
+    return <Navigate to={cible} replace state={{ workspaceDestination: destination }} />;
   }
   if (render) return <>{render(authorized.profile)}</>;
   return (

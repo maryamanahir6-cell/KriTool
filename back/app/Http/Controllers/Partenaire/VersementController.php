@@ -31,7 +31,7 @@ class VersementController extends Controller
 
     private function bilan(int $id): array
     {
-        // La commission de 6 % porte sur le prix de location, pas sur la livraison.
+
         $partPartenaire = $this->partPartenaire('SUM(p.montant)');
         $locations = DB::table('paiements as p')
             ->join('reservations as r', 'r.id', '=', 'p.reservation_id')

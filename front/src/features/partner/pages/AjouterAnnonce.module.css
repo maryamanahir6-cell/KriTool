@@ -14,7 +14,7 @@
 
 .pa-sidebar {
   padding: 16px 12px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   border-inline-end: 1px solid var(--pa-line);
 }
 
@@ -118,7 +118,7 @@
   padding: clamp(14px, 2vw, 22px);
   border: 1px solid var(--pa-line);
   border-radius: 9px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
 }
 
 .pa-card h2 {
@@ -201,7 +201,7 @@
   padding: 7px 13px;
   border: 1px solid var(--pa-line);
   border-radius: 8px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   color: var(--pa-ink);
   font-size: 13px;
   font-weight: 700;
@@ -272,7 +272,7 @@
   color: var(--pa-ink);
   border: 1px solid var(--pa-line);
   border-radius: 5px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
 }
 
 .pa-preview {
@@ -281,7 +281,7 @@
   padding: clamp(16px, 3vw, 26px);
   border: 1px solid var(--pa-line);
   border-radius: 12px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   color: var(--pa-ink);
 }
 

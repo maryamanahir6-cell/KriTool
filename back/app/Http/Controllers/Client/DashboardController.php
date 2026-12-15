@@ -22,32 +22,29 @@ class DashboardController extends Controller
         $today = $maintenant->toDateString();
         $semaine = $maintenant->copy()->subDays(7)->toDateTimeString();
 
-        $c = DB::table('reservations')
+        $debutMois = $maintenant->copy()->startOfMonth()->toDateString();
+        $moisSuivant = $maintenant->copy()->startOfMonth()->addMonth()->toDateString();
+        $reservationsDuClient = DB::table('reservations')
             ->where('client_id', $user->id)
+            ->select('statut', 'created_at', 'date_debut')
+            ->selectRaw('(date_debut >= ? AND date_debut < ?) as dans_le_mois', [$debutMois, $moisSuivant]);
+        $c = DB::query()->fromSub($reservationsDuClient, 'statistiques')
             ->selectRaw("
                 COALESCE(SUM(statut NOT IN ('annulee','refusee')), 0) AS total,
                 COALESCE(SUM(statut NOT IN ('annulee','refusee') AND created_at >= ?), 0) AS cette_semaine,
                 COALESCE(SUM(statut = 'en_attente'), 0) AS en_attente,
                 COALESCE(SUM(statut = 'confirmee' AND date_debut <= ?), 0) AS en_cours,
                 COALESCE(SUM(statut = 'refusee'), 0) AS refusees,
-                COALESCE(SUM(statut = 'terminee'), 0) AS terminees
+                COALESCE(SUM(statut = 'terminee'), 0) AS terminees,
+                COALESCE(SUM(dans_le_mois AND statut NOT IN ('annulee','refusee')), 0) AS mois_total,
+                COALESCE(SUM(dans_le_mois AND statut = 'terminee'), 0) AS mois_terminees,
+                COALESCE(SUM(dans_le_mois AND statut = 'confirmee'), 0) AS mois_en_cours,
+                COALESCE(SUM(dans_le_mois AND statut = 'en_attente'), 0) AS mois_en_attente
             ", [$semaine, $today])
             ->first();
 
-        $m = DB::table('reservations')
-            ->where('client_id', $user->id)
-            ->whereYear('date_debut', $maintenant->year)
-            ->whereMonth('date_debut', $maintenant->month)
-            ->selectRaw("
-                COALESCE(SUM(statut NOT IN ('annulee','refusee')), 0) AS total,
-                COALESCE(SUM(statut = 'terminee'), 0) AS terminees,
-                COALESCE(SUM(statut = 'confirmee'), 0) AS en_cours,
-                COALESCE(SUM(statut = 'en_attente'), 0) AS en_attente
-            ")
-            ->first();
-
-        $moisTotal = (int) $m->total;
-        $pourcent = $moisTotal > 0 ? (int) round($m->terminees / $moisTotal * 100) : 0;
+        $moisTotal = (int) $c->mois_total;
+        $pourcent = $moisTotal > 0 ? (int) round($c->mois_terminees / $moisTotal * 100) : 0;
 
         $reservations = DB::table('reservations as r')
             ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
@@ -220,19 +217,7 @@ class DashboardController extends Controller
             ->orderByDesc('notifications.created_at')
             ->orderByDesc('notifications.id')
             ->limit(3)
-            ->get([
-                'notifications.id',
-                'notifications.type',
-                'notifications.message',
-                Schema::hasColumn('notifications', 'action')
-                    ? 'notifications.action'
-                    : DB::raw('NULL as action'),
-                'notifications.reservation_id',
-                'notifications.reclamation_id',
-                'notifications.created_at',
-                'notifications.lu',
-                'notification_reservation.statut as reservation_statut',
-            ]);
+            ->get(['notifications.*', 'notification_reservation.statut as reservation_statut']);
 
         $activite = $dernieres->map(fn ($n) => [
             'id' => 'notif-' . $n->id,
@@ -253,12 +238,7 @@ class DashboardController extends Controller
                 'annonce' => 'announcement',
                 default => 'other',
             },
-            'href' => match (true) {
-                $n->type === 'reclamation' => '/dashboard/claims' . ($n->reclamation_id ? '?reclamation=' . $n->reclamation_id : ''),
-                $n->action === 'payer_reservation' && $n->reservation_id !== null => '/dashboard/payments?reservation=' . $n->reservation_id,
-                $n->type === 'reservation' && $n->reservation_statut === 'refusee' => '/dashboard/reservations?statut=refusee',
-                default => null,
-            },
+            'href' => NotificationsEspace::destinationClient($n),
             'read' => (bool) $n->lu,
         ]);
 
@@ -283,9 +263,9 @@ class DashboardController extends Controller
             'progress' => [
                 'percentage' => $pourcent,
                 'breakdown' => [
-                    ['id' => 'completed', 'label' => 'Terminées', 'count' => (int) $m->terminees, 'color' => 'blue'],
-                    ['id' => 'in-progress', 'label' => 'En cours', 'count' => (int) $m->en_cours, 'color' => 'orange'],
-                    ['id' => 'pending', 'label' => 'En attente', 'count' => (int) $m->en_attente, 'color' => 'gray'],
+                    ['id' => 'completed', 'label' => 'Terminées', 'count' => (int) $c->mois_terminees, 'color' => 'blue'],
+                    ['id' => 'in-progress', 'label' => 'En cours', 'count' => (int) $c->mois_en_cours, 'color' => 'orange'],
+                    ['id' => 'pending', 'label' => 'En attente', 'count' => (int) $c->mois_en_attente, 'color' => 'gray'],
                 ],
             ],
             'recentActivity' => $activite,

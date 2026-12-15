@@ -659,14 +659,13 @@ export default function FicheObjetPage() {
 
   const ouvrirCarteObjet = () => {
     const params = new URLSearchParams({
+      annonce: String(annonce.annonce_id),
       q: annonce.nom,
       ville: annonce.ville,
       categorie_id: String(annonce.categorie_id),
       prix_max: String(prixJour),
     });
-    navigate(`/explorer?${params.toString()}`, {
-      state: { focusAnnonceId: annonce.annonce_id, focusAnnonce: annonce },
-    });
+    navigate(`/explorer?${params.toString()}#carte`);
   };
 
   return (

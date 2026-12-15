@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AUTH_PATHS } from "./authPaths";
 import { workspacePreview } from "../features/workspace/demoConfig";
 import RequireRole from "../features/auth/RequireRole";
+import PageLoading from "../shared/ui/PageLoading";
 import { fetchProfile } from "../features/auth/api/profileApi";
 import { clearSessionToken, getSessionToken } from "../features/auth/sessionToken";
 
@@ -32,7 +33,7 @@ function readPublicLocation() {
   try {
     const value = JSON.parse(sessionStorage.getItem(backgroundKey));
     if (value && returnablePaths.has(normalize(value.pathname))) return value;
-  } catch { /* Existing sessions may contain an older string value. */ }
+  } catch {   }
   return "/";
 }
 
@@ -133,7 +134,7 @@ export default function AppRoutes() {
   }
 
   return (
-    <Suspense fallback={<div style={{ minHeight: "100vh" }} />}>
+    <Suspense fallback={<PageLoading />}>
       {routes}
     </Suspense>
   );

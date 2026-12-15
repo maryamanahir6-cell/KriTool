@@ -1,11 +1,11 @@
+import { Suspense } from "react";
+import PageLoading from "../../../shared/ui/PageLoading";
 import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../../../layouts/Sidebar';
 import Topbar from '../../../layouts/Topbar';
 import { useLogout } from '../../../shared/hooks/useLogout';
 import '../../../shared/ui/AdminDashboard.css';
-import '../../../layouts/DashboardLayout.css';
-import '../../../layouts/WorkspaceTheme.css';
 import './AdminLayout.css';
 
 export default function AdminLayout() {
@@ -44,7 +44,7 @@ export default function AdminLayout() {
         <main id="workspace-main" className="dashboard-content" tabIndex={-1}>
           <div className="ws-page-transition k-admin k-admin-main" key={location.pathname}>
             {logoutError && <p className="k-admin-error" role="alert">{logoutError}</p>}
-            <Outlet />
+            <Suspense fallback={<PageLoading />}><Outlet /></Suspense>
           </div>
         </main>
       </div>

@@ -49,7 +49,7 @@
   padding: 4px 8px;
   border: 1px solid #c7d2dc;
   border-radius: 10px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   color: var(--ink);
   font: inherit;
   transition:
@@ -296,8 +296,6 @@
     height: 220px;
   }
 }
-
-/* Version compacte et statique : la vidéo pourra remplacer cette scène. */
 .kt-partner-activation {
   gap: clamp(20px, 3vw, 38px);
   max-width: 1180px;
@@ -361,9 +359,6 @@
     height: 165px;
   }
 }
-
-/* Traitement typographique inspiré de la référence : accroche éditoriale,
-   titre léger et contraste blanc/orange. */
 .kt-partner-activation__intro .kt-section-label,
 .kt-partner-story__topline {
   position: relative;
@@ -390,7 +385,7 @@
 }
 .kt-partner-activation__intro h1 {
   max-width: 600px;
-  color: #182438;
+  color: light-dark(#182438, var(--ink));
   font-family: "Plus Jakarta Sans Variable", "Segoe UI", sans-serif;
   font-size: clamp(1.2rem, 3.2vw, 3.25rem);
   font-weight: 200;
@@ -419,8 +414,6 @@
   font-weight: 300;
   font-size: 1.2em;
 }
-
-/* Même visuel que la perceuse du hero d'accueil. */
 .kt-partner-scene .hero-tool {
   position: relative;
   left: auto;
@@ -438,7 +431,6 @@
   animation: hero-tool-float var(--tool-duration) ease-in-out var(--tool-delay)
     infinite;
 }
-/* Hiérarchie compacte : le message reste secondaire et la perceuse devient le point focal. */
 .kt-partner-story h2 {
   max-width: 340px;
   margin-block: 7px 5px;
@@ -607,4 +599,39 @@
   .kt-partner-onboarding__dialog {
     padding: 24px 20px;
   }
+}
+
+.kt-workspace-activation__panel {
+  max-width: 680px;
+  margin-inline: auto;
+  padding: clamp(20px, 4vw, 36px);
+}
+
+.kt-workspace-activation__compte {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  margin: 4px 0 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--muted-surface);
+}
+
+.kt-workspace-activation__compte dt {
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.kt-workspace-activation__compte dd {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.kt-partner-onboarding__dialog > .verification-container,
+.kt-workspace-activation__panel > .verification-container {
+  width: 100%;
+  margin: 18px 0 0;
+  background: var(--surface);
+  color: var(--ink);
 }

@@ -10,7 +10,6 @@ import {
 import { dateDemande, erreurDemande } from '../../reservations/InterfaceDemandes';
 import '../../reclamations/Reclamations.css';
 
-/** Page « Réclamations » commune aux espaces client et partenaire (maquette : Suivi + Déposer). */
 export default function ReclamationsPage() {
   const [params] = useSearchParams();
   const [statut, setStatut] = useState<StatutReclamation>('en_cours');
@@ -40,7 +39,7 @@ export default function ReclamationsPage() {
   const apresDepot = useCallback((_: Reclamation, texte: string) => {
     setMessage(texte);
     setStatut('en_cours');
-    setTentative(value => value + 1); // recharge le suivi et retire le dossier déjà réclamé
+    setTentative(value => value + 1);
   }, []);
 
   async function ouvrirPiece(reclamation: Reclamation) {

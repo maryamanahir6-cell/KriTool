@@ -6,7 +6,7 @@
 .hist-calendar {margin-left:auto;position:relative;transform:rotate(7deg);margin-right:6%;color:#2b5690}
 .hist-calendar svg:first-child {width:57px;height:57px;fill:#fffaf1;stroke-width:1.7}
 .hist-calendar svg:last-child {position:absolute;width:27px;height:27px;bottom:1px;right:-10px;fill:white;color:#df731f;stroke-width:2.6}
-.hist-panel {background:white;border:1px solid #dbe4ed;border-radius:15px;padding:0 15px 7px;box-shadow:0 5px 20px #19385e08;min-width:0}
+.hist-panel {background:light-dark(white, var(--surface));border:1px solid light-dark(#dbe4ed, var(--line));border-radius:15px;padding:0 15px 7px;box-shadow:0 5px 20px #19385e08;min-width:0}
 .hist-heading {display:flex;align-items:center;gap:8px;padding:14px 3px 11px;color:#1f4682}
 .hist-heading h2 {font-size:1rem;line-height:1.25;margin:0;color:#162b50}
 .hist-heading span,.hist-status,.hist-link {border-radius:999px;font-size:.75rem;font-weight:650;white-space:nowrap}

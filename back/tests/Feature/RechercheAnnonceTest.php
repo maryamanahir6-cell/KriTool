@@ -36,7 +36,7 @@ class RechercheAnnonceTest extends TestCase
         ]);
     }
 
- 
+
 private function creerAnnonce(
     string $nom,
     string $ville,
@@ -58,8 +58,8 @@ private function creerAnnonce(
         'created_at' => now(),
     ]);
 
-    // Si une date de fin est fournie, le début sera antérieur
-    // à cette date pour créer une période valide.
+
+
     $dateDebut = $dateDebut ?? (
         $dateFin
             ? now()->subDays(2)->toDateString()
@@ -121,7 +121,7 @@ private function creerReservation(
 }
 
 
-    // 1. Recherche par nom
+
     public function test_recherche_par_nom(): void
     {
         $categorieId = DB::table('categories')->value('id');
@@ -145,7 +145,39 @@ private function creerReservation(
         $this->assertContains($nom, $noms);
     }
 
-    // 2. Recherche par ville
+
+    public function test_filtre_premium_exclut_les_annonces_standard_expirees_et_futures(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+        $active = $this->creerAnnonce('TestAccueilPremiumActif', 'Tanger', $categorieId);
+        $standard = $this->creerAnnonce('TestAccueilPremiumStandard', 'Tanger', $categorieId);
+        $expiree = $this->creerAnnonce('TestAccueilPremiumExpire', 'Tanger', $categorieId);
+        $future = $this->creerAnnonce('TestAccueilPremiumFutur', 'Tanger', $categorieId);
+        $masquee = $this->creerAnnonce('TestAccueilPremiumMasque', 'Tanger', $categorieId, 'inactive');
+
+        DB::table('annonces')->whereIn('id', [$active, $masquee])->update([
+            'premium_debut' => now()->subDay()->toDateString(),
+            'premium_fin' => now()->addDays(3)->toDateString(),
+        ]);
+        DB::table('annonces')->where('id', $expiree)->update([
+            'premium_debut' => now()->subDays(4)->toDateString(),
+            'premium_fin' => now()->subDays(2)->toDateString(),
+        ]);
+        DB::table('annonces')->where('id', $future)->update([
+            'premium_debut' => now()->addDays(2)->toDateString(),
+            'premium_fin' => now()->addDays(6)->toDateString(),
+        ]);
+
+        $this->getJson('/api/recherche?q=TestAccueilPremium&premium=1&par_page=1')
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.annonce_id', $active);
+
+        $catalogue = $this->getJson('/api/recherche?q=TestAccueilPremium')->assertOk();
+        $this->assertEqualsCanonicalizing([$active, $standard, $expiree, $future], array_column($catalogue->json('data'), 'annonce_id'));
+    }
+
+
     public function test_recherche_par_ville(): void
     {
         $categorieId = DB::table('categories')->value('id');
@@ -166,7 +198,7 @@ private function creerReservation(
             ->assertJsonPath('data.0.ville', 'VilleRechercheUnique');
     }
 
-    // 3. Recherche par catégorie
+
     public function test_recherche_par_categorie(): void
     {
         $categorieId = DB::table('categories')->value('id');
@@ -192,7 +224,7 @@ private function creerReservation(
         $this->assertContains($nom, $noms);
     }
 
-    // 4. Les annonces archivées ou expirées ne sont pas affichées
+
     public function test_recherche_exclut_annonces_non_disponibles(): void
     {
         $categorieId = DB::table('categories')->value('id');
@@ -524,7 +556,7 @@ private function creerReservation(
         }
     }
 
-    // 5. Récupération des villes
+
     public function test_liste_des_villes(): void
     {
         $response = $this->getJson('/api/recherche/villes');
@@ -532,7 +564,7 @@ private function creerReservation(
         $response->assertStatus(200);
     }
 
-    // 6. Récupération des catégories
+
     public function test_liste_des_categories(): void
     {
         $response = $this->getJson('/api/recherche/categories');
@@ -547,7 +579,7 @@ private function creerReservation(
             ]);
     }
 
-    // 7. Vérifier les paramètres invalides
+
     public function test_recherche_refuse_parametres_invalides(): void
     {
         $response = $this->getJson(

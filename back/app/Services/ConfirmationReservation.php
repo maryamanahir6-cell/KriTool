@@ -10,13 +10,20 @@ class ConfirmationReservation
 {
     public function envoyer(int $reservationId): void
     {
-        try {
-            DB::transaction(function () use ($reservationId) {
-                $email = DB::table('emails_confirmation_reservation')
-                    ->where('reservation_id', $reservationId)
-                    ->lockForUpdate()->first();
+        $this->envoyerPour($reservationId, false);
+        $this->envoyerPour($reservationId, true);
+    }
 
-                if (!$email || $email->envoye_at) {
+    private function envoyerPour(int $reservationId, bool $pourPartenaire): void
+    {
+        try {
+            DB::transaction(function () use ($reservationId, $pourPartenaire) {
+                $suivi = DB::table('emails_confirmation_reservation')
+                    ->where('reservation_id', $reservationId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$suivi || ($pourPartenaire ? !$suivi->partenaire_en_attente : $suivi->envoye_at)) {
                     return;
                 }
 
@@ -24,18 +31,46 @@ class ConfirmationReservation
                     ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
                     ->join('objets as o', 'o.id', '=', 'a.objet_id')
                     ->join('utilisateurs as c', 'c.id', '=', 'r.client_id')
+                    ->join('utilisateurs as p', 'p.id', '=', 'o.partenaire_id')
                     ->where('r.id', $reservationId)
-                    ->first(['r.*', 'o.nom as equipement', 'c.email', 'c.prenom']);
+                    ->first([
+                        'r.id', 'r.date_debut', 'r.date_fin', 'r.prix_total',
+                        'r.frais_livraison', 'r.caution_montant', 'r.mode_paiement',
+                        'o.nom as equipement',
+                        'c.email as client_email', 'c.prenom as client_prenom',
+                        'c.nom as client_nom', 'c.telephone as client_telephone',
+                        'p.email as partenaire_email', 'p.prenom as partenaire_prenom',
+                        'p.nom as partenaire_nom', 'p.telephone as partenaire_telephone',
+                    ]);
 
-                $lien = rtrim(config('app.frontend_url'), '/')
-                    . '/dashboard/payments?reservation=' . $reservationId;
+                if (!$reservation) {
+                    return;
+                }
 
-                Mail::send('emails.confirmation-reservation', compact('reservation', 'lien'), function ($message) use ($reservation) {
-                    $message->to($reservation->email)->subject('Votre réservation KriTool a été acceptée');
-                });
+                $destinataire = $pourPartenaire ? 'partenaire' : 'client';
+                $contact = $pourPartenaire ? 'client' : 'partenaire';
+                $email = $reservation->{$destinataire . '_email'};
+                $prenom = $reservation->{$destinataire . '_prenom'};
+                $coordonnees = [
+                    'nom' => trim($reservation->{$contact . '_prenom'} . ' ' . $reservation->{$contact . '_nom'}),
+                    'email' => $reservation->{$contact . '_email'},
+                    'telephone' => $reservation->{$contact . '_telephone'},
+                ];
+                $enMainPropre = $reservation->mode_paiement === 'main';
+                $chemin = $pourPartenaire
+                    ? '/partner/demandes/' . $reservationId
+                    : ($enMainPropre ? '/dashboard/reservations' : '/dashboard/payments?reservation=' . $reservationId);
+                $lien = rtrim(config('app.frontend_url'), '/') . $chemin;
+                $sujet = $pourPartenaire
+                    ? 'Vous avez confirmé une réservation KriTool'
+                    : 'Votre réservation KriTool a été acceptée';
+
+                Mail::send('emails.confirmation-reservation', compact(
+                    'reservation', 'lien', 'prenom', 'coordonnees', 'enMainPropre', 'pourPartenaire'
+                ), fn ($message) => $message->to($email)->subject($sujet));
 
                 DB::table('emails_confirmation_reservation')->where('reservation_id', $reservationId)
-                    ->update(['envoye_at' => now()]);
+                    ->update($pourPartenaire ? ['partenaire_en_attente' => false] : ['envoye_at' => now()]);
             });
         } catch (Throwable $erreur) {
             report($erreur);

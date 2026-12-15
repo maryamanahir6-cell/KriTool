@@ -4,7 +4,6 @@ import NotificationPartenaire from './NotificationPartenaire';
 import {
   accepterDemande,
   lireDemande,
-  listerDemandes,
   refuserDemande,
   statutVerification2fa,
   type DemandeRecue,
@@ -29,16 +28,8 @@ import { LockKeyhole, Package, UserRound, FileText, ArrowLeft, Check, CheckCheck
 import './DetailDemandePage.css';
 
 function PhotoReservation({ demande }: { demande: DemandeRecue }) {
-  const [image, setImage] = useState(demande.photo_url);
+  const image = demande.photo_url;
   const [echec, setEchec] = useState(false);
-  useEffect(() => {
-    if (demande.photo_url) return;
-    const controle = new AbortController();
-    listerDemandes(controle.signal).then(liste => {
-      if (!controle.signal.aborted) setImage(liste.find(item => item.id === demande.id)?.photo_url);
-    }).catch(() => {});
-    return () => controle.abort();
-  }, [demande.id, demande.photo_url]);
   return <div className="dossier-photo">
     {image && !echec ? <img src={image} alt={demande.equipement_nom} onError={() => setEchec(true)} />
       : <Package size={36} aria-label="Photo indisponible" />}

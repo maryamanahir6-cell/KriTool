@@ -20,7 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+
     })
     ->withExceptions(function (Exceptions $exceptions): void {
 
@@ -30,7 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
-            // Journaliser les erreurs techniques
+
             if (!($e instanceof ValidationException)
                 && !($e instanceof AuthenticationException)
                 && !($e instanceof AuthorizationException)) {

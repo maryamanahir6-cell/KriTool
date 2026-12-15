@@ -8,18 +8,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 class PremiumAdminController extends Controller
 {
-    // Vérifier que l'utilisateur connecté est administrateur
+
     private function adminConnecte(Request $request)
     {
         $admin = $request->user();
 
-        abort_if(!$admin || $admin->role !== 'admin', 403, 
+        abort_if(!$admin || $admin->role !== 'admin', 403,
             'Accès réservé aux administrateurs.'
         );
 
         return $admin;
     }
-    //lister les demande premium
+
      public function listerDemandesPremium(Request $request)
     {
         $this->adminConnecte($request);
@@ -73,7 +73,7 @@ class PremiumAdminController extends Controller
 
         return response()->json($demandes);
     }
-    //afficher les detaille d'une demande
+
      public function afficherDemandePremium(Request $request, $id)
     {
         $this->adminConnecte($request);
@@ -112,8 +112,8 @@ class PremiumAdminController extends Controller
             'demande' => $demande
         ]);
     }
-//accepter demande premium 
- // Accepter une demande Premium
+
+
 public function accepterDemandePremium(Request $request, $id)
 {
     $this->adminConnecte($request);
@@ -136,7 +136,7 @@ public function accepterDemandePremium(Request $request, $id)
             ];
         }
 
-        // 1. Modifier le statut de la demande
+
         DB::table('demandes_premium')
             ->where('id', $id)
             ->update([
@@ -145,7 +145,7 @@ public function accepterDemandePremium(Request $request, $id)
                 'updated_at' => now()
             ]);
 
-        // 2. Envoyer une notification au partenaire
+
         DB::table('notifications')->insert([
             'utilisateur_id' => $demande->partenaire_id,
             'type' => 'premium',
@@ -172,8 +172,8 @@ public function accepterDemandePremium(Request $request, $id)
         'statut_paiement' => 'en_attente'
     ]);
 }
-//
-// Refuser une demande Premium
+
+
 public function refuserDemandePremium(Request $request, $id)
 {
     $this->adminConnecte($request);
@@ -200,7 +200,7 @@ public function refuserDemandePremium(Request $request, $id)
             ];
         }
 
-        // 1. Modifier le statut de la demande
+
         DB::table('demandes_premium')
             ->where('id', $id)
             ->update([
@@ -211,7 +211,7 @@ public function refuserDemandePremium(Request $request, $id)
                 'updated_at' => now()
             ]);
 
-        // 2. Envoyer une notification au partenaire
+
         DB::table('notifications')->insert([
             'utilisateur_id' => $demande->partenaire_id,
             'type' => 'premium',

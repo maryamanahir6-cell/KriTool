@@ -42,6 +42,7 @@ export type NotificationPartenaire = {
   annonce_id?: number | null;
   reclamation_id?: number | string | null;
   action?: string | null;
+  href?: string | null;
   reservation_statut?: string | null;
 };
 
@@ -69,6 +70,7 @@ export function afficherDateNotification(valeur: string): string {
 
 export function routeNotificationPartenaire(notification: NotificationPartenaire, client = false): string {
   const espace = client ? '/dashboard' : '/partner';
+  if (client && notification.href) return notification.href;
   if (notification.type === 'reclamation') {
     const id = String(notification.reclamation_id ?? '');
     return espace + '/claims' + (/^[1-9][0-9]*$/.test(id) ? '?reclamation=' + id : '');

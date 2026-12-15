@@ -12,7 +12,7 @@
   border: 1px solid #b7e0cb;
   border-inline-start: 4px solid #16804a;
   border-radius: 12px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   color: #183b2b;
   box-shadow: 0 12px 36px rgb(20 45 64 / 20%);
   animation: partner-toast-enter 180ms ease-out;

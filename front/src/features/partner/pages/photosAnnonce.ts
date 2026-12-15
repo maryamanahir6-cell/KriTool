@@ -1,3 +1,4 @@
+import { resoudreMediaPublic } from '../../../shared/api/publicMedia';
 import { requetePartenaire, type ModificationAnnonce } from '../../annonces/annonces.api';
 
 export type PhotoServeur = { id: number | string; url: string };
@@ -7,17 +8,15 @@ export function lireGalerie(value: unknown): PhotoServeur[] | null {
   if (!Array.isArray(value)) return null;
   const ids = new Set<number | string>();
   const resultat: PhotoServeur[] = [];
-  const origine = new URL(import.meta.env.VITE_API_BASE_URL || '/api', window.location.origin);
   for (const item of value) {
     const chemin = typeof item === 'string' ? item : item?.url;
     const id = typeof item === 'string' ? item : item?.id;
     if (typeof chemin !== 'string' || !chemin.trim() || ids.has(id)) return null;
     if (typeof item !== 'string' && (!Number.isSafeInteger(id) || id < 1)) return null;
-    let url: URL;
-    try { url = new URL(chemin, origine.origin); } catch { return null; }
-    if (!['https:', 'http:'].includes(url.protocol)) return null;
+    const url = resoudreMediaPublic(chemin);
+    if (!url || !/^https?:\/\//i.test(url)) return null;
     ids.add(id);
-    resultat.push({ id, url: url.href });
+    resultat.push({ id, url });
   }
   return resultat;
 }

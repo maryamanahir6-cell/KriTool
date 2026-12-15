@@ -10,7 +10,6 @@ export type TypeReclamation =
 
 export type StatutReclamation = 'en_cours' | 'resolue';
 
-/** Libellés alignés sur l'enum `reclamations.type` du back. */
 export const typesReclamation: Record<TypeReclamation, string> = {
   objet_endommage: 'Objet endommagé',
   objet_non_conforme: 'Objet non conforme',
@@ -82,7 +81,6 @@ export type CompteursReclamationsAdmin = {
   comptes: CompteAvecReclamations[];
 };
 
-/** Dossier (réservation) sur lequel l'utilisateur peut encore réclamer. */
 export type DossierReclamable = {
   id: number;
   reference: string;

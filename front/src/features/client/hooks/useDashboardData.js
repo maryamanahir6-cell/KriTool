@@ -35,7 +35,6 @@ export function useDashboardData() {
       }
     }
 
-    // Au montage, charge les données ; au démontage, annule la requête.
     loadDashboard();
     return () => controller.abort();
   }, [refreshKey]);

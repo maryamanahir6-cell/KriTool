@@ -30,7 +30,9 @@ Schedule::command('evaluations:traiter-cycle')
 
 Artisan::command('reservations:renvoyer-confirmations', function () {
     DB::table('emails_confirmation_reservation')
-        ->whereNull('envoye_at')
+        ->where(function ($requete) {
+            $requete->whereNull('envoye_at')->orWhere('partenaire_en_attente', true);
+        })
         ->orderBy('reservation_id')
         ->chunkById(50, function ($emails) {
             foreach ($emails as $email) {

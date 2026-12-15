@@ -42,7 +42,6 @@ export function useWorkspaceDemo() {
     try {
       localStorage.setItem(demoKey, JSON.stringify(next));
     } catch {
-      // L’onglet reste utilisable si le stockage local est indisponible.
     }
 
     setSnapshot(next);

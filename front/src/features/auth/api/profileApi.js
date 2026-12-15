@@ -65,8 +65,9 @@ async function updateProfile(token, path, values) {
     const validationMessage = Object.values(body.errors ?? {})
       .flat()
       .find((message) => typeof message === "string");
-    throw new Error(
-      body.message || validationMessage || "La modification a échoué.",
+    throw Object.assign(
+      new Error(body.message || validationMessage || "La modification a échoué."),
+      { code: body.code, verificationRole: body.role_verification },
     );
   }
 
@@ -114,7 +115,7 @@ async function clientProfileRequest(token, path, init = {}, profileToken) {
         body.message ||
           validationMessage ||
           clientProfileErrorMessages[body.code] ||
-          "La requête concernant le profil client a échoué.",
+          "La vérification du compte a échoué.",
       ),
       { status: response.status, code: body.code, attempts: body.attempts, max_attempts: body.max_attempts },
     );
@@ -142,6 +143,20 @@ export function sendClientProfileCode(token) {
 
 export function verifyClientProfileCode(token, code) {
   return clientProfileRequest(token, "/client/profile/verifier-code", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function envoyerCodeChangementEspace(token, role) {
+  if (role === "client") return sendClientProfileCode(token);
+  return clientProfileRequest(token, "/partenaire/profil/envoyer-code", { method: "POST" });
+}
+
+export function verifierCodeChangementEspace(token, role, code) {
+  if (role === "client") return verifyClientProfileCode(token, code);
+  return clientProfileRequest(token, "/partenaire/profil/verifier-code", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ code }),

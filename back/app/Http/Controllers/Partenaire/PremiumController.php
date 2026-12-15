@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 
 class PremiumController extends Controller
 {
-    // 1. Vérifier que le partenaire est connecté et non suspendu
+
     private function partenaireConnecte(Request $request)
     {
         $user = $request->user();
@@ -23,7 +23,7 @@ class PremiumController extends Controller
         return $user;
     }
 
-    // 2. Récupérer une annonce et vérifier qu'elle appartient au partenaire
+
     private function annonceDuPartenaire(
         int $id,
         int $partenaireId,
@@ -58,13 +58,13 @@ class PremiumController extends Controller
         return $annonce;
     }
 
-    // 3. Convertir une date en format YYYY-MM-DD
+
     private function dateOuNull($date): ?string
     {
         return $date ? substr((string) $date, 0, 10) : null;
     }
 
-    // 4. Vérifier si le Premium est actuellement actif
+
     private function premiumActif(object $annonce): bool
     {
         return $annonce->premium_fin !== null
@@ -72,7 +72,7 @@ class PremiumController extends Controller
                 >= now()->toDateString();
     }
 
-    // 5. Récupérer les forfaits Premium actifs
+
     private function forfaitsActifs()
     {
         return DB::table('forfaits_premium')
@@ -86,7 +86,7 @@ class PremiumController extends Controller
             ]);
     }
 
-    // 6. Récupérer les informations des demandes Premium
+
     private function requeteDemandes()
     {
         return DB::table('demandes_premium as d')
@@ -111,7 +111,7 @@ class PremiumController extends Controller
             ]);
     }
 
-    // 7. Formater une demande avant de l'envoyer au frontend
+
     private function formaterDemande(object $d): array
     {
         return [
@@ -132,8 +132,8 @@ class PremiumController extends Controller
         ];
     }
 
-    // 8. Afficher les forfaits et les informations Premium d'une annonce
-    // GET /api/partenaire/annonces/{id}/premium
+
+
     public function listerForfaitsPremium(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -142,7 +142,7 @@ class PremiumController extends Controller
 
         $forfaits = $this->forfaitsActifs();
 
-        // Vérifier si une demande est déjà en attente
+
         $enCours = $this->requeteDemandes()
             ->where('d.annonce_id', $id)
             ->where('d.statut_demande', 'en_attente')
@@ -177,8 +177,8 @@ class PremiumController extends Controller
         ]);
     }
 
-    // 9. Créer une demande Premium
-    // POST /api/partenaire/annonces/{id}/premium
+
+
     public function creerDemandePremium(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -200,10 +200,10 @@ class PremiumController extends Controller
 
         $demandeId = DB::transaction(function () use ($id, $user, $d) {
 
-            // Vérifier l'appartenance et verrouiller l'annonce
+
             $this->annonceDuPartenaire($id, $user->id, true);
 
-            // Empêcher plusieurs demandes en attente pour la même annonce
+
             $dejaEnAttente = DB::table('demandes_premium')
                 ->where('annonce_id', $id)
                 ->where('statut_demande', 'en_attente')
@@ -213,7 +213,7 @@ class PremiumController extends Controller
                 return ['error' => 'DEMANDE_DEJA_EN_COURS'];
             }
 
-            // Récupérer le forfait et son prix depuis la base de données
+
             $requeteForfait = DB::table('forfaits_premium')
                 ->where('actif', 1);
 
@@ -232,7 +232,7 @@ class PremiumController extends Controller
                 return ['error' => 'FORFAIT_INDISPONIBLE'];
             }
 
-            // Enregistrer la demande
+
             return DB::table('demandes_premium')->insertGetId([
                 'reference' => 'PREM-' . now()->format('Ymd')
                     . '-' . strtoupper(Str::random(6)),

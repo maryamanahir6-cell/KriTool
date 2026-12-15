@@ -1,3 +1,4 @@
+import { resoudreMediaPublic } from '../../shared/api/publicMedia';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import type {
@@ -80,13 +81,7 @@ export function resolveAnnoncePhoto(
   photo: string | null | undefined,
   categorie: string | null | undefined,
 ): string {
-  if (!photo) return resolveFallbackAsset(categorie);
-  if (/^(https?:)?\/\//i.test(photo) || /^(data:|blob:)/i.test(photo) || photo.startsWith('/')) {
-    return photo;
-  }
-  const path = photo.replace(/^\/+/, '').replace(/^storage\//, '');
-  const origineApi = /^https?:\/\//i.test(apiBase) ? new URL(apiBase).origin : '';
-  return `${origineApi}/storage/${path}`;
+  return resoudreMediaPublic(photo) ?? resolveFallbackAsset(categorie);
 }
 
 function isNumberOrNumericString(value: unknown): value is number | string {
@@ -138,6 +133,17 @@ function isAnnonceRecherche(value: unknown): value is AnnonceRecherche {
     && isNullableNumberOrNumericString(annonce.note_moyenne);
 }
 
+export async function rechercherAnnonces(params: URLSearchParams, signal: AbortSignal): Promise<PaginationRecherche & { data: AnnonceRecherche[] }> {
+  const response = await fetch(`${apiBase}/recherche?${params}`, {
+    signal,
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) throw new Error(`Recherche impossible (HTTP ${response.status}).`);
+  const result = await response.json();
+  if (!Array.isArray(result?.data)) throw new Error('Liste des annonces indisponible.');
+  return result;
+}
+
 export function useRechercheAnnonces() {
   const { search } = useLocation();
   const [filtres, setFiltres] = useState<RechercheFiltres>(() => readFiltresFromSearch(search));
@@ -178,14 +184,9 @@ export function useRechercheAnnonces() {
     if (filtres.categorieId) params.set('categorie_id', filtres.categorieId);
     if (filtres.prixMax) params.set('prix_max', filtres.prixMax);
     try {
-      const response = await fetch(`${apiBase}/recherche?${params}`, {
-        signal,
-        headers: { Accept: 'application/json' },
-      });
-      if (!response.ok) throw new Error(`Recherche impossible (HTTP ${response.status}).`);
-      const result = await response.json();
+      const result = await rechercherAnnonces(params, signal);
       if (!signal.aborted) {
-        setAnnonces(Array.isArray(result.data) ? result.data : []);
+        setAnnonces(result.data);
         setPagination(result.current_page ? result : null);
         setStatut('succes');
       }

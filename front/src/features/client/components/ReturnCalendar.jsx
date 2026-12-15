@@ -1,3 +1,4 @@
+import { resoudreMediaPublic } from "../../../shared/api/publicMedia";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { asset } from "../../catalogue/catalogue.demo";
@@ -42,24 +43,8 @@ function formatLongDate(date) {
 }
 
 function getRentalImage(rental) {
-  const imageUrl = rental.imageUrl || rental.photoUrl;
-  if (imageUrl) {
-    try {
-      const url = new URL(imageUrl, window.location.origin);
-      if (
-        url.pathname.startsWith("/storage/")
-        && ["localhost", "127.0.0.1"].includes(url.hostname)
-      ) {
-        return `${url.pathname}${url.search}${url.hash}`;
-      }
-      if (url.origin !== window.location.origin) {
-        return imageUrl;
-      }
-      return `${url.pathname}${url.search}${url.hash}`;
-    } catch {
-      return imageUrl;
-    }
-  }
+  const imageUrl = resoudreMediaPublic(rental.imageUrl || rental.photoUrl);
+  if (imageUrl) return imageUrl;
   if (!rental.image) return "";
   return String(rental.image).includes("/")
     ? rental.image

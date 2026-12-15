@@ -1,3 +1,4 @@
+import { resoudreMediaPublic } from '../../shared/api/publicMedia';
 import type { HorlogeServeur } from '../auth/components/CodeEmailCard';
 import { chargerAnnoncesPartenaire, requetePartenaire } from '../annonces/annonces.api';
 
@@ -90,18 +91,7 @@ function donnees<T>(reponse: Enveloppe<T> | T): T {
 }
 
 function urlPhoto(valeur?: string | null): string | null {
-  if (typeof valeur !== 'string' || !valeur.trim()) return null;
-  try {
-    const origine = new URL(import.meta.env.VITE_API_BASE_URL || '/api', window.location.origin).origin;
-    const chemin = valeur.trim()
-      .replace(/^public\/(?=objets\/)/, '')
-      .replace(/^\/?objets\//, '/storage/objets/')
-      .replace(/^\/?storage\//, '/storage/');
-    const url = new URL(chemin, origine);
-    return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
-  } catch {
-    return null;
-  }
+  return resoudreMediaPublic(valeur) ?? null;
 }
 
 function normaliserDemande(demande: DemandeApi): DemandeRecue {
@@ -144,7 +134,6 @@ export async function listerDemandes(signal: AbortSignal) {
   const liste = demandes.map(normaliserDemande);
   if (!liste.some(d => !d.photo_url && (d.annonce_id != null || d.objet_id != null))) return liste;
 
-  // Certaines versions de la liste renvoient uniquement les identifiants de l’équipement.
   const annonces = await chargerAnnoncesPartenaire(signal).catch(() => []);
   const parAnnonce = new Map(annonces.map(a => [String(a.annonce_id), a.photo_url]));
   const parObjet = new Map(annonces.map(a => [String(a.objet_id), a.photo_url]));

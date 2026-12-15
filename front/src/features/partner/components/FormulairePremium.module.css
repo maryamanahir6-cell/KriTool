@@ -30,7 +30,7 @@
   border-radius: 12px;
 }
 .premium-icon { background: #ffeadb; color: #98401b; }
-.premium-close { background: #fff; color: inherit; border: 1px solid #dbe3ef; cursor: pointer; }
+.premium-close { background: light-dark(#fff, var(--surface)); color: inherit; border: 1px solid #dbe3ef; cursor: pointer; }
 .premium-body { display: grid; gap: 15px; padding: 20px 22px; }
 .premium-body h3 { display: flex; align-items: center; gap: 8px; }
 .premium-body h3 svg { color: #29704f; flex: none; }

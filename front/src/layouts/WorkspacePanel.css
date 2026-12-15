@@ -7,7 +7,7 @@
   padding: 0;
   justify-content: stretch;
   align-items: stretch;
-  background: #f6f8fa;
+  background: light-dark(#f6f8fa, var(--muted-surface));
   pointer-events: auto;
 }
 
@@ -52,7 +52,7 @@ html[data-theme="dark"] .jir-workspace__body .dashboard-main-wrapper {
   padding: 0;
   border: 1px solid #dce4e8;
   border-radius: 50%;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   color: #102c43;
   cursor: pointer;
 }
@@ -72,7 +72,7 @@ html[data-theme="dark"] .jir-workspace__body .dashboard-main-wrapper {
   padding: 62px 18px 18px;
   box-sizing: border-box;
   border-radius: 22px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   pointer-events: auto;
 }
 
@@ -87,8 +87,6 @@ html[data-theme="dark"] .jir-workspace__body .dashboard-main-wrapper {
   direction: ltr;
   background: transparent;
 }
-
-/* La largeur du contenu suit l’état piloté par le survol de la sidebar. */
 .jir-workspace__body .dashboard-shell {
   grid-template-columns: minmax(0, 1fr) var(--dashboard-sidebar-width);
   transition: grid-template-columns 0.22s ease;
@@ -131,7 +129,7 @@ html[data-theme="dark"] .jir-workspace__body .dashboard-main-wrapper {
   overscroll-behavior: contain;
   border: 1px solid #dce4e8;
   border-radius: 0;
-  background: #f6f8fa;
+  background: light-dark(#f6f8fa, var(--muted-surface));
   box-shadow: none;
   pointer-events: auto;
 }
@@ -193,8 +191,6 @@ html[data-theme="dark"] .jir-workspace__body .dashboard-main-wrapper {
 @media (max-height: 420px) {
   .jir-auth.jir-workspace { inset-block-start: 76px; }
 }
-
-/* La sidebar occupe une colonne complète : ses quatre coins restent droits. */
 .jir-workspace__body .dashboard-sidebar,
 .jir-workspace__body .dashboard-sidebar:not(.dashboard-sidebar--collapsed) {
   border-radius: 0 !important;

@@ -21,6 +21,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Garder les statuts, les motifs de refus et les usages des codes déjà enregistrés.
+
     }
 };

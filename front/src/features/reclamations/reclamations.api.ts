@@ -132,7 +132,6 @@ export async function reactiverCompteAvecReclamations(id: number) {
   );
 }
 
-/** La pièce jointe est privée : on la récupère avec le jeton puis on la télécharge. */
 export async function telechargerPieceJointe(reclamation: Reclamation) {
   const response = await requete(`/reclamations/${reclamation.id}/piece-jointe`);
   const blob = await response.blob();

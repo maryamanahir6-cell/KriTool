@@ -4,12 +4,12 @@
 .dossier-retour:hover{text-decoration:underline}
 .dossier-titre {gap:15px;padding:16px 18px;background:linear-gradient(105deg,#eaf1ff,#f6f8fc);border-radius:15px}
 .dossier-titre>span,.dossier-identite>span,.dossier-symbole {display:grid;place-items:center;flex:none}
-.dossier-titre>span {width:52px;height:52px;background:white;color:#305f9a;border-radius:14px}
+.dossier-titre>span {width:52px;height:52px;background:light-dark(white, var(--surface));color:#305f9a;border-radius:14px}
 .dossier-titre h1 {margin:0;font-size:clamp(24px,3vw,34px);line-height:1.15}
 .dossier-titre p,.dossier-identite h2,.dossier-etat p,.dossier-motif p {margin:4px 0 0}
 .dossier-colonnes {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start}
 .dossier-droite,.dossier-fiche {display:grid;gap:12px;min-width:0}
-.dossier-colonnes .ws-panel {min-width:0;padding:clamp(14px,1.7vw,24px);border:1px solid #dfe7f1;border-radius:16px;background:#fff;box-shadow:0 5px 22px #20385a09}
+.dossier-colonnes .ws-panel {min-width:0;padding:clamp(14px,1.7vw,24px);border:1px solid #dfe7f1;border-radius:16px;background:light-dark(#fff, var(--surface));box-shadow:0 5px 22px #20385a09}
 .dossier-colonnes h2 {font-size:1.04rem}
 .dossier-produit {display:grid;grid-template-columns:minmax(120px,.9fr) minmax(0,1.1fr);gap:18px;margin:16px 0}
 .dossier-produit h3 {margin:1px 0 12px;font-size:1.35rem;overflow-wrap:anywhere}
@@ -41,8 +41,6 @@
 .dossier-conditions dd {margin:0;font-weight:650}
 .dossier-conditions .dossier-total {grid-column:1/-1;gap:10px;flex-wrap:wrap}
 @media(max-width:650px){.dossier-conditions{grid-template-columns:1fr}}
-
-/* En-tête illustré avec les deux visuels déjà présents dans KriTool. */
 .dossier-page {
   --ink: #15294b;
   --rule: #e0e7f1;

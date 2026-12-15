@@ -11,9 +11,7 @@ use Illuminate\Support\Str;
 
 class PaiementPremiumController extends Controller
 {
-    /**
-     * Vérifier le partenaire connecté.
-     */
+
     private function partenaire(Request $request): int
     {
         $user = $request->user();
@@ -28,9 +26,7 @@ class PaiementPremiumController extends Controller
         return (int) $user->id;
     }
 
-    /**
-     * Récupérer les informations d'une demande Premium.
-     */
+
     private function resume(int $id, int $partenaire)
     {
         $ligne = DB::table('demandes_premium as d')
@@ -61,9 +57,7 @@ class PaiementPremiumController extends Controller
         return $ligne;
     }
 
-    /**
-     * Afficher les informations du paiement Premium.
-     */
+
     public function afficher(Request $request, int $id)
     {
         $partenaire = $this->partenaire($request);
@@ -83,9 +77,7 @@ class PaiementPremiumController extends Controller
         return $this->creerSession($request, $id);
     }
 
-    /**
-     * Confirmer un paiement Premium simulé.
-     */
+
     private function confirmer(Request $request, int $id)
     {
         $partenaire = $this->partenaire($request);
@@ -99,7 +91,7 @@ class PaiementPremiumController extends Controller
 
         $resultat = DB::transaction(function () use ($id, $partenaire) {
 
-            // 1. Récupérer et verrouiller la demande Premium.
+
             $demande = DB::table('demandes_premium')
                 ->where('id', $id)
                 ->where('partenaire_id', $partenaire)
@@ -108,7 +100,7 @@ class PaiementPremiumController extends Controller
 
             abort_unless($demande, 404);
 
-            // 2. Vérifier que l'annonce appartient au partenaire.
+
             $annonce = DB::table('annonces as a')
                 ->join('objets as o', 'o.id', '=', 'a.objet_id')
                 ->where('a.id', $demande->annonce_id)
@@ -119,12 +111,12 @@ class PaiementPremiumController extends Controller
 
             abort_unless($annonce, 404);
 
-            // 3. Éviter un deuxième paiement pour une demande déjà payée.
+
             if ($demande->statut_paiement === 'confirme') {
                 return $this->resume($id, $partenaire);
             }
 
-            // 4. Vérifier les conditions du paiement.
+
             abort_unless(
                 $annonce->statut === 'active' &&
                 $demande->statut_demande === 'acceptee' &&
@@ -138,7 +130,7 @@ class PaiementPremiumController extends Controller
 
             abort_if($demande->charipay_session_id ?? null, 409, 'Une session ChariPay est déjà associée à cette demande.');
 
-            // 5. Récupérer la durée du forfait.
+
             $semaines = (int) DB::table('forfaits_premium')
                 ->where('id', $demande->forfait_id)
                 ->value('duree_semaines');
@@ -148,12 +140,12 @@ class PaiementPremiumController extends Controller
                 422
             );
 
-            // 6. Préparer les informations du paiement.
+
             $date = now();
 
             $reference = 'SIM-' . Str::upper(Str::random(12));
 
-            // 7. Enregistrer le paiement dans la table paiements.
+
             $paiementExistant = DB::table('paiements')
                 ->where('demande_premium_id', $id)
                 ->lockForUpdate()
@@ -172,20 +164,20 @@ class PaiementPremiumController extends Controller
 
             if ($paiementExistant) {
 
-                // Réutiliser la ligne existante pour éviter les doublons.
+
                 DB::table('paiements')
                     ->where('id', $paiementExistant->id)
                     ->update($donneesPaiement);
 
             } else {
 
-                // Créer une nouvelle ligne de paiement.
+
                 $donneesPaiement['created_at'] = $date;
 
                 DB::table('paiements')->insert($donneesPaiement);
             }
 
-            // 8. Calculer la période Premium.
+
             $fin = $annonce->premium_fin
                 ? Carbon::parse($annonce->premium_fin)
                 : null;
@@ -197,7 +189,7 @@ class PaiementPremiumController extends Controller
                 : $date->copy()
             )->addWeeks($semaines);
 
-            // 9. Activer ou prolonger le Premium de l'annonce.
+
             DB::table('annonces')
                 ->where('id', $annonce->id)
                 ->update([
@@ -208,7 +200,7 @@ class PaiementPremiumController extends Controller
                     'premium_fin' => $nouvelleFin,
                 ]);
 
-            // 10. Mettre à jour la demande Premium.
+
             DB::table('demandes_premium')
                 ->where('id', $id)
                 ->update([
@@ -218,7 +210,7 @@ class PaiementPremiumController extends Controller
                     'updated_at' => $date,
                 ]);
 
-            // 11. Retourner le résumé actualisé.
+
             return $this->resume($id, $partenaire);
 
         }, 3);
@@ -229,9 +221,7 @@ class PaiementPremiumController extends Controller
         ]);
     }
 
-    /**
-     * Prépare le téléphone du partenaire pour le champ config.customer.phone.
-     */
+
     private function telephonePourChariPay(?string $valeur): string
     {
         $telephone = trim((string) $valeur);
@@ -242,19 +232,19 @@ class PaiementPremiumController extends Controller
             'Le numéro de téléphone du partenaire est manquant.'
         );
 
-        // Exemple : "06 12 34 56 78" devient "0612345678".
+
         $telephone = preg_replace('/[\s().-]+/u', '', $telephone) ?? '';
 
-        // Exemple : "00212612345678" devient "+212612345678".
+
         if (str_starts_with($telephone, '00')) {
             $telephone = '+' . substr($telephone, 2);
         }
 
         if (preg_match('/^0[5-7][0-9]{8}$/', $telephone) === 1) {
-            // Format marocain local : 0612345678.
+
             $telephone = '+212' . substr($telephone, 1);
         } elseif (preg_match('/^212[5-7][0-9]{8}$/', $telephone) === 1) {
-            // Indicatif marocain déjà présent, mais sans le signe +.
+
             $telephone = '+' . $telephone;
         }
 
@@ -394,7 +384,7 @@ class PaiementPremiumController extends Controller
             'La réponse de session ChariPay est incomplète.'
         );
 
-        // Revérifier la demande avant d’y associer la session.
+
         DB::transaction(function () use ($id, $user, $session) {
             $ligne = DB::table('demandes_premium')
                 ->where('id', $id)

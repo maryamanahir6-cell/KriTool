@@ -158,7 +158,7 @@
   padding: 4px;
   border: 1px solid var(--demandes-line);
   border-radius: 999px;
-  background: #f7f9fc;
+  background: light-dark(#f7f9fc, var(--muted-surface));
 }
 
 .demande-mode {
@@ -326,7 +326,7 @@
   padding: 7px 11px;
   border: 1px solid #6b9cff;
   border-radius: 999px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   color: #204b8d;
   font-size: 11px;
   font-weight: 750;
@@ -361,7 +361,7 @@
 }
 
 .demandes-tableau th {
-  background: #f7f9fc;
+  background: light-dark(#f7f9fc, var(--muted-surface));
   color: var(--demandes-muted);
   font-size: 11px;
   font-weight: 750;

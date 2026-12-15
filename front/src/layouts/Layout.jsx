@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import PageLoading from "../shared/ui/PageLoading";
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "./Navbar";
@@ -18,7 +20,7 @@ export default function Layout({ authOpen, workspaceOpen, onCloseWorkspace } = {
         className={isHomePage ? undefined : "kt-main--interior"}
         tabIndex={-1}
       >
-        <Outlet />
+        <Suspense fallback={<PageLoading />}><Outlet /></Suspense>
       </main>
       <Footer />
     </>

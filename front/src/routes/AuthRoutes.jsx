@@ -41,11 +41,13 @@ export default function AuthRoutes({ location, background, onClose }) {
     saveSessionToken(token, remember);
     cacheProfile(token, profile);
     const returnPath = typeof background === "string" ? background : background?.pathname;
-    const publicPages = ["/", "/explorer", "/categories", "/faq", "/devenirpartenaire"];
+    const publicPages = ["/", "/explorer", "/categories", "/faq", "/devenirpartenaire", "/devenirclient"];
     const equipmentPage = /^\/equipement\/\d+\/?$/i.test(returnPath ?? "");
-    const paymentPage = /^\/dashboard\/payments\?reservation=\d+$/.test(returnPath ?? "");
+    const roles = [profile.role, ...(Array.isArray(profile.roles) ? profile.roles : [])];
+    const clientReservation = roles.includes("client") && /^\/dashboard\/(?:payments\?reservation=\d+|reservations)$/.test(returnPath ?? "");
+    const partnerReservation = roles.includes("partenaire") && /^\/partner\/demandes\/\d+$/.test(returnPath ?? "");
     navigate(
-      publicPages.includes(returnPath?.toLowerCase()) || equipmentPage || paymentPage
+      publicPages.includes(returnPath?.toLowerCase()) || equipmentPage || clientReservation || partnerReservation
         ? background
         : "/",
       {

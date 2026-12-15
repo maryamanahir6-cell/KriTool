@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   markAllNotificationsRead as markAllNotificationsReadApi,
@@ -19,9 +19,8 @@ import {
 } from "../features/notifications/partenaireNotifications";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
-import "./DashboardLayout.css";
-import "./WorkspaceTheme.css";
 import "../shared/ui/WorkspaceUI.css";
+import PageLoading from "../shared/ui/PageLoading";
 
 const emptyDashboard = { data: {}, loading: false, error: null };
 
@@ -53,7 +52,6 @@ function PartnerDashboardLayout({ profile }) {
         setUnreadTotal(nonLues);
       })
       .catch(() => {
-        // Silencieux dans la barre supérieure pour ne pas bloquer le tableau de bord.
       });
   }, []);
 
@@ -93,7 +91,6 @@ function PartnerDashboardLayout({ profile }) {
           await marquerNotificationPartenaireLue(notification.id);
           notifierMiseAJourNotificationsPartenaire();
         } catch {
-          // On navigue tout de même vers la cible.
         }
       }
       setItems((current) =>
@@ -371,20 +368,22 @@ function WorkspaceLayout({ role, profile, dashboard, partnerNotifications }) {
               }
               key={location.pathname}
             >
-              <Outlet
-                context={{
-                  dashboard,
-                  role,
-                  base,
-                  demo,
-                  userName,
-                  searchQuery,
-                  setSearchQuery,
-                  notifications,
-                  markAllNotificationsRead,
-                  onNotificationSelect: handleNotificationSelect,
-                }}
-              />
+              <Suspense fallback={<PageLoading />}>
+                <Outlet
+                  context={{
+                    dashboard,
+                    role,
+                    base,
+                    demo,
+                    userName,
+                    searchQuery,
+                    setSearchQuery,
+                    notifications,
+                    markAllNotificationsRead,
+                    onNotificationSelect: handleNotificationSelect,
+                  }}
+                />
+              </Suspense>
             </div>
           </main>
         </div>

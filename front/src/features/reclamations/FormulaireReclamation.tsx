@@ -13,7 +13,6 @@ type Props = {
   onDeposee: (reclamation: Reclamation, message: string) => void;
 };
 
-/** Contrôle côté navigateur de la pièce jointe (le serveur revérifie tout). */
 export function erreurPieceJointe(fichier: File | undefined): string {
   if (!fichier) return '';
   if (!(LIMITES_RECLAMATION.pieceJointeTypes as readonly string[]).includes(fichier.type)) {

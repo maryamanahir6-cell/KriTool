@@ -32,7 +32,7 @@ class ClientDashboardTest extends TestCase
         ]);
     }
 
-    // 1. Un visiteur ne peut pas accéder au dashboard
+
     public function test_dashboard_refuse_un_visiteur(): void
     {
         $response = $this->getJson('/api/client/dashboard');
@@ -40,7 +40,7 @@ class ClientDashboardTest extends TestCase
         $response->assertStatus(401);
     }
 
-    // 2. Un partenaire ne peut pas accéder au dashboard client
+
     public function test_dashboard_refuse_un_partenaire(): void
     {
         $partenaire = $this->creerUtilisateur('partenaire');
@@ -52,7 +52,7 @@ class ClientDashboardTest extends TestCase
         $response->assertStatus(403);
     }
 
-    // 3. Le client accède correctement à son dashboard
+
     public function test_dashboard_client_reussi(): void
     {
         $client = $this->creerUtilisateur('client');
@@ -127,7 +127,7 @@ class ClientDashboardTest extends TestCase
             ->assertJsonPath('activeRentals.0.imageUrl', '/storage/objets/10/photo.jpg');
     }
 
-    // 4. Vérifier les statistiques et notifications
+
     public function test_dashboard_affiche_les_statistiques(): void
     {
         $client = $this->creerUtilisateur('client');

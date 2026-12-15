@@ -23,7 +23,7 @@ class PasswordResetTest extends TestCase
 
         $this->email = 'test.reset@gmail.com';
 
-        // Créer un utilisateur pour les tests
+
         $this->user = Utilisateur::create([
             'nom' => 'Test',
             'prenom' => 'Utilisateur',
@@ -37,7 +37,7 @@ class PasswordResetTest extends TestCase
             'double_auth_active' => true,
         ]);
 
-        // Nettoyer les anciennes données de cache de ce test
+
         Cache::store('file')->forget('reset_code:' . strtolower($this->email));
         Cache::store('file')->forget('reset_token:' . strtolower($this->email));
     }
@@ -50,7 +50,7 @@ class PasswordResetTest extends TestCase
         parent::tearDown();
     }
 
-    // Récupérer le code envoyé dans le contenu de l'email simulé
+
     private function envoyerCodeEtRecuperer(): string
     {
         $code = null;
@@ -80,7 +80,7 @@ class PasswordResetTest extends TestCase
         return $code;
     }
 
-    // 1. Vérifier l'envoi du code
+
     public function test_envoi_code_reinitialisation()
     {
         $code = $this->envoyerCodeEtRecuperer();
@@ -92,7 +92,7 @@ class PasswordResetTest extends TestCase
         );
     }
 
-    // 2. Vérifier le comportement avec un email inconnu
+
     public function test_envoi_code_email_inconnu()
     {
         Mail::shouldReceive('raw')->never();
@@ -107,7 +107,7 @@ class PasswordResetTest extends TestCase
             ]);
     }
 
-    // 3. Vérifier un code correct
+
     public function test_verification_code_correct()
     {
         $code = $this->envoyerCodeEtRecuperer();
@@ -131,7 +131,7 @@ class PasswordResetTest extends TestCase
         );
     }
 
-    // 4. Vérifier un code incorrect
+
     public function test_verification_code_incorrect()
     {
         $this->envoyerCodeEtRecuperer();
@@ -147,7 +147,7 @@ class PasswordResetTest extends TestCase
             ]);
     }
 
-    // 5. Vérifier un code expiré
+
     public function test_verification_code_expire()
     {
         Cache::store('file')->put(
@@ -167,10 +167,10 @@ class PasswordResetTest extends TestCase
         $response->assertStatus(422);
     }
 
-    // 6. Vérifier le blocage après plusieurs tentatives incorrectes
+
     public function test_blocage_apres_tentatives_incorrectes()
     {
-        // Le contrôleur utilise cette valeur pour le nombre maximal d'essais
+
         DB::table('parametres')->updateOrInsert(
             ['cle' => 'essais_max_2fa'],
             ['valeur' => '3']
@@ -197,12 +197,12 @@ class PasswordResetTest extends TestCase
         );
     }
 
-    // 7. Vérifier la réinitialisation du mot de passe
+
     public function test_reinitialisation_mot_de_passe_reussie()
     {
         $code = $this->envoyerCodeEtRecuperer();
 
-        // Vérifier le code
+
         $verification = $this->postJson('/api/mot-de-passe/verifier-code', [
             'email' => $this->email,
             'code' => $code,
@@ -212,7 +212,7 @@ class PasswordResetTest extends TestCase
 
         $resetToken = $verification->json('reset_token');
 
-        // Réinitialiser le mot de passe
+
         $response = $this->postJson('/api/mot-de-passe/reinitialiser', [
             'email' => $this->email,
             'reset_token' => $resetToken,
@@ -225,23 +225,23 @@ class PasswordResetTest extends TestCase
                 'message' => 'Mot de passe modifié.Vous pouvez vous connecter.',
             ]);
 
-        // Vérifier que le nouveau mot de passe est enregistré
+
         $this->assertTrue(
             Hash::check('Nouveau123', $this->user->fresh()->mot_de_passe)
         );
 
-        // Vérifier que l'ancien mot de passe ne fonctionne plus
+
         $this->assertFalse(
             Hash::check('Ancien123', $this->user->fresh()->mot_de_passe)
         );
 
-        // Vérifier que le token a été supprimé
+
         $this->assertFalse(
             Cache::store('file')->has('reset_token:' . strtolower($this->email))
         );
     }
 
-    // 8. Vérifier le refus d'un token incorrect
+
     public function test_reinitialisation_avec_token_incorrect()
     {
         $response = $this->postJson('/api/mot-de-passe/reinitialiser', [
@@ -258,7 +258,7 @@ class PasswordResetTest extends TestCase
         );
     }
 
-    // 9. Vérifier qu'un token ne peut pas être utilisé deux fois
+
     public function test_reinitialisation_token_utilise_une_seule_fois()
     {
         $code = $this->envoyerCodeEtRecuperer();
@@ -277,11 +277,11 @@ class PasswordResetTest extends TestCase
             'mot_de_passe_confirmation' => 'Nouveau123',
         ];
 
-        // Première utilisation
+
         $this->postJson('/api/mot-de-passe/reinitialiser', $donnees)
             ->assertStatus(200);
 
-        // Deuxième utilisation
+
         $this->postJson('/api/mot-de-passe/reinitialiser', $donnees)
             ->assertStatus(422);
     }

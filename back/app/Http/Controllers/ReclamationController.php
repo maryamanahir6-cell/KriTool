@@ -7,19 +7,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
-/**
- * Tâche 21 – Réclamations (client + partenaire, confidentielles).
- *
- * - Une réclamation est liée à UNE réservation ; l'auteur doit en être l'une des
- *   deux parties (client ou partenaire propriétaire de l'objet). La cible est
- *   automatiquement l'autre partie.
- * - Elle est envoyée à l'administrateur (notification) ; la cible n'en voit jamais
- *   le contenu, seulement qu'une réclamation existe sur la réservation.
- * - La pièce jointe (preuve) est stockée sur le disque PRIVÉ, jamais en public.
- */
+
 class ReclamationController extends Controller
 {
-    /** Valeurs de l'enum `reclamations.type` => libellé. */
+
     public const TYPES = [
         'objet_endommage'    => 'Objet endommagé',
         'objet_non_conforme' => 'Objet non conforme',
@@ -31,12 +22,12 @@ class ReclamationController extends Controller
         'autre'              => 'Autre',
     ];
 
-    /** Une demande en attente ou refusée n'a pas de relation à contester. */
+
     private const STATUTS_RESERVATION = ['confirmee', 'terminee', 'annulee'];
 
-    private const SEUIL_PAR_DEFAUT = 5; // cahier des charges : suspension à 5
+    private const SEUIL_PAR_DEFAUT = 5;
 
-    // ------------------------------------------------------------------ utilitaires
+
 
     private function utilisateurConnecte(Request $request)
     {
@@ -117,9 +108,9 @@ class ReclamationController extends Controller
         ]);
     }
 
-    // ------------------------------------------------------------------ endpoints
 
-    /** GET /api/reclamations/reservations – dossiers pour lesquels je peux encore réclamer. */
+
+
     public function reservationsReclamables(Request $request)
     {
         $user = $this->utilisateurConnecte($request);
@@ -174,7 +165,7 @@ class ReclamationController extends Controller
         }
     }
 
-    /** GET /api/reclamations – mes réclamations (suivi). ?statut=en_cours|resolue */
+
     public function index(Request $request)
     {
         $user = $this->utilisateurConnecte($request);
@@ -193,7 +184,7 @@ class ReclamationController extends Controller
         );
     }
 
-    /** POST /api/reclamations – déposer une réclamation (multipart/form-data). */
+
     public function store(Request $request)
     {
         $user = $this->utilisateurConnecte($request);
@@ -224,7 +215,7 @@ class ReclamationController extends Controller
 
         try {
             $reclamationId = DB::transaction(function () use ($d, $user, $fichier, &$cheminFichier) {
-                // Verrou sur la réservation : deux envois simultanés ne peuvent pas créer de doublon.
+
                 DB::table('reservations')->where('id', $d['reservation_id'])->lockForUpdate()->first();
 
                 $res = $this->requeteReservations()
@@ -235,7 +226,7 @@ class ReclamationController extends Controller
                 $estClient = $res && (int) $res->client_id === (int) $user->id;
                 $estPartenaire = $res && (int) $res->partenaire_id === (int) $user->id;
 
-                // 404 et non 403 : on ne révèle pas l'existence d'une réservation étrangère.
+
                 abort_if(!$estClient && !$estPartenaire, 404, 'Réservation introuvable.');
                 abort_if(
                     !in_array($res->statut, self::STATUTS_RESERVATION, true),
@@ -261,7 +252,7 @@ class ReclamationController extends Controller
                 ]);
 
                 if ($fichier) {
-                    $cheminFichier = $fichier->store("reclamations/{$id}", 'local'); // disque PRIVÉ
+                    $cheminFichier = $fichier->store("reclamations/{$id}", 'local');
                     DB::table('reclamations')->where('id', $id)->update(['piece_jointe' => $cheminFichier]);
                 }
 
@@ -284,7 +275,7 @@ class ReclamationController extends Controller
         ], 201);
     }
 
-    /** Notifier les administrateurs qu'une réclamation attend une décision. */
+
     private function avertirApresDepot(int $reclamationId): void
     {
         $rc = DB::table('reclamations')->where('id', $reclamationId)->first();
@@ -300,7 +291,7 @@ class ReclamationController extends Controller
 
     }
 
-    /** GET /api/admin/reclamations – dossiers visibles par les administrateurs. */
+
     public function adminIndex(Request $request)
     {
         $this->admin($request);
@@ -371,7 +362,7 @@ class ReclamationController extends Controller
         return response()->json($page);
     }
 
-    /** PATCH /api/admin/reclamations/{id}/decision – décider si le dossier compte. */
+
     public function decider(Request $request, int $id)
     {
         $this->admin($request);
@@ -461,7 +452,7 @@ class ReclamationController extends Controller
         ]);
     }
 
-    /** PATCH /api/admin/comptes/{id}/reactiver – réactiver un compte suspendu. */
+
     public function reactiverCompte(Request $request, int $id)
     {
         $this->admin($request);
@@ -481,7 +472,7 @@ class ReclamationController extends Controller
         ]);
     }
 
-    /** GET /api/reclamations/{id} – auteur ou administrateur uniquement. */
+
     public function show(Request $request, int $id)
     {
         $user = $this->utilisateurConnecte($request);
@@ -494,7 +485,7 @@ class ReclamationController extends Controller
         return response()->json($this->formater($r));
     }
 
-    /** GET /api/reclamations/{id}/piece-jointe – téléchargement protégé. */
+
     public function pieceJointe(Request $request, int $id)
     {
         $user = $this->utilisateurConnecte($request);
@@ -512,7 +503,7 @@ class ReclamationController extends Controller
         );
     }
 
-    /** GET /api/admin/reclamations/comptes – compteur de réclamations REÇUES par compte. */
+
     public function compteurs(Request $request)
     {
         $this->admin($request);

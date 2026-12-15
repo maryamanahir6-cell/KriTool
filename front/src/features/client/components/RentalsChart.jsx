@@ -198,7 +198,6 @@ export default function RentalsChart({
             </linearGradient>
           </defs>
 
-          {/* Grille horizontale et graduation Y */}
           {Y_TICKS.map((tick) => {
             const y = padTop + plotHeight - (tick / maxValue) * plotHeight;
             return (
@@ -222,11 +221,9 @@ export default function RentalsChart({
             );
           })}
 
-          {/* Remplissages dégradés */}
           <path d={chart.primaryArea} fill="url(#kritoolBlueArea)" />
           <path d={chart.secondaryArea} fill="url(#kritoolOrangeArea)" />
 
-          {/* Courbes principales */}
           <path
             d={chart.primaryLine}
             fill="none"
@@ -242,7 +239,6 @@ export default function RentalsChart({
             strokeLinecap="round"
           />
 
-          {/* Repère actif au survol ou focus clavier */}
           {activePoint && (
             <g>
               <line
@@ -273,7 +269,6 @@ export default function RentalsChart({
             </g>
           )}
 
-          {/* Labels X et zones interactives */}
           {chart.points.map((point, index) => {
             const hitWidth = Math.max(chart.stepX, 24);
             return (

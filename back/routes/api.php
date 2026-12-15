@@ -29,7 +29,7 @@ Route::post('/evaluations/{token}', [EvaluationController::class, 'store'])
     ->where('token', '[a-f0-9]{32}')
     ->middleware('throttle:10,1');
 
-// Authentification et récupération du mot de passe
+
 Route::post('/inscription', [AuthController::class, 'inscription'])->middleware('throttle:10,1');
 Route::post('/connexion', [AuthController::class, 'connexion'])->middleware('throttle:10,1');
 Route::post('/2fa/verifier', [AuthController::class, 'verifierCode'])->middleware('throttle:10,1');
@@ -39,7 +39,7 @@ Route::post('/mot-de-passe/verifier-code', [AuthController::class, 'verifierCode
 Route::post('/mot-de-passe/reinitialiser', [AuthController::class, 'reinitialiserMotDePasse'])->middleware('throttle:5,1');
 Route::post('/mot-de-passe/renvoyer-code', [AuthController::class, 'envoyerCodeReset'])->middleware('throttle:3,1');
 
-// Catalogue public
+
 Route::get('/recherche', [RechercheController::class, 'rechercher']);
 Route::get('/recherche/villes', [RechercheController::class, 'villes']);
 Route::get('/recherche/categories', [RechercheController::class, 'categories']);
@@ -88,7 +88,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/annonces/{id}/premium', [PremiumController::class, 'listerForfaitsPremium']);
         Route::post('/annonces/{id}/premium', [PremiumController::class, 'creerDemandePremium']);
 
-        // Paiement intégré du forfait. L'identifiant est celui de la demande Premium.
+
         Route::get('/demandes-premium/{id}/paiement', [PaiementPremiumController::class, 'afficher'])->whereNumber('id');
         Route::post('/demandes-premium/{id}/paiement', [PaiementPremiumController::class, 'payer'])->whereNumber('id');
 

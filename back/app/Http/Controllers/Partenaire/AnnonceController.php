@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\Log;
 
 class AnnonceController extends Controller
 {
-    // =====================================================
-    // 1. CREER UNE ANNONCE
-    // =====================================================
+
+
+
 
     public function creer(Request $request)
     {
@@ -32,7 +32,7 @@ class AnnonceController extends Controller
         }
 
         $d = $request->validate([
-            // Objet
+
             'nom'          => 'required|string|max:120',
             'categorie_id' => 'required|integer|exists:categories,id',
             'description'  => 'nullable|string|max:5000',
@@ -41,7 +41,7 @@ class AnnonceController extends Controller
             'etat'         => 'required|in:neuf,bon,use',
             'caution'      => 'required|numeric|min:0|max:99999999',
 
-            // Annonce
+
             'prix_par_jour' => 'required|numeric|gt:0|max:99999999',
             'ville' => 'required|string|max:80',
             'latitude' => 'nullable|numeric|between:-90,90',
@@ -54,11 +54,11 @@ class AnnonceController extends Controller
                 'after_or_equal:today'
             ],
 
-            // Livraison
+
             'livraison_possible' => 'nullable|in:0,1,true,false',
             'frais_livraison' => 'nullable|numeric|min:0|max:99999999|required_if:livraison_possible,1',
 
-            // Photos
+
             'photos' => 'required|array|min:1|max:8',
             'photos.*' => 'file|mimes:jpg,jpeg,png|max:5120',
         ], [
@@ -80,7 +80,7 @@ class AnnonceController extends Controller
                 &$fichiersEnregistresPHOTOS
             ) {
 
-                // Création de l'objet
+
                 $objetId = DB::table('objets')->insertGetId([
                     'partenaire_id' => $user->id,
                     'categorie_id' => $d['categorie_id'],
@@ -94,7 +94,7 @@ class AnnonceController extends Controller
                     'created_at' => now(),
                 ]);
 
-                // Création de l'annonce
+
                 $annonceId = DB::table('annonces')->insertGetId([
                     'objet_id' => $objetId,
                     'prix_par_jour' => $d['prix_par_jour'],
@@ -127,7 +127,7 @@ class AnnonceController extends Controller
                     DB::table('notifications')->insert($notifications);
                 }
 
-                // Enregistrement des photos
+
                 foreach ($request->file('photos', []) as $ordre => $fichier) {
                     $chemin = $fichier->store(
                         "objets/{$objetId}",
@@ -143,7 +143,7 @@ class AnnonceController extends Controller
                     ]);
                 }
 
-                // Première photo = couverture
+
                 if (!empty($fichiersEnregistresPHOTOS)) {
                     DB::table('objets')
                         ->where('id', $objetId)
@@ -191,9 +191,9 @@ class AnnonceController extends Controller
     }
 
 
-    // =====================================================
-    // 2. VERIFIER LE PARTENAIRE CONNECTE
-    // =====================================================
+
+
+
 
     private function partenaireConnecte(Request $request)
     {
@@ -215,9 +215,9 @@ class AnnonceController extends Controller
     }
 
 
-    // =====================================================
-    // 3. REQUETE POUR RECUPERER LES ANNONCES
-    // =====================================================
+
+
+
 
     private function requeteAnnonces()
     {
@@ -250,9 +250,9 @@ class AnnonceController extends Controller
     }
 
 
-    // =====================================================
-    // 4. FORMATER UNE ANNONCE POUR REACT
-    // =====================================================
+
+
+
 
     private function formaterAnnonce(object $a): array
     {
@@ -297,9 +297,9 @@ class AnnonceController extends Controller
     }
 
 
-    // =====================================================
-    // 5. RECUPERER LES PHOTOS D'UN OBJET
-    // =====================================================
+
+
+
 
     private function photosObjet(int $objetId): array
     {
@@ -318,9 +318,9 @@ class AnnonceController extends Controller
     }
 
 
-    // =====================================================
-    // 6. VERIFIER QUE L'ANNONCE APPARTIENT AU PARTENAIRE
-    // =====================================================
+
+
+
 
     private function annonceDuPartenaire(
         int $id,
@@ -343,9 +343,9 @@ class AnnonceController extends Controller
     }
 
 
-    // =====================================================
-    // 7. LISTER LES ANNONCES DU PARTENAIRE
-    // =====================================================
+
+
+
 
     public function lister(Request $request)
     {
@@ -370,9 +370,9 @@ class AnnonceController extends Controller
     }
 
 
-    // =====================================================
-    // 8. AFFICHER UNE ANNONCE AVEC SA GALERIE
-    // =====================================================
+
+
+
 
     public function afficherId(Request $request, int $id)
     {
@@ -385,7 +385,7 @@ class AnnonceController extends Controller
 
         $data = $this->formaterAnnonce($annonce);
 
-        // Retourner les IDs et les URLs des photos
+
         $data['photos'] = $this->photosObjet(
             $annonce->objet_id
         );
@@ -396,9 +396,9 @@ class AnnonceController extends Controller
     }
 
 
-    // =====================================================
-    // 9. MODIFIER UNE ANNONCE ET SA GALERIE
-    // =====================================================
+
+
+
 
     public function modifier(Request $request, int $id)
     {
@@ -409,10 +409,10 @@ class AnnonceController extends Controller
             $user->id
         );
 
-        // Validation des champs de l'annonce
+
         $d = $request->validate([
 
-            // Objet
+
             'nom' => 'sometimes|required|string|max:120',
             'categorie_id' => 'sometimes|required|integer|exists:categories,id',
             'description' => 'sometimes|nullable|string|max:5000',
@@ -421,7 +421,7 @@ class AnnonceController extends Controller
             'etat' => 'sometimes|required|in:neuf,bon,use',
             'caution' => 'sometimes|required|numeric|min:0|max:99999999',
 
-            // Annonce
+
             'prix_par_jour' => 'sometimes|required|numeric|gt:0|max:99999999',
             'ville' => 'sometimes|required|string|max:80',
             'latitude' => 'sometimes|nullable|numeric|between:-90,90',
@@ -431,11 +431,11 @@ class AnnonceController extends Controller
             'livraison_possible' => 'sometimes|required|boolean',
             'frais_livraison' => 'sometimes|nullable|numeric|min:0|max:99999999',
 
-            // Nouvelles photos
+
             'photos' => 'sometimes|array|max:8',
             'photos.*' => 'file|mimes:jpg,jpeg,png|max:5120',
 
-            // IDs des photos à supprimer
+
             'photos_a_supprimer' => 'sometimes|array',
             'photos_a_supprimer.*' => 'integer|min:1|distinct',
 
@@ -445,7 +445,7 @@ class AnnonceController extends Controller
             'photos.*.max' => 'Chaque photo doit faire 5 Mo maximum.',
         ]);
 
-        // Vérifier les dates
+
         $debut = $d['date_dispo_debut']
             ?? $annonce->date_dispo_debut;
 
@@ -463,7 +463,7 @@ class AnnonceController extends Controller
             ]);
         }
 
-        // Vérifier la livraison
+
         $livraison = array_key_exists('livraison_possible', $d)
             ? (bool) $d['livraison_possible']
             : (bool) $annonce->livraison_possible;
@@ -476,7 +476,7 @@ class AnnonceController extends Controller
             ]);
         }
 
-        // Champs à modifier
+
         $champsObjet = [
             'nom',
             'categorie_id',
@@ -532,7 +532,7 @@ class AnnonceController extends Controller
                 . implode(' ; ', $changementsNotifies) . '.'
             : null;
 
-        // Gestion de la galerie
+
         $idsASupprimer = array_map(
             'intval',
             $d['photos_a_supprimer'] ?? []
@@ -549,7 +549,7 @@ class AnnonceController extends Controller
 
         try {
 
-            // Stocker les nouvelles photos
+
             foreach ($nouvellesPhotos as $fichier) {
                 $chemin = $fichier->store(
                     "objets/{$annonce->objet_id}",
@@ -578,13 +578,13 @@ class AnnonceController extends Controller
                 &$anciensCheminsASupprimer
             ) {
 
-                // Modifier les informations de l'objet
+
                 $objet = array_intersect_key(
                     $d,
                     array_flip($champsObjet)
                 );
 
-                // Modifier les informations de l'annonce
+
                 $ann = array_intersect_key(
                     $d,
                     array_flip($champsAnnonce)
@@ -614,20 +614,20 @@ class AnnonceController extends Controller
                     );
                 }
 
-                // Si la galerie n'a pas été modifiée, on s'arrête ici
+
                 if (!$galerieModifiee) {
                     return;
                 }
 
-                // Récupérer et verrouiller les photos existantes
+
                 $photosExistantes = DB::table('photos_objets')
                     ->where('objet_id', $annonce->objet_id)
                     ->orderBy('ordre')
                     ->lockForUpdate()
                     ->get();
 
-                // Vérifier que les photos à supprimer appartiennent
-                // bien à cet objet
+
+
                 if (!empty($idsASupprimer)) {
 
                     $photosAutorisees = $photosExistantes
@@ -646,7 +646,7 @@ class AnnonceController extends Controller
                         ->all();
                 }
 
-                // Calculer le nombre final de photos
+
                 $nombreFinal =
                     $photosExistantes->count()
                     - count($idsASupprimer)
@@ -660,7 +660,7 @@ class AnnonceController extends Controller
                     ]);
                 }
 
-                // Supprimer les anciennes photos de la base
+
                 if (!empty($idsASupprimer)) {
                     DB::table('photos_objets')
                         ->where('objet_id', $annonce->objet_id)
@@ -668,7 +668,7 @@ class AnnonceController extends Controller
                         ->delete();
                 }
 
-                // Ajouter les nouvelles photos
+
                 $ordre = (int) (
                     DB::table('photos_objets')
                         ->where('objet_id', $annonce->objet_id)
@@ -684,7 +684,7 @@ class AnnonceController extends Controller
                     ]);
                 }
 
-                // Réorganiser les positions de la galerie
+
                 $photosFinales = DB::table('photos_objets')
                     ->where('objet_id', $annonce->objet_id)
                     ->orderBy('ordre')
@@ -699,7 +699,7 @@ class AnnonceController extends Controller
                         ]);
                 }
 
-                // Mettre à jour la photo de couverture
+
                 $premierePhoto = $photosFinales->first();
 
                 DB::table('objets')
@@ -713,7 +713,7 @@ class AnnonceController extends Controller
 
         } catch (\Throwable $e) {
 
-            // Supprimer les nouveaux fichiers si la transaction échoue
+
             foreach ($fichiersEnregistres as $chemin) {
                 Storage::disk('public')->delete($chemin);
             }
@@ -731,20 +731,20 @@ class AnnonceController extends Controller
             throw $e;
         }
 
-        // Supprimer physiquement les anciennes photos
-        // uniquement après la réussite de la transaction
+
+
         foreach ($anciensCheminsASupprimer as $chemin) {
             Storage::disk('public')->delete($chemin);
         }
 
-        // Récupérer l'annonce mise à jour
+
         $maj = $this->requeteAnnonces()
             ->where('a.id', $id)
             ->first();
 
         $data = $this->formaterAnnonce($maj);
 
-        // Retourner la galerie mise à jour
+
         $data['photos'] = $this->photosObjet(
             $maj->objet_id
         );
@@ -780,9 +780,9 @@ class AnnonceController extends Controller
         );
     }
 
-    // =====================================================
-    // 10. CHANGER LE STATUT D'UNE ANNONCE
-    // =====================================================
+
+
+
 
     public function changerStatut(Request $request, int $id)
     {

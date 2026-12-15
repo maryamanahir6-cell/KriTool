@@ -1,25 +1,29 @@
-import DevenirClientPage from "../features/partner/pages/DevenirClientPage";
-import SuiviPaiementsPage from "../features/partner/pages/SuiviPaiementsPage";
+import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import DashboardLayout from "../layouts/DashboardLayout";
-import AjouterAnnonce from "../features/partner/pages/AjouterAnnonce";
-import MesAnnoncesPage from "../features/partner/pages/MesAnnoncesPage";
-import ModifierAnnoncePage from "../features/partner/pages/ModifierAnnoncePage";
-import PaiementPremiumPage from "../features/partner/pages/PaiementPremiumPage";
-import {
-  ClaimsPage, ClientProfilePage,
-  RentalPage, RentalsPage,
-  WorkspaceNotFound,
-} from "../features/workspace/WorkspacePages";
-import TableauBordPartenairePage from "../features/partner/pages/TableauBordPartenairePage";
-import DemandesRecuesPage from "../features/partner/pages/DemandesRecuesPage";
-import DetailDemandePage from "../features/partner/pages/DetailDemandePage";
-import HistoriquePartenairePage from "../features/partner/pages/HistoriquePartenairePage";
-import ProfilPartenairePage from "../features/partner/pages/ProfilPartenairePage";
-import FicheClientPage from "../features/partner/pages/FicheClientPage";
 import { workspacePreview } from "../features/workspace/demoConfig";
-import NotificationsPartenairePage from "../features/partner/pages/NotificationsPartenairePage";
-import ReclamationsPage from "../features/account/pages/ReclamationsPage";
+
+const DevenirClientPage = lazy(() => import("../features/partner/pages/DevenirClientPage"));
+const SuiviPaiementsPage = lazy(() => import("../features/partner/pages/SuiviPaiementsPage"));
+const AjouterAnnonce = lazy(() => import("../features/partner/pages/AjouterAnnonce"));
+const MesAnnoncesPage = lazy(() => import("../features/partner/pages/MesAnnoncesPage"));
+const ModifierAnnoncePage = lazy(() => import("../features/partner/pages/ModifierAnnoncePage"));
+const PaiementPremiumPage = lazy(() => import("../features/partner/pages/PaiementPremiumPage"));
+const TableauBordPartenairePage = lazy(() => import("../features/partner/pages/TableauBordPartenairePage"));
+const DemandesRecuesPage = lazy(() => import("../features/partner/pages/DemandesRecuesPage"));
+const DetailDemandePage = lazy(() => import("../features/partner/pages/DetailDemandePage"));
+const HistoriquePartenairePage = lazy(() => import("../features/partner/pages/HistoriquePartenairePage"));
+const ProfilPartenairePage = lazy(() => import("../features/partner/pages/ProfilPartenairePage"));
+const FicheClientPage = lazy(() => import("../features/partner/pages/FicheClientPage"));
+const NotificationsPartenairePage = lazy(() => import("../features/partner/pages/NotificationsPartenairePage"));
+const ReclamationsPage = lazy(() => import("../features/account/pages/ReclamationsPage"));
+const workspacePage = (nom) => lazy(() => import("../features/workspace/WorkspacePages")
+  .then(pages => ({ default: pages[nom] })));
+const ClaimsPage = workspacePage("ClaimsPage");
+const ClientProfilePage = workspacePage("ClientProfilePage");
+const RentalPage = workspacePage("RentalPage");
+const RentalsPage = workspacePage("RentalsPage");
+const WorkspaceNotFound = workspacePage("WorkspaceNotFound");
 
 export default function PartnerRoutes({ location, returnTo, profile }) {
   return (

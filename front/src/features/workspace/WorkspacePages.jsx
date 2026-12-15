@@ -1,5 +1,5 @@
+import { resoudreMediaPublic } from "../../shared/api/publicMedia";
 import CodeEmailCard from "../auth/components/CodeEmailCard";
-import { resolveAnnoncePhoto } from "../catalogue/useRechercheAnnonces";
 import "../client/pages/PaiementsClient.css";
 import { getSessionToken } from "../auth/sessionToken";
 import { useEffect, useRef, useState } from "react";
@@ -53,23 +53,6 @@ import visaLogo from "../../assets/visa-logo.svg";
 import mastercardLogo from "../../assets/Mastercard-logo.svg";
 
 const pictures = { drill, saw, sander };
-function resolveStorageImageUrl(value) {
-  if (!value) return "";
-  try {
-    const url = new URL(value, window.location.origin);
-    if (
-      url.pathname.startsWith("/storage/")
-      && ["localhost", "127.0.0.1"].includes(url.hostname)
-    ) {
-      return `${url.pathname}${url.search}${url.hash}`;
-    }
-    return url.origin === window.location.origin
-      ? `${url.pathname}${url.search}${url.hash}`
-      : value;
-  } catch {
-    return value;
-  }
-}
 const money = new Intl.NumberFormat("fr-MA", {
   style: "currency",
   currency: "MAD",
@@ -1909,7 +1892,7 @@ function PhotoPaiement({ photo }) {
   return (
     <span className="client-payments__photo">
       {photo && !indisponible
-        ? <img src={resolveStorageImageUrl(resolveAnnoncePhoto(photo))} alt="" loading="lazy" decoding="async"
+        ? <img src={resoudreMediaPublic(photo)} alt="" loading="lazy" decoding="async"
           onError={() => setIndisponible(true)} />
         : <Package size={26} strokeWidth={1.5} aria-hidden="true" />}
     </span>
@@ -2040,7 +2023,7 @@ function PaiementLocation({ id, token }) {
         <aside className="ws-checkout__summary">
           <div className="ws-checkout__product">
             <div className="ws-checkout__product-image">
-              {reservation.photo ? <img src={resolveStorageImageUrl(reservation.photo)} alt="" /> : <Package size={30} />}
+              {reservation.photo ? <img src={resoudreMediaPublic(reservation.photo)} alt="" /> : <Package size={30} />}
             </div>
             <div><strong>{reservation.equipement}</strong><small>{reservation.reference} · {reservation.partenaire}</small></div>
           </div>

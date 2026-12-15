@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class NotificationController extends Controller
 {
-    // Correspondance entre les catégories et les types
+
     private $categories = [
         'reservations' => [
             'demande_reservation',
@@ -40,7 +40,7 @@ class NotificationController extends Controller
         return NotificationsEspace::pour($request->user(), $request->route('espace'));
     }
 
-    // Afficher les notifications avec les filtres
+
     public function index(Request $request)
     {
 
@@ -52,7 +52,7 @@ class NotificationController extends Controller
 
         $query = $this->notificationsVisiblesPour($request);
 
-        // 1. Filtrer par catégorie
+
         $categorie = $request->input('categorie', 'toutes');
 
         if ($categorie !== 'toutes') {
@@ -62,7 +62,7 @@ class NotificationController extends Controller
             );
         }
 
-        // 2. Filtrer par état de lecture
+
         $lecture = $request->input('lecture', 'toutes');
 
         if ($lecture === 'non_lues') {
@@ -71,7 +71,7 @@ class NotificationController extends Controller
             $query->where('lu', 1);
         }
 
-        // 3. Filtrer par période
+
         $periode = $request->input('periode', 'toutes');
 
         if ($periode === 'aujourd_hui') {
@@ -83,7 +83,7 @@ class NotificationController extends Controller
                 now()->subDays(7)
             );
         }
-        // Récupérer les notifications les plus récentes
+
         $notifications = $query
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -92,11 +92,13 @@ class NotificationController extends Controller
                 ->whereColumn('reservations.id', 'notifications.reservation_id')->select('statut')])
             ->paginate(15);
 
-        // Ajouter la catégorie lisible pour le frontend
+
         $notifications->getCollection()->transform(
-            function ($notification) {
-                $notification->categorie =
-                    $this->trouverCategorie($notification->type);
+            function ($notification) use ($request) {
+                $notification->categorie = $this->trouverCategorie($notification->type);
+                if ($request->route('espace') === 'client') {
+                    $notification->href = NotificationsEspace::destinationClient($notification);
+                }
 
                 return $notification;
             }
@@ -111,7 +113,7 @@ class NotificationController extends Controller
         ], 200);
     }
 
-    // Trouver la catégorie correspondant au type
+
     private function trouverCategorie($type)
     {
         foreach ($this->categories as $categorie => $types) {
@@ -123,7 +125,7 @@ class NotificationController extends Controller
         return 'autres';
     }
 
-    // Compter les notifications non lues
+
     public function compterNonLues(Request $request)
     {
         $total = $this->notificationsVisiblesPour($request)
@@ -135,7 +137,7 @@ class NotificationController extends Controller
         ], 200);
     }
 
-    // Marquer une notification comme lue
+
     public function marquerCommeLue(Request $request, int $id)
     {
         $notification = $this->notificationsVisiblesPour($request)
@@ -157,7 +159,7 @@ class NotificationController extends Controller
         ], 200);
     }
 
-    // Marquer toutes les notifications comme lues
+
     public function marquerToutesCommeLues(Request $request)
     {
         $this->notificationsVisiblesPour($request)
@@ -169,7 +171,7 @@ class NotificationController extends Controller
         ], 200);
     }
 
-    // Supprimer une notification
+
     public function supprimer(Request $request, int $id)
     {
         $deleted = $this->notificationsVisiblesPour($request)
@@ -187,7 +189,7 @@ class NotificationController extends Controller
         ], 200);
     }
 
-// Créer une notification
+
 private function creerNotification(
     int $utilisateurId,
     string $type,

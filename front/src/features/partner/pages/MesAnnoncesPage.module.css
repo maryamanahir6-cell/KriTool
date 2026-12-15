@@ -5,7 +5,7 @@
   color: var(--dashboard-ink);
   border: 1px solid var(--dashboard-line);
   border-radius: 1rem;
-  background: white;
+  background: light-dark(white, var(--surface));
 }
 :global(html[data-theme="dark"]) .annonceArchiveDialog {
   background: var(--ws-surface);

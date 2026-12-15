@@ -1,23 +1,20 @@
+import { resoudreMediaPublic } from '../../shared/api/publicMedia';
 import { getSessionToken } from '../auth/sessionToken';
 import type { AnnonceFields } from '../partner/data/annonceDraft';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 
 function normaliserAnnonce(annonce: AnnoncePartenaire): AnnoncePartenaire {
-  const origineApi = /^https?:\/\//i.test(apiBase)
-    ? new URL(apiBase).origin
-    : window.location.origin;
-
   const photos = Array.isArray(annonce.photos)
     ? annonce.photos.map((photo) => ({
         ...photo,
-        url: new URL(photo.url, origineApi).toString(),
+        url: resoudreMediaPublic(photo.url) ?? photo.url,
       }))
     : annonce.photos;
 
   return {
     ...annonce,
-    photo_url: annonce.photo_url ? new URL(annonce.photo_url, origineApi).toString() : null,
+    photo_url: annonce.photo_url ? resoudreMediaPublic(annonce.photo_url) ?? annonce.photo_url : null,
     photos,
   };
 }

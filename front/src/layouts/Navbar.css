@@ -337,7 +337,7 @@ html[data-theme="dark"] .jir-nav__panel .jir-nav__link:hover {
     flex-direction: column;
     padding: 8px 24px 20px;
     border-top: 1px solid #e8edf1;
-    background: #fff;
+    background: light-dark(#fff, var(--surface));
   }
 
   .mobile-menu .nav-link {
@@ -399,7 +399,7 @@ html[data-theme="dark"] .jir-nav__panel .jir-nav__link:hover {
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .jir-nav {
     --jir-bar-height: 108px;
   }
@@ -533,5 +533,3 @@ html:not([data-theme="dark"]) .jir-nav--interior .jir-nav__panel .jir-nav__link:
     grid-row: 1;
   }
 }
-
-/* Navbar unifiée sur toutes les pages (sticky avec fond dégradé Hero). */

@@ -67,7 +67,7 @@
   padding: 8px 14px;
   border: 1px solid #9dbcf2;
   border-radius: 999px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   color: #2055a2;
   font: inherit;
   font-size: 13px;
@@ -119,7 +119,7 @@
 
 .fiche-client-note { flex-wrap: wrap; gap: 8px; }
 .fiche-client-note b { color: #192f59; font-size: 16px; }
-.fiche-client-sans-note { color: #64748b; font-size: 13px; }
+.fiche-client-sans-note { color: light-dark(#64748b, var(--muted)); font-size: 13px; }
 .fiche-client-etoiles { gap: 2px; }
 
 .fiche-client-etoile {
@@ -223,7 +223,7 @@
   padding: 12px;
   border: 1px solid #e1eaf9;
   border-radius: 16px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
 }
 
 .fiche-client-photo {

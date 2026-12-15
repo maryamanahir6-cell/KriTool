@@ -12,6 +12,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Keep the usage value available for any outstanding client profile codes.
+
     }
 };

@@ -32,7 +32,8 @@ export default function CarteAnnonceDetail({
   const note =
     annonce.note_moyenne != null ? Number(annonce.note_moyenne) : null;
   const ficheUrl = `/equipement/${annonce.annonce_id}`;
-  const imageSrc = resolveAnnoncePhoto(annonce.photo, annonce.categorie);
+  const photos = [...new Set([annonce.photo, ...(annonce.photos ?? [])].filter((photo): photo is string => Boolean(photo)))];
+  const imageSrc = resolveAnnoncePhoto(photos[0], annonce.categorie);
   const etatLabel = ETAT_LABELS[annonce.etat ?? ""] ?? annonce.etat;
   const marqueModele = [annonce.marque, annonce.modele]
     .filter(Boolean)
@@ -56,8 +57,15 @@ export default function CarteAnnonceDetail({
           loading="lazy"
           onError={(event) => {
             const target = event.currentTarget;
-            if (target.dataset.fallbackApplied === "1") return;
-            target.dataset.fallbackApplied = "1";
+            if (target.dataset.fallbackApplied === imageSrc) return;
+            const index = target.dataset.sourcePhoto === imageSrc ? Number(target.dataset.photoIndex ?? 0) + 1 : 1;
+            target.dataset.sourcePhoto = imageSrc;
+            target.dataset.photoIndex = String(index);
+            if (photos[index]) {
+              target.src = resolveAnnoncePhoto(photos[index], annonce.categorie);
+              return;
+            }
+            target.dataset.fallbackApplied = imageSrc;
             target.src = resolveFallbackAsset(annonce.categorie);
           }}
         />

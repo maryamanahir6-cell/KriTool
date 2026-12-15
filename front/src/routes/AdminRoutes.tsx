@@ -1,9 +1,11 @@
+import { lazy } from "react";
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import AdminLayout from '../features/admin/layouts/AdminLayout';
-import DemandesPremiumPage from '../features/admin/pages/DemandesPremiumPage';
-import TableauBordAdminPage from '../features/admin/pages/TableauBordAdminPage';
-import ReclamationsAdminPage from '../features/admin/pages/ReclamationsAdminPage';
-import RevenusAdminPage from '../features/admin/pages/RevenusAdminPage';
+
+const DemandesPremiumPage = lazy(() => import("../features/admin/pages/DemandesPremiumPage"));
+const TableauBordAdminPage = lazy(() => import("../features/admin/pages/TableauBordAdminPage"));
+const ReclamationsAdminPage = lazy(() => import("../features/admin/pages/ReclamationsAdminPage"));
+const RevenusAdminPage = lazy(() => import("../features/admin/pages/RevenusAdminPage"));
 
 export default function AdminRoutes() {
   return (

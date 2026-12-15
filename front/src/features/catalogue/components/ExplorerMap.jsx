@@ -57,7 +57,8 @@ function createMarkerIcon() {
     });
 }
 
-export default function ExplorerMap({ annonces = [], prixFormatter }) {
+/** @param {{ annonces: import("../../annonces/annonces.types").AnnonceRecherche[], prixFormatter: Intl.NumberFormat }} props */
+export default function ExplorerMap({ annonces, prixFormatter }) {
     const containerRef = useRef(null);
     const mapRef = useRef(null);
     const layerRef = useRef(null);
@@ -118,19 +119,20 @@ export default function ExplorerMap({ annonces = [], prixFormatter }) {
             const marker = L.marker(coords, { icon });
             const popupContent = document.createElement('div');
             popupContent.className = 'explorer-map-popup';
-            popupContent.innerHTML = `
-                <strong>${String(annonce.nom || 'Équipement').replace(/</g, '&lt;')}</strong>
-                <span>${String(annonce.ville || '').replace(/</g, '&lt;')} · ${priceText} / jour</span>
-                <button type="button" class="explorer-map-popup__btn">Voir la fiche →</button>
-            `;
-            popupContent.querySelector('.explorer-map-popup__btn')?.addEventListener('click', () => {
-                navigate(`/equipement/${annonce.annonce_id}`);
+            const titre = document.createElement('strong');
+            titre.textContent = annonce.nom || 'Équipement';
+            const lieu = document.createElement('span');
+            lieu.textContent = [annonce.ville, priceText + ' / jour'].filter(Boolean).join(' · ');
+            const bouton = document.createElement('button');
+            bouton.type = 'button';
+            bouton.className = 'explorer-map-popup__btn';
+            bouton.textContent = 'Voir la fiche';
+            bouton.addEventListener('click', () => {
+                navigate('/equipement/' + encodeURIComponent(annonce.annonce_id));
             });
+            popupContent.append(titre, lieu, bouton);
 
             marker.bindPopup(popupContent);
-            marker.on('click', () => {
-                marker.openPopup();
-            });
             marker.addTo(layer);
         });
 

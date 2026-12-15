@@ -47,8 +47,8 @@
 }
 .atelier-icon:hover { background: #e8effa; }
 .atelier-toggle { display: none; }
-.atelier-error { position: absolute; inset: 100% 0 auto auto; padding: 10px; background: white; color: #8d2415; }
-.atelier-skip { position: fixed; inset: 6px auto auto 6px; z-index: 25; padding: 8px; background: white; transform: translateY(-140%); }
+.atelier-error { position: absolute; inset: 100% 0 auto auto; padding: 10px; background: light-dark(white, var(--surface)); color: #8d2415; }
+.atelier-skip { position: fixed; inset: 6px auto auto 6px; z-index: 25; padding: 8px; background: light-dark(white, var(--surface)); transform: translateY(-140%); }
 .atelier-skip:focus { transform: none; }
 
 .atelier-frame {
@@ -89,7 +89,7 @@
 .atelier-crumb {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
   width: fit-content; margin-block-end: 14px; padding: 7px 13px;
-  background: #fff; border-radius: 99px; font-size: .82rem; font-weight: 680;
+  background: light-dark(#fff, var(--surface)); border-radius: 99px; font-size: .82rem; font-weight: 680;
 }
 .atelier-crumb a { color: var(--atelier-orange); }
 

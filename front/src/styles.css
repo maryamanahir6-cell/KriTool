@@ -62,7 +62,7 @@ h1, h2, h3 { line-height: 1.12; }
 [id] { scroll-margin-top: calc(var(--header-height) + 16px); }
 
 .kt-container { width: min(calc(100% - 72px), 1280px); margin-inline: auto; }
-.kt-skip-link { position: fixed; inset-block-start: 8px; inset-inline-start: 8px; z-index: 20; padding: 10px 16px; transform: translateY(-150%); background: white; color: #142836; }
+.kt-skip-link { position: fixed; inset-block-start: 8px; inset-inline-start: 8px; z-index: 20; padding: 10px 16px; transform: translateY(-150%); background: light-dark(white, var(--surface)); color: light-dark(#142836, var(--ink)); }
 .kt-skip-link:focus { transform: translateY(0); }
 .kt-header { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); background: var(--surface); }
 .kt-header-inner { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: calc(var(--header-height) - 1px); }
@@ -103,10 +103,10 @@ h1, h2, h3 { line-height: 1.12; }
 .kt-hero h1 { max-width: 670px; margin-inline: auto; font-size: clamp(43px, 5.15vw, 83px); font-weight: 530; line-height: .99; letter-spacing: -.063em; text-wrap: balance; }
 .kt-hero h1 em { display: block; margin-top: 10px; color: var(--orange-light); font-style: normal; }
 .kt-hero-description { max-width: 490px; margin: 24px auto 0; color: #edf2f5; font-size: clamp(15px, 1.35vw, 18px); }
-.kt-search-bar { display: grid; grid-template-columns: minmax(150px, 1.8fr) minmax(100px, 1fr) minmax(126px, 1.15fr) auto; align-items: stretch; gap: 0; margin-top: 27px; padding: 7px; border: 1px solid #dce3e8; border-radius: 13px; background: #fff; color: #142836; color-scheme: light; box-shadow: 0 16px 46px rgb(0 0 0 / 25%); }
+.kt-search-bar { display: grid; grid-template-columns: minmax(150px, 1.8fr) minmax(100px, 1fr) minmax(126px, 1.15fr) auto; align-items: stretch; gap: 0; margin-top: 27px; padding: 7px; border: 1px solid #dce3e8; border-radius: 13px; background: light-dark(#fff, var(--surface)); color: light-dark(#142836, var(--ink)); color-scheme: light; box-shadow: 0 16px 46px rgb(0 0 0 / 25%); }
 .kt-search-bar label { display: flex; align-items: center; gap: 8px; min-width: 0; padding-inline: 10px; border-inline-end: 1px solid #e2e6e8; color: var(--terracotta); }
 .kt-search-bar label svg { flex: 0 0 auto; }
-.kt-search-bar input, .kt-search-bar select { width: 100%; min-width: 0; min-height: 43px; padding-inline: 0; border: 0; background: transparent; color: #142836; font-size: 13px; }
+.kt-search-bar input, .kt-search-bar select { width: 100%; min-width: 0; min-height: 43px; padding-inline: 0; border: 0; background: transparent; color: light-dark(#142836, var(--ink)); font-size: 13px; }
 .kt-search-bar .kt-button { margin-inline-start: 7px; }
 .kt-hero-notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; margin-top: 22px; color: #e6edf1; font-size: 12px; font-weight: 650; }
 .kt-hero-notes span, .kt-location { display: inline-flex; align-items: center; gap: 7px; }
@@ -140,7 +140,7 @@ h1, h2, h3 { line-height: 1.12; }
 .kt-tool-image { aspect-ratio: 1.55; }
 .kt-tool-image img, .kt-detail-image img { width: 72%; height: 70%; object-fit: contain; filter: drop-shadow(0 10px 10px #12283730); }
 .kt-image-cover img { width: 100%; height: 100%; object-fit: cover; filter: none; }
-.kt-rating { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 6px; background: #fff; color: #152632; font-size: 12px; font-weight: 700; }
+.kt-rating { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 6px; background: light-dark(#fff, var(--surface)); color: #152632; font-size: 12px; font-weight: 700; }
 .kt-rating svg, .kt-stars svg { color: #be721d; fill: #fba044; }
 .kt-tool-body { padding: 15px; }
 .kt-tool-brand { margin-bottom: 4px; color: var(--muted); font-size: 12px; }
@@ -254,3 +254,80 @@ h1, h2, h3 { line-height: 1.12; }
 :root[data-motion="reduced"] .kt-hero { min-height: auto; }
 :root[data-motion="reduced"] .kt-hero-stage { position: relative; top: auto; }
 :root[data-motion="reduced"] .kt-floating-tool { display: none; }
+
+
+.kt-page-loading {
+  display: flex;
+  min-height: min(45vh, 360px);
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.kt-page-loading > span {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line);
+  border-top-color: var(--orange);
+  border-radius: 50%;
+  animation: kt-loading 750ms linear infinite;
+}
+
+@keyframes kt-loading {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kt-page-loading > span { animation: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion="full"] :where(.ws-page > .ws-heading, .kt-workspace-activation__panel, .kt-partner-onboarding__dialog) {
+    animation: kt-apparition 240ms ease-out both;
+  }
+
+  :root[data-motion="full"] :where(.kt-button, .ws-btn) {
+    transition: transform 140ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out;
+  }
+
+  :root[data-motion="full"] :where(.kt-button, .ws-btn):active:not(:disabled) {
+    transform: scale(.98);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root[data-motion="full"] .kt-result-card__media img {
+    transition: scale 260ms ease-out;
+  }
+
+  :root[data-motion="full"] .kt-result-card__media:is(:hover, :focus-visible) img {
+    scale: 1.035;
+  }
+}
+
+@keyframes kt-apparition {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.kt-home-premium__grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+}
+
+.kt-home-premium__pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.kt-home-premium button:disabled {
+  cursor: default;
+  opacity: .55;
+}

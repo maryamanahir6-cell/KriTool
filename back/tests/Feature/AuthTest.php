@@ -4,13 +4,14 @@ use Tests\TestCase;
 use App\Models\Utilisateur;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 class AuthTest extends TestCase
 {
     use DatabaseTransactions;
 
-    // Creer un utilisateur pour les tests
+
     private function creerUtilisateur(array $donnees = []): Utilisateur
     {
         $identifiant = bin2hex(random_bytes(4));
@@ -29,7 +30,7 @@ class AuthTest extends TestCase
         ], $donnees));
     }
 
-   
+
     public function test_inscription_reussie(): void
     {
         $identifiant = bin2hex(random_bytes(4));
@@ -65,7 +66,7 @@ class AuthTest extends TestCase
         ]);
     }
 
-    // 2. Inscription avec donnees invalides
+
     public function test_inscription_avec_donnees_invalides(): void
     {
         $response = $this->postJson('/api/inscription', [
@@ -77,7 +78,7 @@ class AuthTest extends TestCase
         $response->assertStatus(422);
     }
 
-    
+
     public function test_inscription_avec_email_deja_utilise(): void
     {
         $utilisateur = $this->creerUtilisateur();
@@ -99,7 +100,7 @@ class AuthTest extends TestCase
                  ->assertJsonValidationErrors(['email']);
     }
 
-    // 4. Inscription avec surnom deja utilise
+
     public function test_inscription_avec_surnom_deja_utilise(): void
     {
         $utilisateur = $this->creerUtilisateur();
@@ -121,7 +122,7 @@ class AuthTest extends TestCase
                  ->assertJsonValidationErrors(['surnom']);
     }
 
-    // 5. Connexion avec identifiants corrects
+
     public function test_connexion_reussie(): void
     {
         $utilisateur = $this->creerUtilisateur();
@@ -142,7 +143,7 @@ class AuthTest extends TestCase
         ]);
     }
 
-    // 6. Connexion avec mot de passe incorrect
+
     public function test_connexion_avec_mot_de_passe_incorrect(): void
     {
         $utilisateur = $this->creerUtilisateur();
@@ -155,7 +156,7 @@ class AuthTest extends TestCase
         $response->assertStatus(401);
     }
 
-    // 7. Connexion avec compte suspendu
+
     public function test_connexion_avec_compte_suspendu(): void
     {
         $utilisateur = $this->creerUtilisateur();
@@ -172,17 +173,37 @@ class AuthTest extends TestCase
         $response->assertStatus(403);
     }
 
+    private function dernierCodeDeuxFacteurs(): string
+    {
+        $transport = Mail::mailer('array')->getSymfonyTransport();
+        $texte = $transport->messages()->last()->getOriginalMessage()->getTextBody();
+        $this->assertSame(1, preg_match('/\b(\d{6})\b/', $texte, $code));
+
+        return $code[1];
+    }
+
+    private function verifierSessionDeChangement(string $profil): void
+    {
+        $this->postJson($profil . '/envoyer-code')->assertOk();
+        $this->postJson($profil . '/verifier-code', ['code' => $this->dernierCodeDeuxFacteurs()])->assertOk();
+    }
+
     public function test_activation_partenaire_ajoute_un_espace_sans_retirer_client(): void
     {
         $utilisateur = $this->creerUtilisateur();
         $surnomPartenaire = 'Partenaire_' . bin2hex(random_bytes(4));
 
-        $response = $this->actingAs($utilisateur, 'sanctum')
-            ->patchJson('/api/profile/partenaire', [
-                'surnom' => $surnomPartenaire,
-            ]);
+        $this->withToken($utilisateur->createToken('test')->plainTextToken);
+        $donnees = ['surnom' => $surnomPartenaire];
+        $this->patchJson('/api/profile/partenaire', $donnees)->assertForbidden()
+            ->assertJsonPath('code', 'VERIFICATION_NECESSAIRE')
+            ->assertJsonPath('role_verification', 'client');
+        $this->assertSame(['client'], $utilisateur->fresh()->workspaceRoles());
+        $this->assertSame($utilisateur->surnom, $utilisateur->fresh()->surnom);
 
-        $response->assertOk()
+        $this->verifierSessionDeChangement('/api/client/profile');
+        $this->patchJson('/api/profile/partenaire', $donnees)->assertOk()
+            ->assertJsonPath('user.id', $utilisateur->id)
             ->assertJsonPath('user.role', 'partenaire')
             ->assertJsonPath('user.surnom', $surnomPartenaire)
             ->assertJsonPath('user.roles', ['client', 'partenaire']);
@@ -201,12 +222,37 @@ class AuthTest extends TestCase
             'roles' => ['client', 'partenaire'],
         ]);
 
-        $response = $this->actingAs($utilisateur, 'sanctum')
-            ->patchJson('/api/profile/role', ['role' => 'client']);
+        $this->withToken($utilisateur->createToken('test')->plainTextToken);
+        $this->patchJson('/api/profile/role', ['role' => 'client'])->assertForbidden()
+            ->assertJsonPath('code', 'VERIFICATION_NECESSAIRE')
+            ->assertJsonPath('role_verification', 'partenaire');
+        $this->assertSame('partenaire', $utilisateur->fresh()->role);
 
-        $response->assertOk()
+        $this->verifierSessionDeChangement('/api/partenaire/profil');
+        $this->patchJson('/api/profile/role', ['role' => 'client'])->assertOk()
             ->assertJsonPath('user.role', 'client')
             ->assertJsonPath('user.roles', ['client', 'partenaire']);
+        $this->patchJson('/api/profile/role', ['role' => 'partenaire'])->assertOk()
+            ->assertJsonPath('user.role', 'partenaire');
+
+        app('auth')->forgetGuards();
+        $this->withToken($utilisateur->createToken('autre session')->plainTextToken);
+        $this->patchJson('/api/profile/role', ['role' => 'client'])->assertForbidden()
+            ->assertJsonPath('code', 'VERIFICATION_NECESSAIRE');
+    }
+
+    public function test_le_code_valide_a_la_connexion_est_reutilise(): void
+    {
+        $utilisateur = $this->creerUtilisateur(['roles' => ['client', 'partenaire']]);
+        $this->postJson('/api/2fa/renvoyer', ['email' => $utilisateur->email])->assertOk();
+        $connexion = $this->postJson('/api/2fa/verifier', [
+            'email' => $utilisateur->email,
+            'code' => $this->dernierCodeDeuxFacteurs(),
+        ])->assertOk();
+
+        $this->withToken($connexion->json('token'))
+            ->patchJson('/api/profile/role', ['role' => 'partenaire'])->assertOk()
+            ->assertJsonPath('user.role', 'partenaire');
     }
 
     public function test_partenaire_ne_peut_pas_activer_deux_fois_son_espace(): void
@@ -231,10 +277,17 @@ class AuthTest extends TestCase
         ]);
         $surnomClient = 'Client_' . bin2hex(random_bytes(4));
 
-        $response = $this->actingAs($utilisateur, 'sanctum')
-            ->patchJson('/api/profile/client', ['surnom' => $surnomClient]);
+        $this->withToken($utilisateur->createToken('test')->plainTextToken);
+        $donnees = ['surnom' => $surnomClient];
+        $this->patchJson('/api/profile/client', $donnees)->assertForbidden()
+            ->assertJsonPath('code', 'VERIFICATION_NECESSAIRE')
+            ->assertJsonPath('role_verification', 'partenaire');
+        $this->assertSame(['partenaire'], $utilisateur->fresh()->workspaceRoles());
+        $this->assertSame($utilisateur->surnom, $utilisateur->fresh()->surnom);
 
-        $response->assertOk()
+        $this->verifierSessionDeChangement('/api/partenaire/profil');
+        $this->patchJson('/api/profile/client', $donnees)->assertOk()
+            ->assertJsonPath('user.id', $utilisateur->id)
             ->assertJsonPath('user.role', 'client')
             ->assertJsonPath('user.surnom', $surnomClient)
             ->assertJsonPath('user.roles', ['partenaire', 'client']);

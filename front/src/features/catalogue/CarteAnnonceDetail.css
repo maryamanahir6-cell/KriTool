@@ -3,7 +3,7 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--line, #dbe2e5);
+  border: 1px solid var(--line, light-dark(#dbe2e5, var(--line)));
   border-radius: 16px;
   background: var(--surface, #fff);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -184,7 +184,7 @@
   gap: 10px;
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px solid var(--line, #dbe2e5);
+  border-top: 1px solid var(--line, light-dark(#dbe2e5, var(--line)));
 }
 
 .kt-result-card__price {
@@ -220,9 +220,9 @@
 }
 
 .kt-result-card__map-btn {
-  border: 1px solid var(--line, #dbe2e5);
-  background: #fff;
-  color: #142836;
+  border: 1px solid var(--line, light-dark(#dbe2e5, var(--line)));
+  background: light-dark(#fff, var(--surface));
+  color: light-dark(#142836, var(--ink));
   font-family: inherit;
 }
 
@@ -242,8 +242,6 @@
   background: #e96c32;
   color: #fff;
 }
-
-/* Cartes catalogue compactes et cohérentes dans l'explorer et les propositions. */
 .kt-result-card__media { height: 96px; }
 .kt-result-card__body { gap: 5px; padding: 8px 9px; }
 .kt-result-card__details { padding: 8px 10px; }

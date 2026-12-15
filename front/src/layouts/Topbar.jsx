@@ -3,7 +3,6 @@ import { ArrowUpRight, Bell, Menu, Moon, Sun } from "lucide-react";
 import { Link } from "react-router-dom";
 import NotificationPopover from "../shared/notifications/NotificationPopover";
 import useTheme from "../shared/hooks/useTheme";
-import MotionToggleButton from "../shared/ui/MotionToggleButton";
 import logoMark from "../assets/logoKritool.webp?no-inline";
 
 export default function Topbar({
@@ -61,19 +60,20 @@ export default function Topbar({
         >
           <Menu size={18} aria-hidden="true" />
         </button>
-        <Link to="/" className="topbar__brand" aria-label="Retour à l'accueil">
+        <Link to="/?public=1" className="topbar__brand" aria-label="Retour à l'accueil">
           <span className="topbar__brand-icon"><img src={logoMark} alt="" width={72} height={72} /></span>
           <span className="topbar__brand-name">Kri<span>Tool</span></span>
         </Link>
       </div>
       <div className="topbar__actions">
-        <a
-          href="/?public=1"
+        <Link
+          to="/?public=1"
           className="topbar__home-link"
+          aria-label="Retour au site"
           onClick={() => sessionStorage.setItem("kritool.publicOverride", "1")}
         >
-          Retour au site <ArrowUpRight size={16} aria-hidden="true" />
-        </a>
+          <span>Retour au site</span> <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
 
         <button
           type="button"
@@ -84,7 +84,7 @@ export default function Topbar({
         >
           {darkMode ? <Sun size={17} /> : <Moon size={17} />}
         </button>
-        <MotionToggleButton className="topbar__icon-btn topbar__motion-toggle" />
+
 
         {notificationMode === "link" && <Link className="topbar__icon-btn" to="/partner/notifications" aria-label="Notifications"><Bell size={17} /></Link>}
         {notificationMode === "popover" && <div
@@ -120,7 +120,12 @@ export default function Topbar({
           )}
         </div>}
 
-        {notificationMode === "hidden" ? <span className="topbar__user"><span className="topbar__avatar">{userInitials}</span><span>{userName}</span></span> : <Link
+        {notificationMode === "hidden" ? (
+          <span className="topbar__user">
+            <span className="topbar__avatar">{userInitials}</span>
+            <span className="topbar__user-text">{userName}</span>
+          </span>
+        ) : <Link
           to={profileTo}
           className="topbar__user"
           aria-label={`Profil de ${userName}`}

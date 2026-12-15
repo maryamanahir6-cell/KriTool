@@ -13,7 +13,7 @@ class TwoFactorTest extends TestCase
 {
     use DatabaseTransactions;
 
-    // Creer un utilisateur de test
+
     private function creerUtilisateur(): Utilisateur
     {
         $identifiant = bin2hex(random_bytes(4));
@@ -32,7 +32,7 @@ class TwoFactorTest extends TestCase
         ]);
     }
 
-  
+
     private function creerCode(Utilisateur $user, array $donnees = []): code2fa
     {
         return code2fa::create(array_merge([
@@ -44,7 +44,7 @@ class TwoFactorTest extends TestCase
         ], $donnees));
     }
 
-    
+
     public function test_renvoi_et_expiration_exacte_malgre_le_delai_du_mail(): void
     {
         $user = $this->creerUtilisateur();
@@ -107,7 +107,7 @@ class TwoFactorTest extends TestCase
         ]);
     }
 
-    
+
     public function test_verification_avec_code_incorrect(): void
     {
         $user = $this->creerUtilisateur();
@@ -126,7 +126,7 @@ class TwoFactorTest extends TestCase
         ]);
     }
 
-    
+
     public function test_verification_avec_code_expire(): void
     {
         $user = $this->creerUtilisateur();
@@ -143,7 +143,7 @@ class TwoFactorTest extends TestCase
         $response->assertStatus(422);
     }
 
-    // 4. Verification avec un code deja utilise
+
     public function test_verification_avec_code_deja_utilise(): void
     {
         $user = $this->creerUtilisateur();
@@ -160,13 +160,13 @@ class TwoFactorTest extends TestCase
         $response->assertStatus(422);
     }
 
-    
+
     public function test_blocage_apres_trois_tentatives(): void
     {
         $user = $this->creerUtilisateur();
         $this->creerCode($user);
 
-        // Deux premieres tentatives incorrectes
+
         for ($i = 0; $i < 2; $i++) {
             $this->postJson('/api/2fa/verifier', [
                 'email' => $user->email,
@@ -174,7 +174,7 @@ class TwoFactorTest extends TestCase
             ])->assertStatus(422);
         }
 
-        
+
         $response = $this->postJson('/api/2fa/verifier', [
             'email' => $user->email,
             'code' => '654321',
@@ -188,7 +188,7 @@ class TwoFactorTest extends TestCase
         ]);
     }
 
-   
+
     public function test_verification_avec_email_inexistant(): void
     {
         $response = $this->postJson('/api/2fa/verifier', [
@@ -199,7 +199,7 @@ class TwoFactorTest extends TestCase
         $response->assertStatus(422);
     }
 
-    
+
     public function test_verification_avec_compte_suspendu(): void
     {
         $user = $this->creerUtilisateur();

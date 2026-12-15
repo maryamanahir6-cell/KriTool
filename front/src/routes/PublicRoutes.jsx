@@ -1,12 +1,16 @@
+import { lazy } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "../layouts/Layout";
-import Home from "../features/public/pages/Home";
-import ExplorerPage from "../features/public/pages/ExplorerPage";
-import EquipmentCategories from "../features/catalogue/components/EquipmentCategories";
-import FicheObjetPage from "../features/public/pages/FicheObjetPage";
-import BecomePartnerPage from "../features/public/pages/BecomePartnerPage";
-import FaqPage from "../features/public/pages/FaqPage";
-import EvaluationPage from "../features/public/pages/EvaluationPage";
+
+const Home = lazy(() => import("../features/public/pages/Home"));
+const ExplorerPage = lazy(() => import("../features/public/pages/ExplorerPage"));
+const EquipmentCategories = lazy(() => import("../features/catalogue/components/EquipmentCategories"));
+const FicheObjetPage = lazy(() => import("../features/public/pages/FicheObjetPage"));
+const BecomePartnerPage = lazy(() => import("../features/public/pages/BecomePartnerPage"));
+const FaqPage = lazy(() => import("../features/public/pages/FaqPage"));
+const EvaluationPage = lazy(() => import("../features/public/pages/EvaluationPage"));
+
+const ContactPage = lazy(() => import("../features/public/pages/ContactPage"));
 
 function NotFound() {
   return <section className="kt-section kt-container">
@@ -26,8 +30,10 @@ export default function PublicRoutes({ location, authOpen, workspaceOpen, onClos
         <Route path="/categories" element={<EquipmentCategories standalone />} />
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/devenirPartenaire" element={<BecomePartnerPage />} />
+        <Route path="/devenirClient" element={<BecomePartnerPage targetRole="client" />} />
         <Route path="/devenirPartenir" element={<Navigate to="/devenirPartenaire" replace />} />
         <Route path="/equipement/:id" element={<FicheObjetPage />} />
+        <Route path="/contact" element={<ContactPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

@@ -1,7 +1,7 @@
 
 .verification-page {
     min-height: 100vh;
-    background-color: #ffffff;
+    background-color: light-dark(#ffffff, var(--surface));
     display: flex;
     justify-content: center;
     align-items: flex-start;

@@ -1,3 +1,4 @@
+import { resoudreMediaPublic } from '../../shared/api/publicMedia';
 export const demandes = {
   en_attente: 'En attente', acceptee: 'Acceptée', refusee: 'Refusée',
 } as const;
@@ -71,23 +72,7 @@ function nombre(valeur: unknown): number | undefined {
 }
 
 function urlPhoto(valeur: unknown): string | undefined {
-  const photo = texte(valeur);
-  if (!photo) return;
-
-  try {
-    if (/^https?:\/\//i.test(photo)) return photo;
-    const origine = /^https?:\/\//i.test(base) ? new URL(base).origin : window.location.origin;
-    const chemin = photo
-      .replace(/^public\/(?=objets\/)/, '')
-      .replace(/^\/?objets\//, '/storage/objets/')
-      .replace(/^\/?storage\//, '/storage/');
-    const cheminStockage = chemin.startsWith('/storage/')
-      ? chemin
-      : `/storage/${chemin.replace(/^\/+/, '')}`;
-    return new URL(cheminStockage, origine).toString();
-  } catch {
-    return;
-  }
+  return resoudreMediaPublic(valeur);
 }
 
 function normaliser(valeur: unknown): DemandePremiumAdmin {

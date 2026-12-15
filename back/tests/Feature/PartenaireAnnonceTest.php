@@ -63,7 +63,7 @@ class PartenaireAnnonceTest extends TestCase
         ];
     }
 
-    // 1. Un visiteur ne peut pas publier
+
     public function test_creation_annonce_refuse_un_visiteur(): void
     {
         $response = $this->postJson('/api/partenaire/annonces', []);
@@ -71,7 +71,7 @@ class PartenaireAnnonceTest extends TestCase
         $response->assertStatus(401);
     }
 
-    // 2. Un client ne peut pas publier une annonce
+
     public function test_creation_annonce_refuse_un_client(): void
     {
         $client = $this->creerUtilisateur('client');
@@ -83,7 +83,7 @@ class PartenaireAnnonceTest extends TestCase
         $response->assertStatus(403);
     }
 
-    // 3. Un partenaire suspendu ne peut pas publier
+
    public function test_creation_annonce_refuse_un_partenaire_suspendu(): void
 {
     $partenaire = $this->creerUtilisateur('partenaire');
@@ -92,7 +92,7 @@ class PartenaireAnnonceTest extends TestCase
         ->where('id', $partenaire->id)
         ->update(['statut_compte' => 'suspendu']);
 
-    // Actualiser les informations du partenaire depuis la base
+
     $partenaire->refresh();
 
     Sanctum::actingAs($partenaire);
@@ -102,7 +102,7 @@ class PartenaireAnnonceTest extends TestCase
     $response->assertStatus(403);
 }
 
-    // 4. Un partenaire peut publier une annonce
+
     public function test_creation_annonce_reussie(): void
     {
         Storage::fake('public');
@@ -184,7 +184,7 @@ class PartenaireAnnonceTest extends TestCase
         ]);
     }
 
-    // 5. Vérifier les champs obligatoires
+
     public function test_creation_annonce_avec_donnees_invalides(): void
     {
         $partenaire = $this->creerUtilisateur('partenaire');

@@ -41,7 +41,7 @@
 .premium-payment-back:hover {
   border-color: #0756ac;
   color: #064b97;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
 }
 
 .premium-payment-checkout {
@@ -103,7 +103,7 @@
   border: 1px solid #dce5f2;
   border-radius: 12px;
   color: #6c7f9a;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
 }
 
 .premium-payment-input:focus-within {
@@ -169,7 +169,7 @@
 .premium-payment-summary {
   position: static;
   overflow: hidden;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
 }
 
 .premium-payment-product {

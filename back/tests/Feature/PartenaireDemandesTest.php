@@ -3,6 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Utilisateur;
+use App\Services\ConfirmationReservation;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -104,11 +108,21 @@ class PartenaireDemandesTest extends TestCase
         $this->postJson($demande . '/accepter')->assertUnprocessable();
         $this->assertSame(1, DB::table('notifications')->where('reservation_id', $id)
             ->where('action', 'payer_reservation')->count());
-        $this->assertCount(1, $mails->messages());
-        $message = $mails->messages()->last()->getOriginalMessage();
+        $this->assertCount(2, $mails->messages());
+        $message = $mails->messages()->first()->getOriginalMessage();
         $this->assertSame($client->email, $message->getTo()[0]->getAddress());
         $this->assertStringContainsString('https://kritool.example/dashboard/payments?reservation=' . $id, $message->getHtmlBody());
         $this->assertStringContainsString('140,00 MAD', $message->getHtmlBody());
+        $this->assertStringContainsString('Coordonnées du partenaire', $message->getHtmlBody());
+        $this->assertStringContainsString($partenaire->email, $message->getHtmlBody());
+        $this->assertStringNotContainsString($client->email, $message->getHtmlBody());
+        $confirmationPartenaire = $mails->messages()->last()->getOriginalMessage();
+        $this->assertSame($partenaire->email, $confirmationPartenaire->getTo()[0]->getAddress());
+        $this->assertStringContainsString('https://kritool.example/partner/demandes/' . $id, $confirmationPartenaire->getHtmlBody());
+        $this->assertStringContainsString($client->email, $confirmationPartenaire->getHtmlBody());
+        $this->assertStringNotContainsString($partenaire->email, $confirmationPartenaire->getHtmlBody());
+        app(ConfirmationReservation::class)->envoyer($id);
+        $this->assertCount(2, $mails->messages());
         $this->getJson('/api/partenaire/paiements-locations')->assertOk()->assertJsonPath('impayes.0.id', $id);
 
         $paiement = '/api/client/reservations/' . $id . '/paiement';
@@ -138,6 +152,64 @@ class PartenaireDemandesTest extends TestCase
         $this->getJson('/api/partenaire/paiements-locations')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.reference_transaction', $reference)
             ->assertJsonPath('total_recu', 134)->assertJsonCount(0, 'impayes');
+    }
+
+    public function test_confirmation_en_main_propre_et_relance_du_seul_destinataire_manquant(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $client = $this->creerUtilisateur('client');
+        $autrePartenaire = $this->creerUtilisateur('partenaire');
+        $id = $this->creerReservationPour($partenaire, $client);
+        DB::table('reservations')->where('id', $id)->update(['mode_paiement' => 'main']);
+        $demande = '/api/partenaire/demandes/' . $id;
+        $this->postJson($demande . '/accepter')->assertUnauthorized();
+        Sanctum::actingAs($autrePartenaire);
+        $this->postJson($demande . '/accepter')->assertNotFound();
+        $this->getJson('/api/admin/reclamations')->assertForbidden();
+
+        config(['app.frontend_url' => 'https://kritool.example']);
+        $mails = Mail::mailer('array')->getSymfonyTransport();
+        Sanctum::actingAs($partenaire);
+        $this->postJson($demande . '/accepter')->assertForbidden();
+        DB::table('codes_2fa')->insert([
+            'utilisateur_id' => $partenaire->id,
+            'reservation_id' => $id,
+            'usage_code' => 'session_demande',
+            'code_hash' => Hash::make('012345'),
+            'expire_at' => now()->addSeconds(120),
+        ]);
+        $this->postJson($demande . '/verifier-code', ['code' => '012345'])->assertOk();
+        $echec = true;
+        Event::listen(MessageSending::class, function (MessageSending $event) use ($partenaire, &$echec) {
+            if ($echec && $event->message->getTo()[0]->getAddress() === $partenaire->email) {
+                $echec = false;
+                throw new \RuntimeException('Envoi temporairement indisponible');
+            }
+        });
+
+        $this->postJson($demande . '/accepter')->assertOk();
+        $this->assertCount(1, $mails->messages());
+        $emailClient = $mails->messages()->first()->getOriginalMessage();
+        $this->assertSame($client->email, $emailClient->getTo()[0]->getAddress());
+        $this->assertStringContainsString('https://kritool.example/dashboard/reservations', $emailClient->getHtmlBody());
+        $this->assertStringContainsString($partenaire->email, $emailClient->getHtmlBody());
+        $this->assertStringNotContainsString('/dashboard/payments', $emailClient->getHtmlBody());
+        $this->assertDatabaseHas('emails_confirmation_reservation', [
+            'reservation_id' => $id, 'partenaire_en_attente' => true,
+        ]);
+
+        $this->artisan('reservations:renvoyer-confirmations')->assertSuccessful();
+        $this->assertCount(2, $mails->messages());
+        $emailPartenaire = $mails->messages()->last()->getOriginalMessage();
+        $this->assertSame($partenaire->email, $emailPartenaire->getTo()[0]->getAddress());
+        $this->assertStringContainsString($client->email, $emailPartenaire->getHtmlBody());
+        $this->assertStringContainsString('En main propre', $emailPartenaire->getHtmlBody());
+        $this->assertStringContainsString('/partner/demandes/' . $id, $emailPartenaire->getHtmlBody());
+        $this->assertDatabaseHas('emails_confirmation_reservation', [
+            'reservation_id' => $id, 'partenaire_en_attente' => false,
+        ]);
+        $this->artisan('reservations:renvoyer-confirmations')->assertSuccessful();
+        $this->assertCount(2, $mails->messages());
     }
 
     public function test_partenaire_liste_uniquement_les_demandes_de_ses_annonces(): void

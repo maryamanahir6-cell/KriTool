@@ -22,7 +22,7 @@
   box-sizing: border-box;
   border: 1px solid #dce4e8;
   border-radius: 22px;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   color: #102c43;
   color-scheme: light;
   text-align: left;
@@ -45,7 +45,7 @@
   padding: 0;
   border: 1px solid #dce4e8;
   border-radius: 50%;
-  background: #fff;
+  background: light-dark(#fff, var(--surface));
   color: #102c43;
   cursor: pointer;
 }
@@ -154,14 +154,10 @@
     --auth-top: 120px;
   }
 }
-
-/* Bouton fermer pendant l'envoi */
 .jir-auth__close:disabled {
     opacity: 0.4;
     cursor: not-allowed;
 }
-
-/* Fond de chargement dans le panneau */
 .jir-auth__loading-overlay {
     position: absolute;
     inset: 0;
@@ -175,8 +171,6 @@
     -webkit-backdrop-filter: blur(4px);
     cursor: wait;
 }
-
-/* Carte centrale */
 .jir-auth__loading-card {
     width: 100%;
     max-width: 330px;
@@ -187,11 +181,9 @@
     padding: 30px 22px;
     border: 1px solid #e5e9ed;
     border-radius: 18px;
-    background: #fff;
+    background: light-dark(#fff, var(--surface));
     box-shadow: 0 12px 35px rgba(16, 44, 67, 0.12);
 }
-
-/* Icône e-mail */
 .jir-auth__loading-icon {
     width: 62px;
     height: 62px;
@@ -202,8 +194,6 @@
     background: #fff0e7;
     color: #ed6b2f;
 }
-
-/* Texte */
 .jir-auth__loading-card h3 {
     margin: 0 0 10px;
     color: #102c43;
@@ -217,8 +207,6 @@
     font-size: 13px;
     line-height: 1.6;
 }
-
-/* Animation de chargement */
 .jir-auth__spinner {
     width: 32px;
     height: 32px;
@@ -240,8 +228,6 @@
     font-size: 12px;
     font-weight: 600;
 }
-
-/* Nécessaire pour positionner la carte dans le panneau */
 .jir-auth__panel {
     position: relative;
 }
