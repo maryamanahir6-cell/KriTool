@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Date;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -14,11 +15,16 @@ class PartenaireNotificationTest extends TestCase
 {
     use DatabaseTransactions;
 
+    protected function tearDown(): void
+    {
+        Date::setTestNow();
+        parent::tearDown();
+    }
+
     private function creerPartenaire(): Utilisateur
     {
         $unique = (string) Str::uuid();
-
-        return Utilisateur::create([
+        $id = DB::table('utilisateurs')->insertGetId([
             'nom' => 'Test',
             'prenom' => 'Partenaire',
             'surnom' => 'notif_' . $unique,
@@ -29,7 +35,10 @@ class PartenaireNotificationTest extends TestCase
             'ville' => 'Tanger',
             'role' => 'partenaire',
             'double_auth_active' => false,
+            'created_at' => now(),
         ]);
+
+        return Utilisateur::findOrFail($id);
     }
 
     private function creerNotification(
@@ -46,6 +55,55 @@ class PartenaireNotificationTest extends TestCase
             'lu' => $lu ? 1 : 0,
             'created_at' => now(),
         ]);
+    }
+
+    public function test_premium_proche_de_son_expiration_cree_une_notification_unique(): void
+    {
+        Date::setTestNow('2026-12-15 10:00:00');
+
+        $partenaire = $this->creerPartenaire();
+        $categorieId = DB::table('categories')->value('id');
+
+        $objetId = DB::table('objets')->insertGetId([
+            'partenaire_id' => $partenaire->id,
+            'categorie_id' => $categorieId,
+            'nom' => 'Perceuse Premium',
+            'description' => 'Objet utilisé pour tester l’expiration Premium.',
+            'etat' => 'bon',
+            'caution' => 100,
+            'archive' => 0,
+            'created_at' => now(),
+        ]);
+
+        $annonceId = DB::table('annonces')->insertGetId([
+            'objet_id' => $objetId,
+            'prix_par_jour' => 50,
+            'ville' => 'Tanger',
+            'date_dispo_debut' => now()->toDateString(),
+            'date_dispo_fin' => now()->addDays(30)->toDateString(),
+            'livraison_possible' => 0,
+            'frais_livraison' => 0,
+            'statut' => 'active',
+            'premium_debut' => now()->subDays(7)->toDateString(),
+            'premium_fin' => now()->addDays(3)->toDateString(),
+            'created_at' => now(),
+        ]);
+
+        $this->artisan('premium:notifier-expiration')->assertSuccessful();
+        $this->artisan('premium:notifier-expiration')->assertSuccessful();
+
+        $this->assertDatabaseHas('notifications', [
+            'utilisateur_id' => $partenaire->id,
+            'annonce_id' => $annonceId,
+            'type' => 'premium_expiration_proche',
+            'lu' => 0,
+        ]);
+
+        $this->assertSame(1, DB::table('notifications')
+            ->where('utilisateur_id', $partenaire->id)
+            ->where('annonce_id', $annonceId)
+            ->where('type', 'premium_expiration_proche')
+            ->count());
     }
 
     public function test_notification_de_reclamation_est_visible_seulement_auteur_et_admin(): void

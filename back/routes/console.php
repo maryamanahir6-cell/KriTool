@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\TraiterEvaluationsReservations;
+use App\Console\Commands\NotifierFinPremium;
 use App\Services\ConfirmationReservation;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Partenaire\ArchiverAnnoncesExpirees;
@@ -17,6 +18,7 @@ Application::starting(function ($artisan) {
     $artisan->resolveCommands([
         ArchiverAnnoncesExpirees::class,
         TraiterEvaluationsReservations::class,
+        NotifierFinPremium::class,
     ]);
 });
 
@@ -26,6 +28,10 @@ Schedule::command('annonces:archiver-expirees')
 
 Schedule::command('evaluations:traiter-cycle')
     ->everyMinute()
+    ->withoutOverlapping();
+
+Schedule::command('premium:notifier-expiration')
+    ->hourly()
     ->withoutOverlapping();
 
 Artisan::command('reservations:renvoyer-confirmations', function () {

@@ -200,6 +200,11 @@ class PaiementPremiumController extends Controller
                     'premium_fin' => $nouvelleFin,
                 ]);
 
+            DB::table('notifications')
+                ->where('annonce_id', $annonce->id)
+                ->where('type', 'premium_expiration_proche')
+                ->delete();
+
 
             DB::table('demandes_premium')
                 ->where('id', $id)

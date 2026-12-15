@@ -31,7 +31,8 @@ class NotificationController extends Controller
         ],
 
         'premium' => [
-            'premium'
+            'premium',
+            'premium_expiration_proche',
         ]
     ];
 
