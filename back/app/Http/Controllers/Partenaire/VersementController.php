@@ -92,7 +92,25 @@ class VersementController extends Controller
             ])
             ->get();
 
-        return response()->json(['data' => $paiements]);
+        $reglements = DB::table('paiements')
+            ->where('type_paiement', 'location')->where('statut', 'confirme')
+            ->groupBy('reservation_id')->selectRaw('reservation_id, SUM(montant) as montant');
+        $impayes = DB::table('reservations as r')
+            ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
+            ->join('objets as o', 'o.id', '=', 'a.objet_id')
+            ->leftJoinSub($reglements, 'reglements', 'reglements.reservation_id', '=', 'r.id')
+            ->where('o.partenaire_id', $id)
+            ->whereIn('r.statut', ['confirmee', 'en_cours', 'terminee'])
+            ->whereRaw('r.total_a_payer > COALESCE(reglements.montant, 0)')
+            ->select('r.id', 'o.nom as equipement')
+            ->selectRaw('r.total_a_payer - COALESCE(reglements.montant, 0) as reste_a_payer')
+            ->orderByDesc('r.id')->get();
+
+        return response()->json([
+            'data' => $paiements,
+            'total_recu' => round($paiements->sum(fn ($p) => (float) $p->montant_partenaire), 2),
+            'impayes' => $impayes,
+        ]);
     }
 
     public function demander(Request $request)

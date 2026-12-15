@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import CodeEmailCard, { type HorlogeServeur } from '../../auth/components/CodeEmailCard';
+import { useEffect, useState } from 'react';
 import {
   BadgeCheck,
   CalendarDays,
@@ -229,12 +230,8 @@ function InformationsProfil({ profil }: { profil: Profil }) {
 
 export default function ProfilPartenairePage() {
   const [profil, setProfil] = useState<Profil | null>(null);
-  const [codeEnvoye, setCodeEnvoye] = useState(false);
-  const [code, setCode] = useState('');
-  const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState('');
   const [sessionVerifiee, setSessionVerifiee] = useState<boolean>();
-  const verrou = useRef(false);
 
   async function chargerProfilAvecSession() {
     const autorisation = await requetePartenaire<{ profil_token: string }>(
@@ -276,30 +273,12 @@ export default function ProfilPartenairePage() {
     return () => { actif = false; };
   }, []);
 
-  async function executer(operation: () => Promise<void>) {
-    if (verrou.current) return;
-    verrou.current = true;
-    setEnCours(true);
-    setErreur('');
-    try {
-      await operation();
-    } catch (cause) {
-      setErreur(erreurDemande(cause));
-    } finally {
-      verrou.current = false;
-      setEnCours(false);
-    }
-  }
-
   async function envoyerCode() {
-    if (!workspacePreview) {
-      await requetePartenaire(`${api}/envoyer-code`, { method: 'POST' });
-    }
-    setCode('');
-    setCodeEnvoye(true);
+    if (workspacePreview) return { expires_in: 120 };
+    return requetePartenaire<HorlogeServeur>(api + '/envoyer-code', { method: 'POST' });
   }
 
-  async function consulterProfil() {
+  async function consulterProfil(code: string) {
     if (workspacePreview) {
       if (code !== '123456') throw new Error('Le code de démonstration est 123456.');
       setProfil(profilDemo);
@@ -356,39 +335,9 @@ export default function ProfilPartenairePage() {
             </span>
             <h2>Vérification du compte</h2>
           </header>
-          <form className="ws-form" aria-busy={enCours} onSubmit={event => {
-            event.preventDefault();
-            if (codeEnvoye && /^[0-9]{6}$/.test(code)) void executer(consulterProfil);
-          }}>
-            {codeEnvoye ? (
-              <>
-                <p role="status">
-                  {workspacePreview ? 'Code de démonstration : 123456.' : 'Un code a été envoyé à l’adresse e-mail de votre compte.'}
-                </p>
-                <label>
-                  Code de vérification
-                  <input name="code" inputMode="numeric" autoComplete="one-time-code"
-                    pattern="[0-9]{6}" maxLength={6} value={code}
-                    onChange={event => setCode(event.target.value)} disabled={enCours} required />
-                </label>
-              </>
-            ) : (
-              <p>Recevez un code pour consulter votre profil.</p>
-            )}
-            {erreur && <p className="ws-error" role="alert">{erreur}</p>}
-            <div className="ws-actions">
-              <button className={codeEnvoye ? 'ws-btn' : 'ws-btn ws-btn--primary'} type="button"
-                disabled={enCours} onClick={() => void executer(envoyerCode)}>
-                {codeEnvoye ? 'Renvoyer le code' : 'Envoyer un code'}
-              </button>
-              {codeEnvoye && (
-                <button className="ws-btn ws-btn--primary" type="submit"
-                  disabled={enCours || !/^[0-9]{6}$/.test(code)}>
-                  Vérifier
-                </button>
-              )}
-            </div>
-          </form>
+          {erreur && <p className="ws-error" role="alert">{erreur}</p>}
+          <CodeEmailCard envoyer={envoyerCode} verifier={consulterProfil}
+            intro={workspacePreview ? 'Code de démonstration : 123456.' : undefined} />
         </section>
       )}
     </div>

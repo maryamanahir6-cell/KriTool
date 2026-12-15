@@ -45,6 +45,35 @@ class TwoFactorTest extends TestCase
     }
 
     
+    public function test_renvoi_et_expiration_exacte_malgre_le_delai_du_mail(): void
+    {
+        $user = $this->creerUtilisateur();
+        $this->creerCode($user);
+        $mails = \Illuminate\Support\Facades\Mail::mailer('array')->getSymfonyTransport();
+        $this->freezeTime();
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSent::class, fn () => $this->travel(8)->seconds());
+
+        $this->postJson('/api/2fa/renvoyer', ['email' => $user->email])
+            ->assertOk()->assertJsonPath('expires_in', 112);
+        $texte = $mails->messages()->last()->getOriginalMessage()->getTextBody();
+        preg_match('/\b(\d{6})\b/', $texte, $code);
+        $this->assertNotEmpty($code[1] ?? null);
+        $ancien = DB::table('codes_2fa')->where('utilisateur_id', $user->id)->oldest('id')->first();
+        $this->assertTrue((bool) $ancien->utilise);
+        $this->travel(111)->seconds();
+        $this->postJson('/api/2fa/verifier', ['email' => $user->email, 'code' => $code[1]])->assertOk();
+
+        $this->postJson('/api/2fa/renvoyer', ['email' => $user->email])->assertOk();
+        $texte = $mails->messages()->last()->getOriginalMessage()->getTextBody();
+        preg_match('/\b(\d{6})\b/', $texte, $suivant);
+        $this->assertNotEmpty($suivant[1] ?? null);
+        $this->postJson('/api/2fa/verifier', ['email' => $user->email, 'code' => $code[1]])
+            ->assertUnprocessable()->assertJsonPath('code', 'CODE_INCORRECT');
+        $this->travel(112)->seconds();
+        $this->postJson('/api/2fa/verifier', ['email' => $user->email, 'code' => $suivant[1]])
+            ->assertUnprocessable()->assertJsonPath('code', 'CODE_EXPIRE');
+    }
+
     public function test_verification_avec_code_correct(): void
     {
         $user = $this->creerUtilisateur();

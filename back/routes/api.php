@@ -8,6 +8,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Client\DashboardController;
 use App\Http\Controllers\Client\ProfilClientController;
 use App\Http\Controllers\Client\ReservationController;
+use App\Http\Controllers\Client\PaiementReservationController;
 use App\Http\Controllers\EvaluationController;
 use App\Http\Controllers\Partenaire\AnnonceController;
 use App\Http\Controllers\Partenaire\DemandeController;
@@ -72,6 +73,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/annonces/{annonceId}/abonnement', [AbonnementNotificationController::class, 'desabonnerObjet'])
         ->whereNumber('annonceId');
     Route::get('/client/dashboard', [DashboardController::class, 'index']);
+    Route::get('/client/reservations/{id}/paiement', [PaiementReservationController::class, 'afficher'])->whereNumber('id');
+    Route::post('/client/reservations/{id}/paiement', [PaiementReservationController::class, 'payer'])->whereNumber('id')->middleware('throttle:10,1');
     Route::post('/reservations', [ReservationController::class, 'creer'])->middleware('throttle:10,1');
     Route::patch('/reservations/{id}/annuler', [ReservationController::class, 'annuler'])->whereNumber('id');
 
@@ -122,13 +125,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/paiements-locations', [VersementController::class, 'paiementsLocations']);
     });
 
-    foreach (['notifications', 'partenaire/notifications'] as $prefix) {
-        Route::prefix($prefix)->group(function () {
-            Route::get('/', [NotificationController::class, 'index']);
-            Route::get('/count-non-lues', [NotificationController::class, 'compterNonLues']);
-            Route::patch('/lire-toutes', [NotificationController::class, 'marquerToutesCommeLues']);
-            Route::patch('/{id}/lire', [NotificationController::class, 'marquerCommeLue']);
-            Route::delete('/{id}', [NotificationController::class, 'supprimer']);
+    foreach (['notifications' => 'client', 'partenaire/notifications' => 'partenaire'] as $prefix => $espace) {
+        Route::prefix($prefix)->group(function () use ($espace) {
+            Route::get('/', [NotificationController::class, 'index'])->defaults('espace', $espace);
+            Route::get('/count-non-lues', [NotificationController::class, 'compterNonLues'])->defaults('espace', $espace);
+            Route::patch('/lire-toutes', [NotificationController::class, 'marquerToutesCommeLues'])->defaults('espace', $espace);
+            Route::patch('/{id}/lire', [NotificationController::class, 'marquerCommeLue'])->whereNumber('id')->defaults('espace', $espace);
+            Route::delete('/{id}', [NotificationController::class, 'supprimer'])->whereNumber('id')->defaults('espace', $espace);
         });
     }
 

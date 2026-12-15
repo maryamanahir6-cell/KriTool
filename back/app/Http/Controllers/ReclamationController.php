@@ -158,6 +158,22 @@ class ReclamationController extends Controller
         return response()->json($lignes);
     }
 
+    private function filtrerEspace($requete, Request $request): void
+    {
+        $donnees = $request->validate(['espace' => 'sometimes|required|in:client,partenaire']);
+        $espace = $donnees['espace'] ?? null;
+
+        if ($espace !== null) {
+            $user = $request->user();
+            abort_unless($user->hasActiveRole($espace), 403);
+            $requete->where($espace === 'client' ? 'r.client_id' : 'o.partenaire_id', $user->id);
+
+            if ($espace === 'partenaire') {
+                $requete->where('r.client_id', '!=', $user->id);
+            }
+        }
+    }
+
     /** GET /api/reclamations – mes réclamations (suivi). ?statut=en_cours|resolue */
     public function index(Request $request)
     {
@@ -166,6 +182,7 @@ class ReclamationController extends Controller
         $request->validate(['statut' => ['nullable', Rule::in(['en_cours', 'resolue'])]]);
 
         $requete = $this->requeteReclamations()->where('rc.auteur_id', $user->id);
+        $this->filtrerEspace($requete, $request);
         if ($request->filled('statut')) {
             $requete->where('rc.statut', $request->query('statut'));
         }
@@ -469,7 +486,9 @@ class ReclamationController extends Controller
     {
         $user = $this->utilisateurConnecte($request);
 
-        $r = $this->requeteReclamations()->where('rc.id', $id)->first();
+        $requete = $this->requeteReclamations()->where('rc.id', $id);
+        $this->filtrerEspace($requete, $request);
+        $r = $requete->first();
         abort_if(!$r || ((int) $r->auteur_id !== (int) $user->id && $user->role !== 'admin'), 404, 'Réclamation introuvable.');
 
         return response()->json($this->formater($r));

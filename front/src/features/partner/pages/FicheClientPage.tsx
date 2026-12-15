@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import './FicheClientPage.css';
 import { Link, useParams } from 'react-router-dom';
-import { consulterFicheClient } from '../../reservations/demandesPartenaire.api';
+import { consulterFicheClient, demanderCodeFicheClient } from '../../reservations/demandesPartenaire.api';
+import CodeEmailCard from '../../auth/components/CodeEmailCard';
 import {
   dateDemande,
   EnteteDemandes,
@@ -56,6 +57,7 @@ function PhotoEquipement({ url, nom }: { url?: string | null; nom: string }) {
 export function FicheClientVerifiee({ id, fermer }: { id: string; fermer?: () => void }) {
   const [fiche, setFiche] = useState<Awaited<ReturnType<typeof consulterFicheClient>>>();
   const [erreur, setErreur] = useState('');
+  const [verification, setVerification] = useState(false);
   const avisPublies = fiche?.avis ?? [];
   const retour = `/partner/demandes/${id}`;
 
@@ -66,7 +68,9 @@ export function FicheClientVerifiee({ id, fermer }: { id: string; fermer?: () =>
         if (actif) setFiche(valeur);
       })
       .catch(cause => {
-        if (actif) setErreur(cause instanceof Error ? cause.message : 'Impossible de charger la fiche client.');
+        if (!actif) return;
+        if ((cause as { code?: string })?.code === 'VERIFICATION_NECESSAIRE') setVerification(true);
+        else setErreur(cause instanceof Error ? cause.message : 'Impossible de charger la fiche client.');
       });
     return () => { actif = false; };
   }, [id]);
@@ -77,7 +81,12 @@ export function FicheClientVerifiee({ id, fermer }: { id: string; fermer?: () =>
         <EnteteDemandes titre="Fiche client" retour={retour} libelle="Retour à la demande" />
       )}
 
-      {!fiche && !erreur && <p role="status">Chargement…</p>}
+      {verification && <CodeEmailCard envoyer={() => demanderCodeFicheClient(id)} annuler={fermer}
+        verifier={async code => {
+          setFiche(await consulterFicheClient(id, code));
+          setVerification(false);
+        }} />}
+      {!fiche && !erreur && !verification && <p role="status">Chargement…</p>}
       {erreur && <p className="ws-error" role="alert">{erreur}</p>}
       {fiche && (
         <>

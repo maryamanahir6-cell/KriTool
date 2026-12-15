@@ -1,6 +1,8 @@
 <?php
 
 use App\Console\Commands\TraiterEvaluationsReservations;
+use App\Services\ConfirmationReservation;
+use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Partenaire\ArchiverAnnoncesExpirees;
 use Illuminate\Console\Application;
 use Illuminate\Foundation\Inspiring;
@@ -25,3 +27,16 @@ Schedule::command('annonces:archiver-expirees')
 Schedule::command('evaluations:traiter-cycle')
     ->everyMinute()
     ->withoutOverlapping();
+
+Artisan::command('reservations:renvoyer-confirmations', function () {
+    DB::table('emails_confirmation_reservation')
+        ->whereNull('envoye_at')
+        ->orderBy('reservation_id')
+        ->chunkById(50, function ($emails) {
+            foreach ($emails as $email) {
+                app(ConfirmationReservation::class)->envoyer($email->reservation_id);
+            }
+        }, 'reservation_id');
+});
+
+Schedule::command('reservations:renvoyer-confirmations')->everyMinute()->withoutOverlapping();

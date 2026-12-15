@@ -1,6 +1,6 @@
 <?php 
 namespace App\Http\Controllers;
-use App\Models\code2fa;
+use App\Services\CodeParEmail;
 use App\Models\Utilisateur;
 use App\Services\Session2faClient;
 use App\Services\Session2faPartenaire;
@@ -33,9 +33,9 @@ $data['roles']=[$data['role']];
 //creer utilsateur
 $user=Utilisateur::create($data);
 //envoyer le code de verif
-$this->envoyerCode($user);
-return response()->json(['message'=>'compte cree un code de vérification a été envoyé par email',
-'email'=>$user->email],201);
+$horloge = $this->envoyerCode($user);
+return response()->json(['message' => 'Un code de vérification a été envoyé par e-mail.',
+    'email' => $user->email] + $horloge, 201);
 
 }
 
@@ -62,80 +62,53 @@ public function connexion(Request $request){
     ]);
 }
 //genere le code a 6 chiffre
-private function envoyerCode(Utilisateur $user):void{
-    //pour invalier les anciens code $
-    code2fa::where('utilisateur_id',$user->id)->where('utilise',false)->update(['utilise'=>true]);
-    $minutes=(int) DB::table('parametres')->where('cle','duree_validite_code_2fa_min')->value('valeur')?:2;
-    $code =str_pad((string) random_int(0,999999),6,'0',STR_PAD_LEFT);
-    code2fa::create([
-        'utilisateur_id'=>$user->id,
-        'code_hash'=>Hash::make($code),
-        'expire_at'=>now()->addMinutes($minutes),
-        
-    ]);
-    //
-    Mail::raw("bonjour {$user->prenom},\n\nvotre code de vérification JIR est:{$code}\n
-    "
-    ."il est valable {$minutes} minutes.\n\n",
-    fn ($m)=>$m->to($user->email)->subject('Votre code de vérification de'));
-    
+private function envoyerCode(Utilisateur $user): array
+{
+    [$code, $expiration] = CodeParEmail::generer($user->id);
+    $secondes = CodeParEmail::DUREE_SECONDES;
+    Mail::raw(
+        "Bonjour {$user->prenom},\n\nVotre code de vérification KriTool est : {$code}.\nIl est valable {$secondes} secondes.",
+        fn ($m) => $m->to($user->email)->subject('Votre code de vérification KriTool'),
+    );
+
+    return CodeParEmail::horloge($expiration);
 }
-//verifier le code POST/API/VERIFIER
-public function verifierCode(Request $request ){
-    $data=$request->validate(['email'=>'required|email',
-    'code'=>'required|digits:6'],);
-    $user=Utilisateur::where('email',$data['email'])->first();
-    $code =$user?Code2fa::where('utilisateur_id',$user->id)
-    ->where('utilise',false)
-    ->where('expire_at','>',now())
-    ->latest('id')
-    ->first()
-    :null;
-    if(!$code){
-        //422 LE SRVEUR A BIEN RECU LA REQUETE MS NE PEUT APS LA TRAITE CAR IL NE RESPECTE PAS LES REGLE
-        return response()->json(['message'=>'code expire ou invalide demandez un nouveau code'],422);
 
+public function verifierCode(Request $request)
+{
+    $data = $request->validate(['email' => 'required|email', 'code' => 'required|digits:6']);
+    $user = Utilisateur::where('email', $data['email'])->first();
+    $erreur = $user ? CodeParEmail::verifier($user->id, null, null, $data['code']) : ['code' => 'CODE_EXPIRE'];
+
+    if ($erreur !== []) {
+        $message = match ($erreur['code']) {
+            'CODE_INCORRECT' => 'Code incorrect.',
+            'CODE_TENTATIVES_MAX' => 'Trop de tentatives. Demandez un nouveau code.',
+            default => 'Le code a expiré. Demandez un nouveau code.',
+        };
+        return response()->json($erreur + ['message' => $message], $erreur['code'] === 'CODE_TENTATIVES_MAX' ? 429 : 422);
     }
-    //le nombre d'essais
-    $essaisMax=(int) DB::table('parametres')->where('cle','essais_max_2fa')->value('valeur')?:3;
 
-    if (!Hash::check($data['code'], $code->code_hash)) {
-    $code->increment('essais');
-
-    if ($code->essais >= $essaisMax) {
-        return response()->json([
-            'message' => 'Trop de tentatives. Demandez un nouveau code.'
-        ], 429);
+    if ($user->statut_compte === 'suspendu') {
+        return response()->json(['message' => 'Votre compte est suspendu.'], 403);
     }
 
     return response()->json([
-        'message' => 'Code incorrect.'
-    ], 422);
+        'message' => 'Connexion réussie',
+        'token' => $user->createToken('auth')->plainTextToken,
+        'utilisateur' => $user->only(['id', 'nom', 'prenom', 'surnom', 'email']),
+    ]);
 }
-    if(!Hash::check($data['code'],$code->code_hash)){
-        $code->increment('essais');
-        return response()->json(['message'=>'code incorrect'],422);
-    }
-    if($user->statut_compte=='suspendu'){
-        return response()->json(['message'=>'votre compte est suspendu'],403);
-    }
-    //on update le code utilser
-    $code->update(['utilise'=>true]);
-    return response()->json(['message'=>'Connexion réussie',
-    'token'=>$user->createToken('auth')->plainTextToken,
-     'utilisateur'=>$user->only(['id','nom','prenom','surnom','email']),]);
 
-}   
+public function renvoyerCode(Request $request)
+{
+    $data = $request->validate(['email' => 'required|email']);
+    $user = Utilisateur::where('email', $data['email'])->first();
+    $horloge = $user && $user->statut_compte !== 'suspendu'
+        ? $this->envoyerCode($user)
+        : CodeParEmail::horloge(CodeParEmail::expiration());
 
-// POST /API/2FA/RENVOYER
-public function renvoyerCode(Request $request){
-    $data=$request->validate(['email'=>'required|email']);
-    $user=Utilisateur::where('email',$data['email'])->first();
-    if($user && $user->statut_compte!=='suspendu'){
-        $this->envoyerCode($user);
-    }
-    return response()->json(['message'=>'un nouveau code a ete envoyer']);
-    
+    return response()->json(['message' => 'Un nouveau code a été envoyé.'] + $horloge);
 }
 
 //la fonction de deconnection POST/API/deconnexion
@@ -357,51 +330,73 @@ public function changerEspace(Request $request)
     ]);
 }
 // pour le mot de pase oublier
-public function envoyerCodeReset(Request $request){
-      $data=$request->validate(['email'=>'required|email']); 
-       $user=Utilisateur::where('email',$data['email'])->first();
-        if($user && $user->statut_compte!=='suspendu'){
-              
-        $code=str_pad((string) random_int(0,999999),6,'0',STR_PAD_LEFT);
-        Cache::store('file')->put('reset_code:'.strtolower($user->email),
-                             ['hash'=>Hash::make($code),'essais'=>0], now()->addMinutes(2));
-
-        Cache::store('file')->forget('reset_token:'.strtolower($user->email));
-        Mail::raw("Bonjour {$user->prenom},\n\nVotre code de réinitialisation du mot de passe JIR est : {$code}\n"
-            ."Il est valable 2 minutes.\n\n",
+public function envoyerCodeReset(Request $request)
+{
+    $data = $request->validate(['email' => 'required|email']);
+    $user = Utilisateur::where('email', $data['email'])->first();
+    $expiration = CodeParEmail::expiration();
+    if ($user && $user->statut_compte !== 'suspendu') {
+        $email = strtolower($user->email);
+        $cache = Cache::store('file');
+        $code = $cache->lock('reset_lock:' . $email)->block(5, function () use ($cache, $email, $expiration) {
+            $precedent = $cache->get('reset_code:' . $email);
+            do {
+                $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            } while (isset($precedent['hash']) && Hash::check($code, $precedent['hash']));
+            $cache->put('reset_code:' . $email, [
+                'hash' => Hash::make($code), 'essais' => 0, 'expire_at' => $expiration->timestamp,
+            ], $expiration);
+            $cache->forget('reset_token:' . $email);
+            return $code;
+        });
+        $secondes = CodeParEmail::DUREE_SECONDES;
+        Mail::raw("Bonjour {$user->prenom},\n\nVotre code de réinitialisation du mot de passe KriTool est : {$code}.\nIl est valable {$secondes} secondes.",
             fn ($m) => $m->to($user->email)->subject('Votre code de réinitialisation du mot de passe'));
-        }
-        return response()->json(['message'=>'un code de réinitialisation a été envoyé. Vérifiez votre boîte de réception.','email'=>$data['email']]);
     }
 
-     //POST /API/MOT-DE-PASSE/verifier-code
-     public function verifierCodeReset(Request $request){
-          $data=$request->validate(['email'=>'required|email',
-          'code'=>'required|digits:6']);
-          $cle='reset_code:'.strtolower($data['email']);
-           $etat=Cache::store('file')->get($cle);
-            if(!$etat){
-           return response()->json(['message'=>'Code expiré ou invalide. 
-           Demandez un nouveau code.'],422);
-    }
-    //le nombe des esaais max 
-    $essaisMax=(int) DB::table('parametres')->where('cle','essais_max_2fa')->value('valeur')?:3;
-    if(!Hash::check($data['code'],$etat['hash'])){
-        $etat['essais']++;
-        if($etat['essais']>=$essaisMax){
-            Cache::store('file')->forget($cle);
-            return response()->json(['message'=>'Trop de tentatives. 
-            Demandez un nouveau code.'],429);
-        }
-        Cache::store('file')->put($cle,$etat,now()->addMinutes(2));
-        return response()->json(['message'=>'Code incorrect.'],422);
-    }
-    //si le code est bon 
-    Cache::store('file')->forget($cle);
-    $jeton=Str::random(60);
-    Cache::store('file')->put('reset_token:'.strtolower($data['email']),Hash::make($jeton),now()->addMinutes(2));
-    return response()->json(['message'=>'Code vérifié','reset_token'=>$jeton]);
+    return response()->json(['message' => 'Un code de réinitialisation a été envoyé.', 'email' => $data['email']]
+        + CodeParEmail::horloge($expiration));
 }
+
+public function verifierCodeReset(Request $request)
+{
+    $data = $request->validate(['email' => 'required|email', 'code' => 'required|digits:6']);
+    $email = strtolower($data['email']);
+    $cle = 'reset_code:' . $email;
+    $cache = Cache::store('file');
+
+    return $cache->lock('reset_lock:' . $email)->block(5, function () use ($cache, $email, $cle, $data) {
+        $etat = $cache->get($cle);
+        if (!$etat || !isset($etat['expire_at']) || now()->timestamp >= $etat['expire_at']) {
+            return response()->json(['code' => 'CODE_EXPIRE', 'message' => 'Code expiré. Demandez un nouveau code.'], 422);
+        }
+
+        $maximum = CodeParEmail::essaisMaximum();
+        if (!Hash::check($data['code'], $etat['hash'])) {
+            $etat['essais']++;
+            $limite = $etat['essais'] >= $maximum;
+            if ($limite) {
+                $cache->forget($cle);
+            } else {
+                $cache->put($cle, $etat, \Illuminate\Support\Carbon::createFromTimestamp($etat['expire_at']));
+            }
+
+            return response()->json([
+                'code' => $limite ? 'CODE_TENTATIVES_MAX' : 'CODE_INCORRECT',
+                'message' => $limite ? 'Trop de tentatives. Demandez un nouveau code.' : 'Code incorrect.',
+                'attempts' => $etat['essais'],
+                'max_attempts' => $maximum,
+            ], $limite ? 429 : 422);
+        }
+
+        $cache->forget($cle);
+        $jeton = Str::random(60);
+        $cache->put('reset_token:' . $email, Hash::make($jeton), CodeParEmail::expiration());
+
+        return response()->json(['message' => 'Code vérifié', 'reset_token' => $jeton]);
+    });
+}
+
 //POST/API/MOT-DE6PASSE/
 public function reinitialiserMotDePasse(Request $request){
     //recuperation des donnees

@@ -44,15 +44,15 @@ private function creerAnnonce(
     string $statut = 'active',
     int $archive = 0,
     ?string $dateFin = null,
-    ?string $dateDebut = null
+    ?string $dateDebut = null,
+    ?int $partenaireId = null
 ): int {
     $objetId = DB::table('objets')->insertGetId([
-        'partenaire_id' => $this->partenaire->id,
+        'partenaire_id' => $partenaireId ?? $this->partenaire->id,
         'categorie_id' => $categorieId,
         'nom' => $nom,
         'description' => 'Description de recherche',
         'etat' => 'bon',
-        'quantite' => 1,
         'caution' => 100,
         'archive' => $archive,
         'created_at' => now(),
@@ -108,7 +108,6 @@ private function creerReservation(
     return DB::table('reservations')->insertGetId([
         'annonce_id' => $annonceId,
         'client_id' => $clientId,
-        'quantite' => 1,
         'date_debut' => $dateDebut,
         'date_fin' => $dateFin,
         'prix_total' => 50,
@@ -334,7 +333,6 @@ private function creerReservation(
 
         $premiereDemande = [
             'annonce_id' => $annonceId,
-            'quantite' => 1,
             'date_debut' => now()->addDays(2)->toDateString(),
             'date_fin' => now()->addDays(4)->toDateString(),
             'mode_recuperation' => 'main',
@@ -361,6 +359,99 @@ private function creerReservation(
                 'message',
                 'Cet objet a déjà une demande en attente ou une réservation en cours.'
             );
+    }
+
+    public function test_le_tarif_de_livraison_enregistre_est_applique_a_chaque_trajet(): void
+    {
+        $categorie = DB::table('categories')->value('id');
+        \Illuminate\Support\Facades\Storage::fake('public');
+        Sanctum::actingAs($this->partenaire);
+        $publication = $this->postJson('/api/partenaire/annonces', [
+            'nom' => 'Livraison à 20 MAD',
+            'categorie_id' => $categorie,
+            'description' => 'Un équipement avec livraison par trajet.',
+            'etat' => 'bon',
+            'caution' => 100,
+            'prix_par_jour' => 50,
+            'ville' => 'Tanger',
+            'date_dispo_debut' => now()->toDateString(),
+            'date_dispo_fin' => now()->addDays(30)->toDateString(),
+            'livraison_possible' => 1,
+            'frais_livraison' => 20,
+            'photos' => [\Illuminate\Http\UploadedFile::fake()->create('photo.jpg', 100, 'image/jpeg')],
+        ])->assertCreated();
+        $annonce = DB::table('annonces')->where('objet_id', $publication->json('annonce.objet_id'))->value('id');
+        $this->patchJson('/api/partenaire/annonces/' . $annonce, ['livraison_possible' => 1, 'frais_livraison' => -1])
+            ->assertUnprocessable();
+        $this->patchJson('/api/partenaire/annonces/' . $annonce, ['livraison_possible' => 1, 'frais_livraison' => 20])
+            ->assertOk();
+        $client = $this->creerClient();
+        Sanctum::actingAs($client);
+
+        foreach ([['main', 'main', 0], ['livraison', 'main', 20], ['livraison', 'livraison', 40]] as [$aller, $retour, $frais]) {
+            $id = $this->postJson('/api/reservations', [
+                'annonce_id' => $annonce,
+                'date_debut' => now()->addDay()->toDateString(),
+                'date_fin' => now()->addDay()->toDateString(),
+                'mode_recuperation' => $aller,
+                'mode_retour' => $retour,
+                'frais_livraison' => 1,
+                'quantite' => 9,
+                'mode_paiement' => 'en_ligne',
+            ])->assertCreated()->assertJsonPath('reservation.frais_livraison', $frais)
+                ->assertJsonPath('reservation.prix_total', 50)->json('reservation.reservation_id');
+            DB::table('reservations')->where('id', $id)->update(['statut' => 'annulee']);
+        }
+
+        Sanctum::actingAs($this->partenaire);
+        $this->patchJson('/api/partenaire/annonces/' . $annonce, ['frais_livraison' => 0])->assertOk();
+        $this->assertDatabaseHas('reservations', ['id' => $id, 'frais_livraison' => 40, 'mode_paiement' => 'en_ligne']);
+    }
+
+    public function test_un_compte_partenaire_et_client_ne_peut_reserver_que_chez_un_autre_partenaire(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+        $this->assertNotNull($categorieId);
+
+        $compte = $this->creerClient();
+        $compte->update(['roles' => ['partenaire', 'client']]);
+        $annoncePropre = $this->creerAnnonce('Objet propre', 'Tanger', $categorieId, partenaireId: $compte->id);
+        $annonceAutre = $this->creerAnnonce('Objet autre partenaire', 'Tanger', $categorieId);
+
+        Sanctum::actingAs($compte);
+        $this->getJson('/api/profile')
+            ->assertOk()
+            ->assertJsonPath('id', $compte->id)
+            ->assertJsonPath('role', 'client');
+        $this->getJson("/api/recherche/{$annoncePropre}")
+            ->assertOk()
+            ->assertJsonPath('partenaire_id', $compte->id);
+
+        $demande = [
+            'annonce_id' => $annoncePropre,
+            'partenaire_id' => $this->partenaire->id,
+            'client_id' => $this->partenaire->id,
+            'date_debut' => now()->addDay()->toDateString(),
+            'date_fin' => now()->addDays(2)->toDateString(),
+            'mode_recuperation' => 'main',
+            'mode_retour' => 'main',
+        ];
+        $reservationsAvant = DB::table('reservations')->count();
+        $notificationsAvant = DB::table('notifications')->count();
+
+        $this->postJson('/api/reservations', $demande)
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Vous ne pouvez pas réserver votre propre équipement.');
+        $this->assertDatabaseCount('reservations', $reservationsAvant);
+        $this->assertDatabaseCount('notifications', $notificationsAvant);
+
+        $demande['annonce_id'] = $annonceAutre;
+        $demande['partenaire_id'] = $compte->id;
+        $this->postJson('/api/reservations', $demande)->assertCreated();
+        $this->assertDatabaseHas('reservations', [
+            'annonce_id' => $annonceAutre,
+            'client_id' => $compte->id,
+        ]);
     }
 
     public function test_detail_public_retourne_une_annonce_active(): void

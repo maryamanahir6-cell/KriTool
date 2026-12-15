@@ -48,7 +48,6 @@ class PartenaireDemandesTest extends TestCase
             'categorie_id' => $categorieId,
             'nom' => 'Objet demande ' . Str::random(6),
             'etat' => 'bon',
-            'quantite' => 2,
             'caution' => 100,
             'archive' => 0,
             'created_at' => now(),
@@ -67,7 +66,6 @@ class PartenaireDemandesTest extends TestCase
         return DB::table('reservations')->insertGetId([
             'annonce_id' => $annonceId,
             'client_id' => $client->id,
-            'quantite' => 1,
             'date_debut' => now()->addDays(2)->toDateString(),
             'date_fin' => now()->addDays(4)->toDateString(),
             'prix_total' => 100,
@@ -78,6 +76,68 @@ class PartenaireDemandesTest extends TestCase
             'caution_montant' => 100,
             'created_at' => now(),
         ]);
+    }
+
+    public function test_confirmation_email_et_reglement_restent_lies_a_la_meme_reservation(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $client = $this->creerUtilisateur('client');
+        $client->update(['roles' => ['partenaire', 'client']]);
+        $tiers = $this->creerUtilisateur('client');
+        $autrePartenaire = $this->creerUtilisateur('partenaire');
+        $id = $this->creerReservationPour($partenaire, $client);
+        DB::table('reservations')->where('id', $id)->update(['frais_livraison' => 40]);
+
+        config(['app.frontend_url' => 'https://kritool.example']);
+        $mails = \Illuminate\Support\Facades\Mail::mailer('array')->getSymfonyTransport();
+        Sanctum::actingAs($partenaire);
+        $demande = '/api/partenaire/demandes/' . $id;
+        DB::table('codes_2fa')->insert([
+            'utilisateur_id' => $partenaire->id,
+            'reservation_id' => $id,
+            'usage_code' => 'session_demande',
+            'code_hash' => Hash::make('012345'),
+            'expire_at' => now()->addSeconds(120),
+        ]);
+        $this->postJson($demande . '/verifier-code', ['code' => '012345'])->assertOk();
+        $this->postJson($demande . '/accepter')->assertOk();
+        $this->postJson($demande . '/accepter')->assertUnprocessable();
+        $this->assertSame(1, DB::table('notifications')->where('reservation_id', $id)
+            ->where('action', 'payer_reservation')->count());
+        $this->assertCount(1, $mails->messages());
+        $message = $mails->messages()->last()->getOriginalMessage();
+        $this->assertSame($client->email, $message->getTo()[0]->getAddress());
+        $this->assertStringContainsString('https://kritool.example/dashboard/payments?reservation=' . $id, $message->getHtmlBody());
+        $this->assertStringContainsString('140,00 MAD', $message->getHtmlBody());
+        $this->getJson('/api/partenaire/paiements-locations')->assertOk()->assertJsonPath('impayes.0.id', $id);
+
+        $paiement = '/api/client/reservations/' . $id . '/paiement';
+        Sanctum::actingAs($tiers);
+        $this->getJson($paiement)->assertNotFound();
+        $this->postJson($paiement, ['cle_idempotence' => (string) Str::uuid()])->assertNotFound();
+        Sanctum::actingAs($autrePartenaire);
+        $this->getJson($paiement)->assertForbidden();
+        $this->getJson('/api/partenaire/paiements-locations')->assertOk()->assertJsonCount(0, 'data');
+
+        Sanctum::actingAs($client);
+        $this->getJson('/api/client/dashboard')->assertOk()
+            ->assertJsonPath('notifications.items.0.href', '/dashboard/payments?reservation=' . $id);
+        $this->getJson($paiement)->assertOk()->assertJsonPath('total_a_payer', 140)
+            ->assertJsonPath('caution', 100)->assertJsonPath('peut_payer', true);
+
+        $requete = ['cle_idempotence' => (string) Str::uuid(), 'montant' => 1, 'partenaire_id' => $tiers->id];
+        $reference = $this->postJson($paiement, $requete)->assertCreated()
+            ->assertJsonPath('paiement.montant', 140)->assertJsonPath('paiement.statut', 'confirme')
+            ->assertJsonPath('peut_payer', false)->json('paiement.reference_transaction');
+        $this->postJson($paiement, $requete)->assertOk()->assertJsonPath('paiement.reference_transaction', $reference);
+        $this->postJson($paiement, ['cle_idempotence' => (string) Str::uuid()])
+            ->assertOk()->assertJsonPath('paiement.reference_transaction', $reference);
+        $this->assertSame(1, DB::table('paiements')->where('reservation_id', $id)->count());
+
+        Sanctum::actingAs($partenaire);
+        $this->getJson('/api/partenaire/paiements-locations')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.reference_transaction', $reference)
+            ->assertJsonPath('total_recu', 134)->assertJsonCount(0, 'impayes');
     }
 
     public function test_partenaire_liste_uniquement_les_demandes_de_ses_annonces(): void

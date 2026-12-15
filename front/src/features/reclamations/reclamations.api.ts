@@ -44,9 +44,18 @@ const json = async <T>(response: Response): Promise<T> => {
   return data as T;
 };
 
-export async function listerReclamations(statut: StatutReclamation | '', signal?: AbortSignal) {
-  const filtre = statut ? `?statut=${statut}` : '';
-  const data = await json<Reclamation[]>(await requete(`/reclamations${filtre}`, { signal }));
+type EspaceReclamation = 'client' | 'partenaire';
+
+export async function consulterReclamation(id: string, signal?: AbortSignal, espace?: EspaceReclamation) {
+  const filtre = espace ? '?espace=' + espace : '';
+  return json<Reclamation>(await requete('/reclamations/' + encodeURIComponent(id) + filtre, { signal }));
+}
+
+export async function listerReclamations(statut: StatutReclamation | '', signal?: AbortSignal, espace?: EspaceReclamation) {
+  const filtres = new URLSearchParams();
+  if (statut) filtres.set('statut', statut);
+  if (espace) filtres.set('espace', espace);
+  const data = await json<Reclamation[]>(await requete('/reclamations?' + filtres, { signal }));
   if (!Array.isArray(data)) throw new Error('La liste des réclamations reçue est invalide.');
   return data;
 }

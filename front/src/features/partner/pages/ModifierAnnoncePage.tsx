@@ -26,6 +26,8 @@ type ChampsFormulaire = {
 
   caution: string;
 
+  livraison_possible: boolean;
+  frais_livraison: string;
   prix_par_jour: string;
   ville: string;
   date_dispo_debut: string;
@@ -42,6 +44,8 @@ const etatInitial: ChampsFormulaire = {
 
   caution: '0',
 
+  livraison_possible: false,
+  frais_livraison: '0',
   prix_par_jour: '',
   ville: '',
   date_dispo_debut: '',
@@ -59,6 +63,8 @@ function champsDepuisAnnonce(annonce: AnnoncePartenaire): ChampsFormulaire {
 
     caution: String(annonce.caution),
 
+    livraison_possible: Boolean(annonce.livraison_possible),
+    frais_livraison: String(annonce.frais_livraison),
     prix_par_jour: String(annonce.prix_par_jour),
     ville: annonce.ville,
     date_dispo_debut: annonce.date_dispo_debut,
@@ -232,6 +238,8 @@ function Edition({ listingId }: { listingId?: string }) {
         caution: Number(champs.caution),
 
         prix_par_jour: Number(champs.prix_par_jour),
+        livraison_possible: (champs.livraison_possible ? 1 : 0) as 0 | 1,
+        frais_livraison: champs.livraison_possible ? Number(champs.frais_livraison) : 0,
         ville: champs.ville.trim(),
         date_dispo_debut: champs.date_dispo_debut,
         date_dispo_fin: champs.date_dispo_fin,
@@ -319,6 +327,17 @@ function Edition({ listingId }: { listingId?: string }) {
                 <label>Prix par jour (MAD)
                 <input name="prix_par_jour" type="number" min="0.01" step="0.01" value={champs.prix_par_jour} onChange={(event) => modifierChamp('prix_par_jour', event.target.value)} required />
               </label>
+                <label>
+                  <input type="checkbox" checked={champs.livraison_possible}
+                    onChange={(event) => setChamps(courants => ({ ...courants, livraison_possible: event.target.checked }))} />
+                  Livraison possible
+                </label>
+                {champs.livraison_possible && (
+                  <label>Prix de livraison par trajet (MAD)
+                    <input type="number" min="0" max="99999999" step="0.01" required
+                      value={champs.frais_livraison} onChange={(event) => modifierChamp('frais_livraison', event.target.value)} />
+                  </label>
+                )}
                 <label>Caution (MAD)
                 <input name="caution" type="number" min="0" step="0.01" value={champs.caution} onChange={(event) => modifierChamp('caution', event.target.value)} required />
               </label>

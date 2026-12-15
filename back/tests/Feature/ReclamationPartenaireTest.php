@@ -45,7 +45,6 @@ class ReclamationPartenaireTest extends TestCase
             'categorie_id' => $categorieId,
             'nom' => 'Objet réclamation ' . Str::random(8),
             'etat' => 'bon',
-            'quantite' => 2,
             'caution' => 100,
             'archive' => 0,
             'created_at' => now(),
@@ -64,7 +63,6 @@ class ReclamationPartenaireTest extends TestCase
         return DB::table('reservations')->insertGetId([
             'annonce_id' => $annonceId,
             'client_id' => $client->id,
-            'quantite' => 1,
             'date_debut' => now()->addDays(2)->toDateString(),
             'date_fin' => now()->addDays(4)->toDateString(),
             'prix_total' => 100,

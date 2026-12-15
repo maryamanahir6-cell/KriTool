@@ -1,3 +1,4 @@
+import type { HorlogeServeur } from '../auth/components/CodeEmailCard';
 import { chargerAnnoncesPartenaire, requetePartenaire } from '../annonces/annonces.api';
 
 export type StatutDemande =
@@ -20,7 +21,6 @@ export type DemandeRecue = {
   date_debut: string;
   date_fin: string;
   statut: StatutDemande;
-  quantite?: number | null;
   mode_recuperation?: string | null;
   mode_retour?: string | null;
   mode_paiement?: string | null;
@@ -169,7 +169,7 @@ export async function lireDemande(id: string, signal: AbortSignal) {
 }
 
 export const demanderCode = (id: string, _action: ActionVerifiee) =>
-  envoyer<{ expires_in?: number; max_attempts?: number }>(
+  envoyer<HorlogeServeur>(
     `${chemin(id)}/envoyer-code`,
     'POST',
   );
@@ -186,14 +186,18 @@ export const accepterDemande = (id: string) =>
 export const refuserDemande = (id: string, motif_refus: string) =>
   envoyer<void>(`${chemin(id)}/refuser`, 'PATCH', { motif_refus });
 
-export async function consulterFicheClient(id: string) {
+export const demanderCodeFicheClient = (id: string) =>
+  envoyer<HorlogeServeur>(`${chemin(id)}/client/envoyer-code`, 'POST');
+
+export async function consulterFicheClient(id: string, code?: string) {
   const client = `${chemin(id)}/client`;
 
   type JetonFiche = { fiche_client_token?: string };
   const verification = donnees(
     await envoyer<Enveloppe<JetonFiche> | JetonFiche>(
-      `${client}/autoriser`,
+      client + (code ? '/verifier-code' : '/autoriser'),
       'POST',
+      code ? { code } : undefined,
     ),
   );
 

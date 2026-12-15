@@ -40,7 +40,6 @@ class AnnonceController extends Controller
             'modele'       => 'nullable|string|max:80',
             'etat'         => 'required|in:neuf,bon,use',
             'caution'      => 'required|numeric|min:0|max:99999999',
-            'valeur'       => 'nullable|numeric|min:0|max:99999999',
 
             // Annonce
             'prix_par_jour' => 'required|numeric|gt:0|max:99999999',
@@ -90,9 +89,7 @@ class AnnonceController extends Controller
                     'marque' => $d['marque'] ?? null,
                     'modele' => $d['modele'] ?? null,
                     'etat' => $d['etat'],
-                    'quantite' => 1,
                     'caution' => $d['caution'],
-                    'valeur' => $d['valeur'] ?? null,
                     'archive' => 0,
                     'created_at' => now(),
                 ]);
@@ -236,9 +233,7 @@ class AnnonceController extends Controller
                 'o.marque',
                 'o.modele',
                 'o.etat',
-                'o.quantite',
                 'o.caution',
-                'o.valeur',
                 'o.photo',
                 'c.id as categorie_id',
                 'c.nom as categorie',
@@ -269,11 +264,8 @@ class AnnonceController extends Controller
             'marque' => $a->marque,
             'modele' => $a->modele,
             'etat' => $a->etat,
-            'quantite' => (int) $a->quantite,
             'caution' => (float) $a->caution,
-            'valeur' => $a->valeur !== null
-                ? (float) $a->valeur
-                : null,
+
             'categorie_id' => (int) $a->categorie_id,
             'categorie' => $a->categorie,
             'ville' => $a->ville,
@@ -428,7 +420,6 @@ class AnnonceController extends Controller
             'modele' => 'sometimes|nullable|string|max:80',
             'etat' => 'sometimes|required|in:neuf,bon,use',
             'caution' => 'sometimes|required|numeric|min:0|max:99999999',
-            'valeur' => 'sometimes|nullable|numeric|min:0|max:99999999',
 
             // Annonce
             'prix_par_jour' => 'sometimes|required|numeric|gt:0|max:99999999',
@@ -479,6 +470,10 @@ class AnnonceController extends Controller
 
         if (!$livraison) {
             $d['frais_livraison'] = 0;
+        } elseif (array_key_exists('frais_livraison', $d) && $d['frais_livraison'] === null) {
+            throw ValidationException::withMessages([
+                'frais_livraison' => ['Indiquez le prix de livraison par trajet.'],
+            ]);
         }
 
         // Champs à modifier
@@ -490,7 +485,6 @@ class AnnonceController extends Controller
             'modele',
             'etat',
             'caution',
-            'valeur',
         ];
 
         $champsAnnonce = [
@@ -600,10 +594,11 @@ class AnnonceController extends Controller
                     $ann['livraison_possible'] = $livraison ? 1 : 0;
                 }
 
-                $objet['quantite'] = 1;
-                DB::table('objets')
-                    ->where('id', $annonce->objet_id)
-                    ->update($objet);
+                if ($objet !== []) {
+                    DB::table('objets')
+                        ->where('id', $annonce->objet_id)
+                        ->update($objet);
+                }
 
                 if (!empty($ann)) {
                     DB::table('annonces')

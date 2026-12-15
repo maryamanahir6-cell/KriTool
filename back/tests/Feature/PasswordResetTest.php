@@ -59,7 +59,7 @@ class PasswordResetTest extends TestCase
             ->once()
             ->withArgs(function ($message, $callback) use (&$code) {
 
-                preg_match('/réinitialisation du mot de passe JIR est : (\d{6})/', $message, $matches);
+                preg_match('/réinitialisation du mot de passe KriTool est : (\d{6})/', $message, $matches);
 
                 if (isset($matches[1])) {
                     $code = $matches[1];

@@ -35,9 +35,7 @@ export type AnnoncePartenaire = {
   marque: string | null;
   modele: string | null;
   etat: string;
-  quantite: number;
   caution: number;
-  valeur: number | null;
   categorie_id: number;
   categorie: string;
   ville: string;
@@ -72,7 +70,6 @@ const messagesErreurApi: Record<string, string> = {
   OBJET_DEJA_RESERVE: 'Cet objet a déjà une réservation active.',
   PROFIL_ACCES_EXPIRE: 'L’autorisation de consultation a expiré. Demandez un nouveau code.',
   SERVICE_INDISPONIBLE: 'Le service est momentanément indisponible. Réessayez dans quelques instants.',
-  STOCK_INSUFFISANT: 'Le stock est insuffisant pour cette période.',
 };
 
 function messageErreurHttp(status: number): string {
@@ -107,11 +104,11 @@ export async function requetePartenaire<T>(path: string, init: RequestInit = {})
     if (response.status === 401) throw new Error('Ta session a expiré. Reconnecte-toi.');
     if (response.status === 403) throw new Error('Cette action est réservée aux partenaires.');
 
-    const body = result as { errors?: Record<string, string[]>; message?: string; code?: string } | null;
+    const body = result as { errors?: Record<string, string[]>; message?: string; code?: string; attempts?: number; max_attempts?: number } | null;
     const errors = body?.errors ? Object.values(body.errors).flat() : [];
     throw Object.assign(
       new Error(errors.join(' ') || body?.message || `La requête a échoué (HTTP ${response.status}).`),
-      { status: response.status, code: body?.code },
+      { status: response.status, code: body?.code, attempts: body?.attempts, max_attempts: body?.max_attempts },
     );
   }
 
@@ -135,6 +132,8 @@ export async function chargerAnnoncePartenaire(id: number, signal: AbortSignal):
 }
 
 export type ModificationAnnonce = {
+  livraison_possible?: 0 | 1;
+  frais_livraison?: number;
   nom: string;
   categorie_id: number;
   description: string;
@@ -223,9 +222,7 @@ export async function publierAnnonce(fields: AnnonceFields, photos: File[]): Pro
     marque: fields.marque.trim(),
     modele: fields.modele.trim(),
     etat: fields.etat,
-    quantite: fields.quantite,
     caution: fields.caution,
-    valeur: fields.valeur,
     prix_par_jour: fields.prix,
     ville: fields.ville.trim(),
     date_dispo_debut: fields.debut,

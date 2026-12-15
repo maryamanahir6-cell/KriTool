@@ -24,7 +24,7 @@ export const typesReclamation: Record<TypeReclamation, string> = {
 
 export const statutsReclamation: Record<StatutReclamation, string> = {
   en_cours: 'En cours',
-  resolue: 'Traitée',
+  resolue: 'Résolue',
 };
 
 export type Reclamation = {

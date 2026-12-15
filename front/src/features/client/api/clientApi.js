@@ -195,3 +195,19 @@ export async function markNotificationRead(id) {
 export async function markAllNotificationsRead() {
   return patchNotificationRead("lire-toutes");
 }
+
+export async function chargerPaiementReservation(id, token, { signal, cle } = {}) {
+  const response = await fetch(`${API_BASE_URL || "/api"}/client/reservations/${encodeURIComponent(id)}/paiement`, {
+    method: cle ? "POST" : "GET",
+    signal,
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
+      ...(cle ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(cle ? { body: JSON.stringify({ cle_idempotence: cle }) } : {}),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || "Impossible de charger le paiement.");
+  return data;
+}

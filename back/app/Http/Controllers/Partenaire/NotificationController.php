@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Partenaire;
 use App\Http\Controllers\Controller;
+use App\Services\NotificationsEspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class NotificationController extends Controller
@@ -34,30 +35,14 @@ class NotificationController extends Controller
         ]
     ];
 
-    private function notificationsVisiblesPour($user)
+    private function notificationsVisiblesPour(Request $request)
     {
-        $query = DB::table('notifications')
-            ->where('utilisateur_id', $user->id);
-
-        if ($user->role !== 'admin') {
-            $query->where(function ($query) use ($user) {
-                $query->where('type', '!=', 'reclamation')
-                    ->orWhereExists(function ($subquery) use ($user) {
-                        $subquery->selectRaw('1')
-                            ->from('reclamations as reclamation_auteur')
-                            ->whereColumn('reclamation_auteur.id', 'notifications.reclamation_id')
-                            ->where('reclamation_auteur.auteur_id', $user->id);
-                    });
-            });
-        }
-
-        return $query;
+        return NotificationsEspace::pour($request->user(), $request->route('espace'));
     }
 
     // Afficher les notifications avec les filtres
     public function index(Request $request)
     {
-        $user = $request->user();
 
         $request->validate([
             'categorie' => 'nullable|in:toutes,reservations,retours,evaluations,emails,paiements,premium',
@@ -65,7 +50,7 @@ class NotificationController extends Controller
             'periode' => 'nullable|in:toutes,aujourd_hui,7_jours'
         ]);
 
-        $query = $this->notificationsVisiblesPour($user);
+        $query = $this->notificationsVisiblesPour($request);
 
         // 1. Filtrer par catégorie
         $categorie = $request->input('categorie', 'toutes');
@@ -101,6 +86,10 @@ class NotificationController extends Controller
         // Récupérer les notifications les plus récentes
         $notifications = $query
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->select('notifications.*')
+            ->addSelect(['reservation_statut' => DB::table('reservations')
+                ->whereColumn('reservations.id', 'notifications.reservation_id')->select('statut')])
             ->paginate(15);
 
         // Ajouter la catégorie lisible pour le frontend
@@ -115,7 +104,7 @@ class NotificationController extends Controller
         return response()->json([
             'message' => 'Notifications récupérées avec succès.',
             'total' => $notifications->total(),
-            'non_lues' => $this->notificationsVisiblesPour($user)
+            'non_lues' => $this->notificationsVisiblesPour($request)
                 ->where('lu', 0)
                 ->count(),
             'notifications' => $notifications
@@ -137,7 +126,7 @@ class NotificationController extends Controller
     // Compter les notifications non lues
     public function compterNonLues(Request $request)
     {
-        $total = $this->notificationsVisiblesPour($request->user())
+        $total = $this->notificationsVisiblesPour($request)
             ->where('lu', 0)
             ->count();
 
@@ -149,8 +138,7 @@ class NotificationController extends Controller
     // Marquer une notification comme lue
     public function marquerCommeLue(Request $request, int $id)
     {
-        $user = $request->user();
-        $notification = $this->notificationsVisiblesPour($user)
+        $notification = $this->notificationsVisiblesPour($request)
             ->where('id', $id)
             ->first();
 
@@ -160,7 +148,7 @@ class NotificationController extends Controller
             ], 404);
         }
 
-        $this->notificationsVisiblesPour($user)
+        $this->notificationsVisiblesPour($request)
             ->where('id', $id)
             ->update(['lu' => 1]);
 
@@ -172,7 +160,7 @@ class NotificationController extends Controller
     // Marquer toutes les notifications comme lues
     public function marquerToutesCommeLues(Request $request)
     {
-        $this->notificationsVisiblesPour($request->user())
+        $this->notificationsVisiblesPour($request)
             ->where('lu', 0)
             ->update(['lu' => 1]);
 
@@ -184,7 +172,7 @@ class NotificationController extends Controller
     // Supprimer une notification
     public function supprimer(Request $request, int $id)
     {
-        $deleted = $this->notificationsVisiblesPour($request->user())
+        $deleted = $this->notificationsVisiblesPour($request)
             ->where('id', $id)
             ->delete();
 

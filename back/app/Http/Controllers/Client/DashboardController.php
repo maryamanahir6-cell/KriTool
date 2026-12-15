@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Services\NotificationsEspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -59,7 +60,6 @@ class DashboardController extends Controller
             ->get([
                 'r.id',
                 'r.annonce_id',
-                'r.quantite',
                 'r.date_debut',
                 'r.date_fin',
                 'r.statut',
@@ -200,18 +200,8 @@ class DashboardController extends Controller
             'compte' => 'Compte',
         ];
 
-        $notifications = DB::table('notifications')
-            ->leftJoin('reservations as notification_reservation', 'notification_reservation.id', '=', 'notifications.reservation_id')
-            ->where('notifications.utilisateur_id', $user->id)
-            ->where(function ($query) use ($user) {
-                $query->where('notifications.type', '!=', 'reclamation')
-                    ->orWhereExists(function ($subquery) use ($user) {
-                        $subquery->selectRaw('1')
-                            ->from('reclamations as reclamation_auteur')
-                            ->whereColumn('reclamation_auteur.id', 'notifications.reclamation_id')
-                            ->where('reclamation_auteur.auteur_id', $user->id);
-                    });
-            });
+        $notifications = NotificationsEspace::pour($user, 'client')
+            ->leftJoin('reservations as notification_reservation', 'notification_reservation.id', '=', 'notifications.reservation_id');
 
         $nonLues = (clone $notifications)->where('notifications.lu', 0)->count();
         $dernieres = $notifications
@@ -222,6 +212,11 @@ class DashboardController extends Controller
                 'notifications.id',
                 'notifications.type',
                 'notifications.message',
+                Schema::hasColumn('notifications', 'action')
+                    ? 'notifications.action'
+                    : DB::raw('NULL as action'),
+                'notifications.reservation_id',
+                'notifications.reclamation_id',
                 'notifications.created_at',
                 'notifications.lu',
                 'notification_reservation.statut as reservation_statut',
@@ -246,9 +241,12 @@ class DashboardController extends Controller
                 'annonce' => 'announcement',
                 default => 'other',
             },
-            'href' => $n->type === 'reservation' && $n->reservation_statut === 'refusee'
-                ? '/dashboard/reservations?statut=refusee'
-                : null,
+            'href' => match (true) {
+                $n->type === 'reclamation' => '/dashboard/claims' . ($n->reclamation_id ? '?reclamation=' . $n->reclamation_id : ''),
+                $n->action === 'payer_reservation' && $n->reservation_id !== null => '/dashboard/payments?reservation=' . $n->reservation_id,
+                $n->type === 'reservation' && $n->reservation_statut === 'refusee' => '/dashboard/reservations?statut=refusee',
+                default => null,
+            },
             'read' => (bool) $n->lu,
         ]);
 

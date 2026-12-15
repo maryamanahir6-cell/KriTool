@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   ClipboardList,
@@ -10,7 +10,7 @@ import {
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import FormulaireReclamation from '../../reclamations/FormulaireReclamation';
 import {
-  listerDossiersReclamables, listerReclamations, telechargerPieceJointe,
+  consulterReclamation, listerDossiersReclamables, listerReclamations, telechargerPieceJointe,
 } from '../../reclamations/reclamations.api';
 import {
   statutsReclamation, type DossierReclamable, type Reclamation, type StatutReclamation,
@@ -23,8 +23,13 @@ export default function ReclamationsPage() {
   const [params] = useSearchParams();
   const location = useLocation();
   const espacePartenaire = location.pathname.startsWith('/partner');
+  const espace = espacePartenaire ? 'partenaire' : 'client';
   const cheminEspace = espacePartenaire ? '/partner/overview' : '/dashboard/overview';
   const [statut, setStatut] = useState<StatutReclamation>('en_cours');
+  const idCible = params.get('reclamation');
+  const [cible, setCible] = useState<Reclamation | null>(null);
+  const dossierCible = useRef<HTMLLIElement>(null);
+  const [erreurCible, setErreurCible] = useState('');
   const [reclamations, setReclamations] = useState<Reclamation[]>();
   const [dossiers, setDossiers] = useState<DossierReclamable[]>();
   const [erreur, setErreur] = useState('');
@@ -35,18 +40,18 @@ export default function ReclamationsPage() {
   useEffect(() => {
     const controller = new AbortController();
     setReclamations(undefined);
-    listerReclamations(statut, controller.signal)
+    listerReclamations(statut, controller.signal, espace)
       .then(data => { if (!controller.signal.aborted) { setReclamations(data); setErreur(''); } })
       .catch(cause => { if (!controller.signal.aborted) setErreur(erreurDemande(cause)); });
     return () => controller.abort();
-  }, [statut, tentative]);
+  }, [statut, tentative, espace]);
 
   useEffect(() => {
     const controller = new AbortController();
     listerDossiersReclamables(controller.signal)
       .then(data => {
         if (!controller.signal.aborted) {
-          setDossiers(data);
+          setDossiers(data.filter(dossier => dossier.mon_role === espace));
           setErreurDossiers('');
         }
       })
@@ -54,7 +59,36 @@ export default function ReclamationsPage() {
         if (!controller.signal.aborted) setErreurDossiers(erreurDemande(cause));
       });
     return () => controller.abort();
-  }, [tentative]);
+  }, [tentative, espace]);
+
+  useEffect(() => {
+    setCible(null);
+    setErreurCible('');
+    if (!idCible || !/^[1-9][0-9]*$/.test(idCible)) return;
+    const controller = new AbortController();
+    consulterReclamation(idCible, controller.signal, espace)
+      .then(item => {
+        if (controller.signal.aborted) return;
+        setCible(item);
+        setStatut(item.statut);
+      })
+      .catch(cause => {
+        if (!controller.signal.aborted) setErreurCible(erreurDemande(cause));
+      });
+
+    return () => controller.abort();
+  }, [idCible, tentative, espace]);
+
+  const affichees = cible?.statut === statut && String(cible.id) === idCible
+    ? [cible, ...(reclamations ?? []).filter(item => item.id !== cible.id)]
+    : reclamations;
+
+  useEffect(() => {
+    if (cible?.statut === statut && String(cible.id) === idCible) {
+      dossierCible.current?.scrollIntoView({ block: 'nearest' });
+      dossierCible.current?.focus({ preventScroll: true });
+    }
+  }, [cible, idCible, statut]);
 
   const apresDepot = useCallback((_: Reclamation, texte: string) => {
     setMessage(texte);
@@ -112,7 +146,7 @@ export default function ReclamationsPage() {
                 />
                 <select value={statut} onChange={event => setStatut(event.target.value as StatutReclamation)}>
                   {Object.entries(statutsReclamation).map(([valeur, libelle]) =>
-                    <option key={valeur} value={valeur}>{libelle}</option>)}
+                    <option key={valeur} value={valeur}>{valeur === 'resolue' ? 'Résolues' : libelle}</option>)}
                 </select>
               </span>
             </label>
@@ -124,19 +158,23 @@ export default function ReclamationsPage() {
             )}
           </div>
 
+          {erreurCible && <p className="ws-error" role="alert">{erreurCible}</p>}
           {erreur && <p className="ws-error" role="alert">{erreur}{' '}
             <button className="ws-btn" type="button" onClick={() => setTentative(value => value + 1)}>Réessayer</button>
           </p>}
           {!reclamations && !erreur && <p className="reclamations-loading" role="status">Chargement…</p>}
-          {reclamations?.length === 0 && (
+          {affichees?.length === 0 && (
             <div className="reclamations-empty-box" role="status">
               <Info size={18} aria-hidden="true" />
               <span>Aucune réclamation pour ce statut.</span>
             </div>
           )}
 
-          {reclamations && reclamations.length > 0 && <ul className="reclamations-liste">
-            {reclamations.map(item => <li key={item.id} className="reclamation-ligne">
+          {affichees && affichees.length > 0 && <ul className="reclamations-liste">
+            {affichees.map(item => <li key={item.id} className="reclamation-ligne"
+              ref={String(item.id) === idCible ? dossierCible : undefined}
+              tabIndex={String(item.id) === idCible ? -1 : undefined}
+              aria-current={String(item.id) === idCible ? 'true' : undefined}>
               <h3>{item.sujet}</h3>
               <span className={`ws-status ws-status--${item.statut === 'resolue' ? 'positive' : 'active'}`}>
                 {statutsReclamation[item.statut]}
