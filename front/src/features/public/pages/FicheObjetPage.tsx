@@ -502,12 +502,14 @@ export default function FicheObjetPage() {
   }
 
   const isPremium = Boolean(Number(annonce.premium));
-  const livraisonPossible = true;
-  const fraisLivraison = 25;
-  const libelleLivraison =
-    fraisLivraison > 0
-      ? `+${formatPrixMAD(fraisLivraison)}`
-      : "prix à confirmer";
+  const livraisonPossible =
+    annonce.livraison_possible === true ||
+    annonce.livraison_possible === "true" ||
+    Number(annonce.livraison_possible) === 1;
+  const fraisLivraison = Math.max(0, Number(annonce.frais_livraison) || 0);
+  const libelleLivraison = livraisonPossible
+    ? `${fraisLivraison > 0 ? "+" : ""}${formatPrixMAD(fraisLivraison)}`
+    : "non disponible";
   const prixJour = Number(annonce.prix_par_jour) || 0;
   const caution = Number(annonce.caution) || 0;
   const note =
@@ -891,7 +893,7 @@ export default function FicheObjetPage() {
                   }
                 >
                   <option value="main">Par main propre (0 MAD)</option>
-                  <option value="livraison">
+                  <option value="livraison" disabled={!livraisonPossible}>
                     Par livraison ({libelleLivraison})
                   </option>
                 </select>
@@ -905,7 +907,7 @@ export default function FicheObjetPage() {
                   }
                 >
                   <option value="main">Par main propre (0 MAD)</option>
-                  <option value="livraison">
+                  <option value="livraison" disabled={!livraisonPossible}>
                     Par livraison ({libelleLivraison})
                   </option>
                 </select>
