@@ -26,6 +26,7 @@ return [
     ],
     'premium' => [
         'simulation' => env('PREMIUM_SIMULATION', false),
+        'reminder_days' => env('PREMIUM_REMINDER_DAYS', 3),
     ],
 
 ];
