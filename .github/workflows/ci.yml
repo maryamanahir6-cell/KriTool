@@ -52,8 +52,11 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      - name: Importer le schéma de la base de test
+            - name: Importer le schéma de la base de test
         run: mysql -h 127.0.0.1 -uroot -psecret location_objets_test < database/testing/location_objets_test.sql
+
+      - name: Exécuter les migrations restantes
+        run: php artisan migrate --force
 
       - name: Lancer les tests
         run: php artisan test
