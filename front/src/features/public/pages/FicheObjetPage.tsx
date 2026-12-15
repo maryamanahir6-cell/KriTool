@@ -541,12 +541,14 @@ export default function FicheObjetPage() {
   }
 
   const isPremium = Boolean(Number(annonce.premium));
-  const livraisonPossible = true;
-  const fraisLivraison = 25;
-  const libelleLivraison =
-    fraisLivraison > 0
-      ? `+${formatPrixMAD(fraisLivraison)}`
-      : "prix à confirmer";
+  const livraisonPossible =
+    annonce.livraison_possible === true ||
+    annonce.livraison_possible === "true" ||
+    Number(annonce.livraison_possible) === 1;
+  const fraisLivraison = Math.max(0, Number(annonce.frais_livraison) || 0);
+  const libelleLivraison = livraisonPossible
+    ? `${fraisLivraison > 0 ? "+" : ""}${formatPrixMAD(fraisLivraison)}`
+    : "non disponible";
   const prixJour = Number(annonce.prix_par_jour) || 0;
   const caution = Number(annonce.caution) || 0;
   const note =
@@ -1023,11 +1025,73 @@ export default function FicheObjetPage() {
 
               <label className="kt-fiche__notice kt-fiche__proof">
                 <input
-                  type="checkbox"
-                  required
-                  checked={preuveAcceptee}
-                  onChange={(event) => setPreuveAcceptee(event.target.checked)}
-                />{" "}
+                  type="number"
+                  min="1"
+                  max={Number(annonce.quantite) || 1}
+                  value={quantite}
+                  onChange={(event) =>
+                    setQuantite(Math.max(1, Number(event.target.value) || 1))
+                  }
+                />
+              </label>
+            </div>
+
+            <div className="kt-recovery-grid">
+              <label>
+                <span>Récupération</span>
+                <select
+                  value={modeRecuperation}
+                  onChange={(event) =>
+                    setModeRecuperation(
+                      event.target.value as "main" | "livraison",
+                    )
+                  }
+                >
+                  <option value="main">Par main propre (0 MAD)</option>
+                  <option value="livraison" disabled={!livraisonPossible}>
+                    Par livraison ({libelleLivraison})
+                  </option>
+                </select>
+              </label>
+              <label>
+                <span>Retour</span>
+                <select
+                  value={modeRetour}
+                  onChange={(event) =>
+                    setModeRetour(event.target.value as "main" | "livraison")
+                  }
+                >
+                  <option value="main">Par main propre (0 MAD)</option>
+                  <option value="livraison" disabled={!livraisonPossible}>
+                    Par livraison ({libelleLivraison})
+                  </option>
+                </select>
+              </label>
+            </div>
+
+            <label className="kt-payment-choice">
+              <span>Mode de paiement</span>
+              <select
+                value={modePaiement}
+                onChange={(event) =>
+                  setModePaiement(event.target.value as "main" | "en_ligne")
+                }
+              >
+                <option value="main">Paiement en main propre</option>
+                <option value="en_ligne">Paiement en ligne</option>
+              </select>
+            </label>
+
+            <div className="kt-fiche__summary" aria-live="polite">
+              <div>
+                <span>Durée</span>
+                <strong>
+                  {nbJours > 0
+                    ? `${nbJours} jour${nbJours > 1 ? "s" : ""}`
+                    : "—"}
+                </strong>
+              </div>
+              <div>
                 <span>
                   J’enregistre l’état de l’objet avant et après utilisation comme
                   preuve.

@@ -1,5 +1,5 @@
 import { mockDashboard } from "../demo/mockDashboard";
-import { once } from "../../../shared/api/once";
+import { clearOnce, once } from "../../../shared/api/once";
 import { getSessionToken } from "../../auth/sessionToken";
 
 const DEMO_DELAY_MS = 250;

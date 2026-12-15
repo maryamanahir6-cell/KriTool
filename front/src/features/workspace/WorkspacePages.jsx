@@ -26,8 +26,12 @@ import {
 
 import { annulerReservation, fetchDashboardData } from "../client/api/clientApi";
 import {
+  authorizeClientProfile,
   fetchClientProfile,
+  getClientProfileVerification,
+  sendClientProfileCode,
   updateClientProfile,
+  verifyClientProfileCode,
 } from "../auth/api/profileApi";
 import { asset } from "../catalogue/catalogue.demo";
 import { chargerAnnoncesPartenaire } from "../annonces/annonces.api";
@@ -347,6 +351,16 @@ function ClientRentalList({
               <td>
                 {row.live ? (
                   <div className="ws-actions">
+                    {row.annonceId ? (
+                      <Link
+                        className="ws-inline"
+                        to={`/equipement/${row.annonceId}`}
+                      >
+                        Voir
+                      </Link>
+                    ) : (
+                      <span className="ws-muted">—</span>
+                    )}
                     {row.status === "Refusée" && (
                       <button
                         className="ws-inline ws-text-button"
@@ -695,6 +709,9 @@ export function RentalsPage({ section }) {
       await annulerReservation(id);
       setRechargementReservations((value) => value + 1);
     } catch (cause) {
+      if (cause?.status === 409) {
+        setRechargementReservations((value) => value + 1);
+      }
       setErreurAnnulation(
         cause?.status === 409
           ? "Cette demande a déjà été traitée. Son statut a été actualisé."
@@ -702,7 +719,6 @@ export function RentalsPage({ section }) {
             ? cause.message
             : "Impossible d’annuler cette réservation.",
       );
-      setRechargementReservations((value) => value + 1);
     } finally {
       setAnnulationEnCours(null);
     }
@@ -1967,31 +1983,65 @@ function ClientAccountProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [sessionVerifiee, setSessionVerifiee] = useState();
+  const [verificationChargement, setVerificationChargement] = useState(true);
+  const [codeEnvoye, setCodeEnvoye] = useState(false);
+  const [code, setCode] = useState("");
+  const [verificationEnCours, setVerificationEnCours] = useState(false);
 
   useEffect(() => {
+    if (workspacePreview) {
+      setSessionVerifiee(false);
+      setLoading(false);
+      setVerificationChargement(false);
+      return;
+    }
+
     const token = getSessionToken();
     if (!token) {
+      setSessionVerifiee(false);
+      setFeedback("Connectez-vous pour consulter votre profil client.");
       setLoading(false);
+      setVerificationChargement(false);
       return;
     }
 
     let ignore = false;
-    fetchClientProfile(token)
-      .then((value) => {
-        if (!ignore) setProfil(value);
-      })
-      .catch((cause) => {
-        if (!ignore) {
-          setFeedback(
-            cause instanceof Error
-              ? cause.message
-              : "Profil client indisponible.",
-          );
+    async function chargerProfilSiVerifie() {
+      try {
+        const verifiee = await getClientProfileVerification(token);
+        if (ignore) return;
+        if (!verifiee) {
+          setSessionVerifiee(false);
+          return;
         }
-      })
-      .finally(() => {
-        if (!ignore) setLoading(false);
-      });
+
+        const autorisation = await authorizeClientProfile(token);
+        const value = await fetchClientProfile(
+          token,
+          autorisation.profil_token,
+        );
+        if (!ignore) {
+          setProfil(value);
+          setSessionVerifiee(true);
+        }
+      } catch (cause) {
+        if (ignore) return;
+        setFeedback(
+          cause instanceof Error
+            ? cause.message
+            : "Profil client indisponible.",
+        );
+        setSessionVerifiee(false);
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+          setVerificationChargement(false);
+        }
+      }
+    }
+
+    void chargerProfilSiVerifie();
 
     return () => {
       ignore = true;
@@ -2015,8 +2065,92 @@ function ClientAccountProfilePage() {
     ? `${prenom?.[0] ?? ""}${nom?.[0] ?? ""}`.toUpperCase()
     : clientProfileMock.initials;
 
+  if (sessionVerifiee !== true) {
+    const connecte = workspacePreview || Boolean(getSessionToken());
+
+    return (
+      <Page
+        title="Profil client"
+        description="Vérifiez votre compte pour consulter vos informations personnelles."
+      >
+        <Feedback>{feedback}</Feedback>
+        {verificationChargement ? (
+          <p className="ws-muted" role="status">Vérification de la session…</p>
+        ) : connecte ? (
+          <Panel title="Vérification du compte">
+            <form
+              className="ws-form"
+              aria-busy={verificationEnCours}
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (/^[0-9]{6}$/.test(code)) {
+                  void executerVerification(verifierCodeProfil);
+                }
+              }}
+            >
+              {codeEnvoye ? (
+                <>
+                  <p role="status">
+                    {workspacePreview
+                      ? "Code de démonstration : 123456."
+                      : "Un code a été envoyé à l’adresse e-mail de votre compte."}
+                  </p>
+                  <label>
+                    Code de vérification
+                    <input
+                      name="code"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]{6}"
+                      maxLength={6}
+                      value={code}
+                      onChange={(event) => setCode(event.target.value)}
+                      disabled={verificationEnCours}
+                      required
+                    />
+                  </label>
+                </>
+              ) : (
+                <p>Recevez un code pour accéder à votre profil client.</p>
+              )}
+              <div className="ws-actions">
+                <button
+                  className={codeEnvoye ? "ws-btn" : "ws-btn ws-btn--primary"}
+                  type="button"
+                  disabled={verificationEnCours}
+                  onClick={() => void executerVerification(envoyerCodeProfil)}
+                >
+                  {codeEnvoye ? "Renvoyer le code" : "Envoyer un code"}
+                </button>
+                {codeEnvoye && (
+                  <button
+                    className="ws-btn ws-btn--primary"
+                    type="submit"
+                    disabled={verificationEnCours || !/^[0-9]{6}$/.test(code)}
+                  >
+                    Vérifier
+                  </button>
+                )}
+              </div>
+            </form>
+          </Panel>
+        ) : (
+          <p className="ws-muted">Connectez-vous pour consulter votre profil client.</p>
+        )}
+      </Page>
+    );
+  }
+
   async function enregistrerProfil(event) {
     event.preventDefault();
+    if (workspacePreview) {
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+      setProfil((current) => ({ ...current, ...values }));
+      setEditing(false);
+      setFeedback("Profil client enregistré.");
+      return;
+    }
+
     const token = getSessionToken();
     if (!token) {
       setFeedback("Vous devez être connecté pour modifier votre profil.");
@@ -2027,11 +2161,24 @@ function ClientAccountProfilePage() {
     setSaving(true);
     setFeedback("");
     try {
-      const updated = await updateClientProfile(token, values);
+      const autorisation = await authorizeClientProfile(token);
+      const updated = await updateClientProfile(
+        token,
+        values,
+        autorisation.profil_token,
+      );
       setProfil(updated);
       setEditing(false);
       setFeedback("Profil client enregistré.");
     } catch (cause) {
+      if (
+        cause?.code === "VERIFICATION_NECESSAIRE" ||
+        cause?.code === "PROFIL_ACCES_EXPIRE"
+      ) {
+        setSessionVerifiee(false);
+        setProfil(null);
+        setCodeEnvoye(false);
+      }
       setFeedback(
         cause instanceof Error
           ? cause.message
@@ -2039,6 +2186,71 @@ function ClientAccountProfilePage() {
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function envoyerCodeProfil() {
+    if (!workspacePreview) {
+      const token = getSessionToken();
+      if (!token) throw new Error("Connectez-vous pour consulter votre profil client.");
+      await sendClientProfileCode(token);
+    }
+    setCode("");
+    setCodeEnvoye(true);
+  }
+
+  async function verifierCodeProfil() {
+    if (workspacePreview) {
+      if (code !== "123456") {
+        throw new Error("Le code de démonstration est 123456.");
+      }
+      const [prenom, ...nom] = clientProfileMock.name.split(" ");
+      setProfil({
+        id: "demo",
+        prenom,
+        nom: nom.join(" "),
+        surnom: "Salma",
+        ville: clientProfileMock.city,
+        email: clientProfileMock.email,
+        telephone: clientProfileMock.phone,
+        adresse: "",
+        evaluation: {
+          note_moyenne: clientProfileMock.note,
+          nombre_avis: 0,
+          avis: [],
+        },
+      });
+      setSessionVerifiee(true);
+      return;
+    }
+
+    const token = getSessionToken();
+    if (!token) throw new Error("Connectez-vous pour consulter votre profil client.");
+
+    const verification = await verifyClientProfileCode(token, code);
+    if (typeof verification?.profil_token !== "string" || !verification.profil_token.trim()) {
+      throw new Error("La vérification de session est indisponible.");
+    }
+
+    const value = await fetchClientProfile(token, verification.profil_token);
+    setProfil(value);
+    setSessionVerifiee(true);
+  }
+
+  async function executerVerification(operation) {
+    if (verificationEnCours) return;
+    setVerificationEnCours(true);
+    setFeedback("");
+    try {
+      await operation();
+    } catch (cause) {
+      setFeedback(
+        cause instanceof Error
+          ? cause.message
+          : "La vérification du profil client a échoué.",
+      );
+    } finally {
+      setVerificationEnCours(false);
     }
   }
 
