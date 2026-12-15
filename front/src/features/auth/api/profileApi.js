@@ -4,6 +4,14 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
   /\/+$/,
   "",
 );
+const clientProfileErrorMessages = {
+  CODE_EXPIRE: "Le code a expiré. Demandez-en un nouveau.",
+  CODE_INCORRECT: "Le code saisi est incorrect.",
+  CODE_TENTATIVES_MAX: "Trop de tentatives. Demandez un nouveau code.",
+  PROFIL_ACCES_EXPIRE: "L’autorisation a expiré. Vérifiez votre compte à nouveau.",
+  SERVICE_INDISPONIBLE: "Le service est momentanément indisponible. Réessayez.",
+  VERIFICATION_NECESSAIRE: "Vérifiez votre compte pour accéder à votre profil.",
+};
 
 function profileKey(token) {
   return `profile:${token}`;
@@ -81,42 +89,91 @@ export function switchWorkspaceRole(token, role) {
   return updateProfile(token, "/profile/role", { role });
 }
 
-export async function fetchClientProfile(token) {
-  const response = await fetch(`${API_BASE_URL}/client/profile`, {
+async function clientProfileRequest(token, path, init = {}, profileToken) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
     headers: {
       Accept: "application/json",
       Authorization: `Bearer ${token}`,
+      ...(profileToken ? { "X-Profil-Token": profileToken } : {}),
+      ...init.headers,
     },
   });
-  const body = await response.json();
+  const body = await response.json().catch(() => null);
 
-  if (!response.ok) {
-    throw new Error(body.message || "Profil client indisponible.");
+  if (!body) {
+    throw new Error("Le serveur a renvoyé une réponse invalide.");
   }
-
-  return body.profil ?? body;
-}
-
-export async function updateClientProfile(token, values) {
-  const response = await fetch(`${API_BASE_URL}/client/profile`, {
-    method: "PATCH",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(values),
-  });
-  const body = await response.json();
 
   if (!response.ok) {
     const validationMessage = Object.values(body.errors ?? {})
       .flat()
       .find((message) => typeof message === "string");
-    throw new Error(
-      body.message || validationMessage || "La modification du profil a échoué.",
+    throw Object.assign(
+      new Error(
+        body.message ||
+          validationMessage ||
+          clientProfileErrorMessages[body.code] ||
+          "La requête concernant le profil client a échoué.",
+      ),
+      { status: response.status, code: body.code },
     );
   }
 
+  return body;
+}
+
+export async function getClientProfileVerification(token) {
+  const body = await clientProfileRequest(
+    token,
+    "/client/profile/verification",
+  );
+  if (typeof body.verifie !== "boolean") {
+    throw new Error("Le statut de vérification du profil est invalide.");
+  }
+  return body.verifie;
+}
+
+export function sendClientProfileCode(token) {
+  return clientProfileRequest(token, "/client/profile/envoyer-code", {
+    method: "POST",
+  });
+}
+
+export function verifyClientProfileCode(token, code) {
+  return clientProfileRequest(token, "/client/profile/verifier-code", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function authorizeClientProfile(token) {
+  return clientProfileRequest(token, "/client/profile/autoriser", {
+    method: "POST",
+  });
+}
+
+export async function fetchClientProfile(token, profileToken) {
+  const body = await clientProfileRequest(
+    token,
+    "/client/profile",
+    {},
+    profileToken,
+  );
+  return body.profil ?? body;
+}
+
+export async function updateClientProfile(token, values, profileToken) {
+  const body = await clientProfileRequest(
+    token,
+    "/client/profile",
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(values),
+    },
+    profileToken,
+  );
   return body.profil ?? body;
 }
