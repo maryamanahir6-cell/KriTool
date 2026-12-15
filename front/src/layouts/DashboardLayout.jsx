@@ -244,7 +244,6 @@ function WorkspaceLayout({ role, profile, dashboard, partnerNotifications }) {
       await markAllNotificationsReadApi();
       window.dispatchEvent(new Event(CLIENT_NOTIFICATIONS_SYNC_EVENT));
       setReadNotificationIds((current) => [...new Set([...current, ...ids])]);
-      dashboard.refresh();
     } catch (cause) {
       setNotificationActionError(
         cause instanceof Error
@@ -283,7 +282,6 @@ function WorkspaceLayout({ role, profile, dashboard, partnerNotifications }) {
           setReadNotificationIds((current) => [
             ...new Set([...current, notification.id]),
           ]);
-          dashboard.refresh();
         })
         .catch((cause) => {
           setNotificationActionError(
@@ -317,7 +315,9 @@ function WorkspaceLayout({ role, profile, dashboard, partnerNotifications }) {
           onOpenMobileMenu={() => setIsMobileMenuOpen((open) => !open)}
           mobileMenuOpen={isMobileMenuOpen}
           notifications={notifications}
-          unreadCount={partnerNotifications?.unreadCount ?? dashboard.data?.notifications?.unreadCount ?? notifications.filter((item) => !item.read).length}
+          unreadCount={partnerNotifications?.unreadCount
+            ?? (workspacePreview ? undefined : dashboard.data?.notifications?.unreadCount)
+            ?? notifications.filter(item => !item.read).length}
           onMarkAllNotificationsRead={markAllNotificationsRead}
           onNotificationSelect={handleNotificationSelect}
           onViewAllNotifications={() => navigate(`${base}/notifications`)}

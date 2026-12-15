@@ -185,6 +185,7 @@ async function patchNotificationRead(path) {
     );
   }
 
+  clearOnce(`dashboard:${token}`);
   return result;
 }
 
