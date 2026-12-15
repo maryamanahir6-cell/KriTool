@@ -1,0 +1,220 @@
+.client-payments {
+  container: client-payments / inline-size;
+  overflow: hidden;
+  border: 1px solid var(--dashboard-line);
+  border-radius: 20px;
+  background: var(--ws-surface);
+  box-shadow: var(--ws-shadow);
+}
+
+.client-payments__header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: clamp(16px, 2.2vw, 26px);
+}
+
+.client-payments__heading-icon,
+.client-payments__photo {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.client-payments__heading-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: color-mix(in srgb, #f97316 15%, var(--ws-surface));
+  color: #cf5c12;
+}
+
+.client-payments__header h2 {
+  margin: 0;
+  font-size: clamp(1rem, 1.4vw, 1.2rem);
+}
+
+.client-payments__header p {
+  margin: 3px 0 0;
+  color: var(--dashboard-muted);
+  font-size: .875rem;
+}
+
+.client-payments__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.client-payments__table thead {
+  background: var(--ws-subtle);
+  color: var(--dashboard-muted);
+  font-size: .8rem;
+}
+
+.client-payments__table th,
+.client-payments__table td {
+  padding: 16px clamp(12px, 1.55vw, 26px);
+  border-top: 1px solid var(--dashboard-line);
+  vertical-align: middle;
+}
+
+.client-payments__item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.client-payments__item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.client-payments__photo {
+  width: 84px;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid var(--dashboard-line);
+  border-radius: 12px;
+  background: var(--ws-subtle);
+  color: var(--dashboard-muted);
+}
+
+.client-payments__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.client-payments__table small {
+  display: block;
+  margin-top: 4px;
+  color: var(--dashboard-muted);
+  font-size: .78rem;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.client-payments__period {
+  color: var(--dashboard-muted);
+  font-size: .875rem;
+}
+
+.client-payments__amount strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.client-payments__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--ws-subtle);
+  color: var(--dashboard-muted);
+  font-size: .75rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.client-payments__badge[data-tone="paid"] {
+  color: #146348;
+  background: #e6f5ed;
+}
+
+.client-payments__badge[data-tone="due"] {
+  color: #8a3a08;
+  background: #fff0df;
+}
+
+html[data-theme="dark"] .client-payments__badge[data-tone="paid"] {
+  color: #a6efd0;
+  background: #203d33;
+}
+
+html[data-theme="dark"] .client-payments__badge[data-tone="due"] {
+  color: #ffd3a8;
+  background: #503521;
+}
+
+.client-payments__status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.client-payments__action {
+  text-align: right;
+}
+
+.client-payments__action .ws-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: .8125rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.client-payments__label {
+  display: none;
+}
+
+.client-payments__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container client-payments (max-width: 650px) {
+  .client-payments__table,
+  .client-payments__table tbody {
+    display: block;
+  }
+
+  .client-payments__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .client-payments__table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+    padding: 16px;
+    border-top: 1px solid var(--dashboard-line);
+  }
+
+  .client-payments__table th,
+  .client-payments__table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .client-payments__equipment,
+  .client-payments__action {
+    grid-column: 1 / -1;
+  }
+
+  .client-payments__action .ws-btn {
+    width: 100%;
+  }
+
+  .client-payments__label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--dashboard-muted);
+    font-size: .75rem;
+    font-weight: 600;
+  }
+}

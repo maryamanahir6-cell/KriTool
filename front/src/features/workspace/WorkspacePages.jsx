@@ -1,4 +1,6 @@
 import CodeEmailCard from "../auth/components/CodeEmailCard";
+import { resolveAnnoncePhoto } from "../catalogue/useRechercheAnnonces";
+import "../client/pages/PaiementsClient.css";
 import { getSessionToken } from "../auth/sessionToken";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -1810,22 +1812,107 @@ export function PaymentPage() {
     ["confirmee", "en_cours", "terminee"].includes(reservation.statut));
   return (
     <Page title="Paiements">
-      <Panel title="Réservations">
-        {dashboard?.loading ? <Empty>Chargement des réservations…</Empty>
-          : dashboard?.error ? <Empty>{dashboard.error.message}</Empty>
-          : reservations.length ? (
-            <ul className="ws-list">
-              {reservations.map(reservation => (
-                <li key={reservation.id}>
-                  <Link className="ws-inline" to={"/dashboard/payments?reservation=" + encodeURIComponent(reservation.id)}>
-                    {reservation.objet_nom} · RES-{reservation.id} · Voir le paiement
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : <Empty>Vos réservations confirmées apparaîtront ici.</Empty>}
-      </Panel>
+      {reservations.length > 0 ? <TableauPaiementsClient reservations={reservations} /> : (
+        <Panel>
+          {dashboard?.loading ? <Empty>Chargement des réservations…</Empty>
+            : dashboard?.error ? <p role="alert">{dashboard.error.message}</p>
+            : <Empty>Vos réservations confirmées apparaîtront ici.</Empty>}
+        </Panel>
+      )}
     </Page>
+  );
+}
+
+function TableauPaiementsClient({ reservations }) {
+  return (
+    <section className="client-payments" aria-labelledby="client-payments-title">
+      <header className="client-payments__header">
+        <span className="client-payments__heading-icon"><CreditCard size={22} aria-hidden="true" /></span>
+        <div>
+          <h2 id="client-payments-title">Paiements des réservations</h2>
+          <p>{reservations.length} réservation{reservations.length > 1 ? "s" : ""}</p>
+        </div>
+      </header>
+      <table className="client-payments__table" aria-labelledby="client-payments-title" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col">Équipement</th>
+            <th scope="col">Période de location</th>
+            <th scope="col">Montant</th>
+            <th scope="col">Paiement</th>
+            <th scope="col"><span className="client-payments__sr-only">Action</span></th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {reservations.map(reservation => {
+            const reference = "RES-" + reservation.id;
+            const total = Math.round(Number(reservation.prix_total ?? 0) * 100)
+              + Math.round(Number(reservation.frais_livraison ?? 0) * 100);
+            const montantRegle = reservation.montant_regle == null
+              ? null
+              : Math.round(Number(reservation.montant_regle) * 100);
+            const reglee = total > 0 && montantRegle !== null && montantRegle >= total;
+            const peutPayer = reservation.statut === "confirmee" && montantRegle !== null && montantRegle < total;
+            const dateDebut = dateDemande(reservation.date_debut);
+            const dateFin = dateDemande(reservation.date_fin);
+            const partenaire = reservation.partenaire_surnom
+              || [reservation.partenaire_prenom, reservation.partenaire_nom].filter(Boolean).join(" ");
+            const lien = "/dashboard/payments?reservation=" + encodeURIComponent(reservation.id);
+
+            return (
+              <tr key={reservation.id} role="row">
+                <th scope="row" className="client-payments__equipment" role="rowheader">
+                  <div className="client-payments__item">
+                    <PhotoPaiement key={reservation.objet_photo} photo={reservation.objet_photo} />
+                    <div>
+                      <strong>{reservation.objet_nom || "Équipement réservé"}</strong>
+                      <small>{reference}{partenaire ? " · " + partenaire : ""}</small>
+                    </div>
+                  </div>
+                </th>
+                <td className="client-payments__period" role="cell">
+                  <span aria-hidden="true" className="client-payments__label">Période</span>
+                  <span>{dateDebut}{dateDebut !== dateFin ? " – " + dateFin : ""}</span>
+                </td>
+                <td className="client-payments__amount" role="cell">
+                  <span aria-hidden="true" className="client-payments__label">Montant</span>
+                  <strong>{money.format(total / 100)}</strong>
+                  {Number(reservation.frais_livraison) > 0 && (
+                    <small>dont {money.format(Number(reservation.frais_livraison))} de livraison</small>
+                  )}
+                </td>
+                <td className="client-payments__status" role="cell">
+                  <span aria-hidden="true" className="client-payments__label">Paiement</span>
+                  <span className="client-payments__badge" data-tone={reglee ? "paid" : peutPayer ? "due" : "neutral"}>
+                    {reglee ? <CheckCircle2 size={15} aria-hidden="true" /> : <span className="client-payments__status-dot" aria-hidden="true" />}
+                    {reglee ? "Payé" : peutPayer ? "À régler" : statutLibelles[reservation.statut]}
+                  </span>
+                </td>
+                <td className="client-payments__action" role="cell">
+                  <Link className={peutPayer ? "ws-btn ws-btn--primary" : "ws-btn"} to={lien}
+                    aria-label={(reglee ? "Voir le reçu" : "Voir le paiement") + " " + reference}>
+                    {reglee ? "Voir le reçu" : "Voir le paiement"}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function PhotoPaiement({ photo }) {
+  const [indisponible, setIndisponible] = useState(false);
+  return (
+    <span className="client-payments__photo">
+      {photo && !indisponible
+        ? <img src={resolveStorageImageUrl(resolveAnnoncePhoto(photo))} alt="" loading="lazy" decoding="async"
+          onError={() => setIndisponible(true)} />
+        : <Package size={26} strokeWidth={1.5} aria-hidden="true" />}
+    </span>
   );
 }
 

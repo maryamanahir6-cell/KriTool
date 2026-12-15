@@ -57,7 +57,7 @@ class DashboardController extends Controller
             ->where('r.statut', '!=', 'annulee')
             ->orderByDesc('r.created_at')
             ->orderByDesc('r.id')
-            ->get([
+            ->select([
                 'r.id',
                 'r.annonce_id',
                 'r.date_debut',
@@ -70,9 +70,21 @@ class DashboardController extends Controller
                 'r.frais_livraison',
                 'r.caution_montant',
                 'o.nom as objet_nom',
+                'o.photo as objet_photo',
+                'p.surnom as partenaire_surnom',
                 'p.prenom as partenaire_prenom',
                 'p.nom as partenaire_nom',
             ]);
+
+        if (Schema::hasTable('paiements')) {
+            $reservations->addSelect(['montant_regle' => DB::table('paiements as paiement')
+                ->whereColumn('paiement.reservation_id', 'r.id')
+                ->where('paiement.type_paiement', 'location')
+                ->where('paiement.statut', 'confirme')
+                ->selectRaw('COALESCE(SUM(paiement.montant), 0)')]);
+        }
+
+        $reservations = $reservations->get();
 
         $activeRentals = DB::table('reservations as r')
             ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
