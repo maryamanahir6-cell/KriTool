@@ -291,3 +291,8 @@
   }
   .topbar__home-link > span { display: none; }
 }
+
+@media (max-width: 360px) {
+  .dashboard-topbar { padding-inline: 8px; }
+  .topbar__brand-name { display: none; }
+}
