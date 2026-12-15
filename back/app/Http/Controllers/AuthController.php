@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 use App\Models\code2fa;
 use App\Models\Utilisateur;
+use App\Services\Session2faClient;
 use App\Services\Session2faPartenaire;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -139,6 +140,7 @@ public function renvoyerCode(Request $request){
 
 //la fonction de deconnection POST/API/deconnexion
 public function deconnexion(Request $request){
+    app(Session2faClient::class)->reinitialiser($request);
     app(Session2faPartenaire::class)->reinitialiser($request);
     $request->user()->currentAccessToken()->delete();
      return response()->json(['message'=>'Déconnecté']);
@@ -163,6 +165,10 @@ public function profilClient(Request $request)
         'Vous ne disposez pas de l’espace client.'
     );
 
+    if (!$this->profilClientAutorise($request, $user)) {
+        return response()->json(['code' => 'PROFIL_ACCES_EXPIRE'], 403);
+    }
+
     return response()->json([
         'profil' => $this->profilClientPayload($user),
     ]);
@@ -177,6 +183,10 @@ public function modifierProfilClient(Request $request)
         403,
         'Vous ne disposez pas de l’espace client.'
     );
+
+    if (!$this->profilClientAutorise($request, $user)) {
+        return response()->json(['code' => 'PROFIL_ACCES_EXPIRE'], 403);
+    }
 
     $data = $request->validate([
         'nom' => 'sometimes|required|string|max:80',
@@ -207,6 +217,16 @@ public function modifierProfilClient(Request $request)
         'message' => 'Profil client enregistré.',
         'profil' => $this->profilClientPayload($user),
     ]);
+}
+
+private function profilClientAutorise(Request $request, Utilisateur $user): bool
+{
+    $token = $request->header('X-Profil-Token');
+    $tokenEnregistre = Cache::store('file')->get('profil_client_' . $user->id);
+
+    return is_string($token)
+        && is_string($tokenEnregistre)
+        && hash_equals($tokenEnregistre, $token);
 }
 
 private function profilClientPayload(Utilisateur $user): array
