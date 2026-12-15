@@ -90,7 +90,7 @@ class PartenaireDemandesTest extends TestCase
         $tiers = $this->creerUtilisateur('client');
         $autrePartenaire = $this->creerUtilisateur('partenaire');
         $id = $this->creerReservationPour($partenaire, $client);
-        DB::table('reservations')->where('id', $id)->update(['frais_livraison' => 40]);
+        DB::table('reservations')->where('id', $id)->update(['frais_livraison' => 40, 'mode_paiement' => 'en_ligne']);
 
         config(['app.frontend_url' => 'https://kritool.example']);
         $mails = \Illuminate\Support\Facades\Mail::mailer('array')->getSymfonyTransport();
@@ -104,7 +104,11 @@ class PartenaireDemandesTest extends TestCase
             'expire_at' => now()->addSeconds(120),
         ]);
         $this->postJson($demande . '/verifier-code', ['code' => '012345'])->assertOk();
-        $this->postJson($demande . '/accepter')->assertOk();
+        $this->postJson($demande . '/accepter', [
+            'client_id' => $tiers->id,
+            'partenaire_id' => $autrePartenaire->id,
+            'email' => $tiers->email,
+        ])->assertOk();
         $this->postJson($demande . '/accepter')->assertUnprocessable();
         $this->assertSame(1, DB::table('notifications')->where('reservation_id', $id)
             ->where('action', 'payer_reservation')->count());
@@ -113,6 +117,7 @@ class PartenaireDemandesTest extends TestCase
         $this->assertSame($client->email, $message->getTo()[0]->getAddress());
         $this->assertStringContainsString('https://kritool.example/dashboard/payments?reservation=' . $id, $message->getHtmlBody());
         $this->assertStringContainsString('140,00 MAD', $message->getHtmlBody());
+        $this->assertStringContainsString('En ligne', $message->getHtmlBody());
         $this->assertStringContainsString('Coordonnées du partenaire', $message->getHtmlBody());
         $this->assertStringContainsString($partenaire->email, $message->getHtmlBody());
         $this->assertStringNotContainsString($client->email, $message->getHtmlBody());
@@ -210,6 +215,9 @@ class PartenaireDemandesTest extends TestCase
         ]);
         $this->artisan('reservations:renvoyer-confirmations')->assertSuccessful();
         $this->assertCount(2, $mails->messages());
+        Sanctum::actingAs($client);
+        $this->getJson('/api/client/dashboard')->assertOk()
+            ->assertJsonPath('notifications.items.0.href', '/dashboard/reservations');
     }
 
     public function test_partenaire_liste_uniquement_les_demandes_de_ses_annonces(): void
