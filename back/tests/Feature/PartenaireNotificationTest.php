@@ -69,15 +69,16 @@ class PartenaireNotificationTest extends TestCase
 
         Sanctum::actingAs($cible);
 
-        $reponseCible = $this->getJson('/api/notifications')->assertOk();
+        $routeCible = $cible->role === 'partenaire' ? '/api/partenaire/notifications' : '/api/notifications';
+        $reponseCible = $this->getJson($routeCible)->assertOk();
         $idsCible = array_column($reponseCible->json('notifications.data'), 'id');
         $this->assertNotContains($notificationCibleId, $idsCible);
 
-        $this->getJson('/api/notifications/count-non-lues')
+        $this->getJson($routeCible . '/count-non-lues')
             ->assertOk()
             ->assertJsonPath('total_non_lues', $notificationsNonLues);
 
-        $this->patchJson('/api/notifications/lire-toutes')->assertOk();
+        $this->patchJson($routeCible . '/lire-toutes')->assertOk();
         $this->assertDatabaseHas('notifications', [
             'id' => $notificationCibleId,
             'lu' => 0,
@@ -92,12 +93,96 @@ class PartenaireNotificationTest extends TestCase
 
         Sanctum::actingAs($auteur);
 
-        $this->getJson('/api/notifications')
+        $routeAuteur = $auteur->role === 'partenaire' ? '/api/partenaire/notifications' : '/api/notifications';
+        $this->getJson($routeAuteur)
             ->assertOk()
             ->assertJsonFragment([
                 'id' => $notificationAuteurId,
                 'type' => 'reclamation',
             ]);
+    }
+
+    public function test_un_compte_a_deux_roles_garde_des_notifications_et_reclamations_distinctes(): void
+    {
+        $compte = $this->creerPartenaire();
+        $compte->update(['roles' => ['partenaire', 'client']]);
+        $tiers = $this->creerPartenaire();
+        $creerDossier = function (int $client, int $partenaire) use ($compte, $tiers): array {
+            $objet = DB::table('objets')->insertGetId([
+                'partenaire_id' => $partenaire,
+                'categorie_id' => DB::table('categories')->value('id'),
+                'nom' => 'Perceuse pour test des notifications',
+                'etat' => 'bon',
+            ]);
+            $annonce = DB::table('annonces')->insertGetId([
+                'objet_id' => $objet,
+                'prix_par_jour' => 50,
+                'ville' => 'Tanger',
+                'date_dispo_debut' => now()->toDateString(),
+                'date_dispo_fin' => now()->addDays(5)->toDateString(),
+                'statut' => 'active',
+            ]);
+            $reservation = DB::table('reservations')->insertGetId([
+                'annonce_id' => $annonce,
+                'client_id' => $client,
+                'date_debut' => now()->toDateString(),
+                'date_fin' => now()->addDay()->toDateString(),
+                'prix_total' => 100,
+                'statut' => 'confirmee',
+            ]);
+            $reclamation = DB::table('reclamations')->insertGetId([
+                'reservation_id' => $reservation,
+                'auteur_id' => $compte->id,
+                'cible_id' => $tiers->id,
+                'type' => 'paiement',
+                'sujet' => 'Sujet de test',
+                'description' => 'Description de la réclamation pour ce test.',
+                'statut' => 'resolue',
+            ]);
+
+            return [$reservation, $reclamation];
+        };
+
+        [$locationClient, $dossierClient] = $creerDossier($compte->id, $tiers->id);
+        [$locationPartenaire, $dossierPartenaire] = $creerDossier($tiers->id, $compte->id);
+        $notificationClient = $this->creerNotification($compte->id, 'reclamation', reclamationId: $dossierClient);
+        $notificationPartenaire = $this->creerNotification($compte->id, 'reclamation', reclamationId: $dossierPartenaire);
+        $historique = $this->creerNotification($compte->id, 'reclamation');
+        $confirmation = $this->creerNotification($compte->id, 'reservation');
+        $demande = $this->creerNotification($compte->id, 'demande_reservation');
+        DB::table('notifications')->where('id', $confirmation)->update(['reservation_id' => $locationClient]);
+        DB::table('notifications')->where('id', $demande)->update(['reservation_id' => $locationPartenaire]);
+
+        Sanctum::actingAs($compte);
+        $client = '/api/notifications';
+        $partenaire = '/api/partenaire/notifications';
+        $donneesClient = $this->getJson($client)->assertOk()->assertJsonPath('non_lues', 3)->json('notifications.data');
+        $donneesPartenaire = $this->getJson($partenaire)->assertOk()->assertJsonPath('non_lues', 2)->json('notifications.data');
+        $this->assertEqualsCanonicalizing([$notificationClient, $historique, $confirmation], array_column($donneesClient, 'id'));
+        $this->assertEqualsCanonicalizing([$notificationPartenaire, $demande], array_column($donneesPartenaire, 'id'));
+
+        $cloche = $this->getJson('/api/client/dashboard')->assertOk()
+            ->assertJsonPath('notifications.unreadCount', 3)->json('notifications.items');
+        $liens = array_column($cloche, 'href', 'notificationId');
+        $this->assertSame('/dashboard/claims?reclamation=' . $dossierClient, $liens[$notificationClient]);
+        $this->assertSame('/dashboard/claims', $liens[$historique]);
+        $this->assertArrayNotHasKey($notificationPartenaire, $liens);
+
+        $this->getJson('/api/reclamations?statut=resolue&espace=client')->assertOk()
+            ->assertJsonCount(1)->assertJsonPath('0.id', $dossierClient);
+        $this->getJson('/api/reclamations/' . $dossierPartenaire . '?espace=client')->assertNotFound();
+        $this->getJson('/api/reclamations/' . $dossierPartenaire . '?espace=partenaire')->assertOk()
+            ->assertJsonPath('statut', 'resolue');
+
+        $this->patchJson($client . '/' . $notificationPartenaire . '/lire')->assertNotFound();
+        $this->patchJson($partenaire . '/' . $notificationPartenaire . '/lire')->assertOk();
+        $this->patchJson($client . '/lire-toutes')->assertOk();
+        $this->getJson($client . '/count-non-lues')->assertOk()->assertJsonPath('total_non_lues', 0);
+        $this->getJson($partenaire . '/count-non-lues')->assertOk()->assertJsonPath('total_non_lues', 1);
+
+        $compte->update(['role' => 'client']);
+        Sanctum::actingAs($compte);
+        $this->getJson($partenaire)->assertOk()->assertJsonPath('non_lues', 1)->assertJsonCount(2, 'notifications.data');
     }
 
     public function test_partenaire_recupere_ses_notifications_et_le_nombre_non_lues(): void

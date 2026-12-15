@@ -16,6 +16,8 @@ import {
 } from '../../features/notifications/partenaireNotifications';
 import { erreurDemande, EtatChargement } from '../../features/reservations/InterfaceDemandes';
 import { workspacePreview } from '../../features/workspace/demoConfig';
+import { markAllNotificationsRead, markNotificationRead } from '../../features/client/api/clientApi';
+import { mockDashboard } from '../../features/client/demo/mockDashboard';
 import './Notifications.css';
 import '../../features/partner/pages/NotificationsPartenairePage.css';
 
@@ -42,6 +44,15 @@ const filtres = [
   ] },
 ] as const;
 
+const typesDemoClient = { announcement: 'annonce', comment: 'evaluation', reservation: 'reservation' } as const;
+const demoNotificationsClient: NotificationPartenaire[] = mockDashboard.notifications.items.map(item => ({
+  id: item.id,
+  type: typesDemoClient[item.category as keyof typeof typesDemoClient] ?? 'reservation',
+  message: item.message,
+  lu: item.read,
+  created_at: new Date(Date.now() - (item.period === 'Hier' ? 86400000 : 0)).toISOString(),
+}));
+
 const filtresDefaut = { categorie: 'all', lecture: 'all', periode: 'all' };
 
 const formatJour = new Intl.DateTimeFormat('sv-SE', {
@@ -61,7 +72,7 @@ export default function NotificationsPage({ client = false }: { client?: boolean
   const navigate = useNavigate();
   const evenementSync = client ? CLIENT_NOTIFICATIONS_SYNC_EVENT : PARTNER_NOTIFICATIONS_SYNC_EVENT;
   const [notifications, setNotifications] = useState<NotificationPartenaire[] | null>(
-    workspacePreview ? demoNotificationsPartenaire : null,
+    workspacePreview ? (client ? demoNotificationsClient : demoNotificationsPartenaire) : null,
   );
   const [selection, setSelection] = useState(filtresDefaut);
   const [erreurChargement, setErreurChargement] = useState('');
@@ -106,9 +117,14 @@ export default function NotificationsPage({ client = false }: { client?: boolean
 
     try {
       if (!workspacePreview && !notification?.lu) {
-        await marquerNotificationPartenaireLue(notification?.id, client);
-        if (client) window.dispatchEvent(new Event(evenementSync));
-        else notifierMiseAJourNotificationsPartenaire();
+        if (client) {
+          if (notification) await markNotificationRead(notification.id);
+          else await markAllNotificationsRead();
+          window.dispatchEvent(new Event(evenementSync));
+        } else {
+          await marquerNotificationPartenaireLue(notification?.id);
+          notifierMiseAJourNotificationsPartenaire();
+        }
       }
 
       setNotifications(actuelles => actuelles?.map(item =>
@@ -116,7 +132,10 @@ export default function NotificationsPage({ client = false }: { client?: boolean
       ) ?? null);
 
       if (notification && ouvrir) {
-        navigate(routeNotificationPartenaire(notification, client));
+        const destinationDemo = workspacePreview && client
+          ? mockDashboard.notifications.items.find(item => item.id === notification.id)?.href
+          : undefined;
+        navigate(destinationDemo ?? routeNotificationPartenaire(notification, client));
       }
     } catch (cause) {
       setErreurAction(erreurDemande(cause));
