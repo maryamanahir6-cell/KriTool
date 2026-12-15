@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -39,6 +40,12 @@ class ReservationController extends Controller
                 ->first();
 
             abort_if(!$objet || (bool) $objet->archive, 404, 'Objet introuvable.');
+
+            if ((int) $objet->partenaire_id === (int) $client->id) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Vous ne pouvez pas réserver votre propre équipement.',
+                ], 403));
+            }
 
             $aujourdHui = now()->toDateString();
             $dateDispoDebut = substr((string) $annonce->date_dispo_debut, 0, 10);

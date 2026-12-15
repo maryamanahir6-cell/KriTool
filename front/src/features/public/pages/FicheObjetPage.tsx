@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import GaleriePhotos from "../../../components/common/GaleriePhotos";
 import {
   ArrowLeft,
@@ -17,7 +17,12 @@ import {
 } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { AnnonceRecherche } from "../../annonces/annonces.types";
-import { getSessionToken } from "../../auth/sessionToken";
+import { fetchProfile } from "../../auth/api/profileApi";
+import {
+  clearSessionToken,
+  getSessionToken,
+  subscribeToSessionToken,
+} from "../../auth/sessionToken";
 import CarteAnnonceDetail from "../../catalogue/CarteAnnonceDetail";
 import {
   ETAT_LABELS,
@@ -45,14 +50,13 @@ const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(
   "",
 );
 
-async function envoyerReservation(payload: Record<string, unknown>) {
-  const token = getSessionToken();
+async function envoyerReservation(token: string, payload: Record<string, unknown>) {
   const response = await fetch(`${apiBase}/reservations`, {
     method: "POST",
     headers: {
       Accept: "application/json",
       "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(payload),
   });
@@ -320,12 +324,45 @@ export default function FicheObjetPage() {
   const [modePaiement, setModePaiement] = useState<"main" | "en_ligne">("main");
   const [envoi, setEnvoi] = useState(false);
   const [retour, setRetour] = useState("");
-  const [demandeEnvoyee, setDemandeEnvoyee] = useState(false);
+  const [demandeEnvoyee, setDemandeEnvoyee] = useState<{
+    token: string;
+    annonceId: number;
+  } | null>(null);
   const [alerteActivee, setAlerteActivee] = useState(false);
   const [enCoursAlerte, setEnCoursAlerte] = useState(false);
   const [profilOuvert, setProfilOuvert] = useState(false);
   const [preuveAcceptee, setPreuveAcceptee] = useState(false);
   const [propositions, setPropositions] = useState<AnnonceRecherche[]>([]);
+
+  const token = useSyncExternalStore(subscribeToSessionToken, getSessionToken);
+  const [identite, setIdentite] = useState<{ token: string; id: number | null } | null>(null);
+  const identiteCourante = identite?.token === token ? identite : null;
+
+  useEffect(() => {
+    if (!token) {
+      setIdentite(null);
+      return;
+    }
+
+    let actif = true;
+    fetchProfile(token)
+      .then((profil: { id?: number | string } | null) => {
+        if (!actif) return;
+        const id = Number(profil?.id);
+        setIdentite({ token, id: Number.isSafeInteger(id) && id > 0 ? id : null });
+      })
+      .catch((error: unknown) => {
+        if (!actif) return;
+        if (error instanceof Error && "status" in error && error.status === 401) {
+          clearSessionToken(token);
+        }
+        setIdentite({ token, id: null });
+      });
+
+    return () => {
+      actif = false;
+    };
+  }, [token]);
 
   const photos = useMemo(() => {
     if (!annonce) return [];
@@ -340,7 +377,7 @@ export default function FicheObjetPage() {
   );
 
   useEffect(() => {
-    setDemandeEnvoyee(false);
+    setDemandeEnvoyee(null);
     if (matchingState) {
       setAnnonce(matchingState);
     } else if (!Number.isInteger(numericId) || numericId <= 0) {
@@ -454,7 +491,7 @@ export default function FicheObjetPage() {
     );
   }, [dateDebut, dateFin]);
 
-  if (demandeEnvoyee) {
+  if (demandeEnvoyee?.token === token && demandeEnvoyee.annonceId === numericId) {
     return (
       <section className="kt-fiche kt-fiche--state">
         <h1>Demande envoyée</h1>
@@ -469,7 +506,9 @@ export default function FicheObjetPage() {
     );
   }
 
-  if (statut === "chargement") {
+  if (statut === "chargement" || (
+    statut === "succes" && annonce && Number(annonce.annonce_id) !== numericId
+  )) {
     return (
       <section className="kt-fiche kt-fiche--state" aria-busy="true">
         <p role="status">Chargement de la fiche objet…</p>
@@ -546,6 +585,14 @@ export default function FicheObjetPage() {
     annonce.categorie,
   );
   const disponible = Number(annonce.quantite ?? 0) > 0;
+  const proprietaireId = Number(annonce.partenaire_id);
+  const estProprietaire = identiteCourante?.id === proprietaireId;
+  const reservationAutorisee = !token || (
+    identiteCourante?.id != null &&
+    Number.isSafeInteger(proprietaireId) &&
+    proprietaireId > 0 &&
+    !estProprietaire
+  );
 
   const ouvrirConnexion = () => {
     navigate("/connexion", { state: { authBackground: location } });
@@ -553,7 +600,8 @@ export default function FicheObjetPage() {
 
   const reserver = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!getSessionToken()) {
+    if (!reservationAutorisee || getSessionToken() !== token) return;
+    if (!token) {
       ouvrirConnexion();
       return;
     }
@@ -561,7 +609,7 @@ export default function FicheObjetPage() {
     setRetour("");
     setEnvoi(true);
     try {
-      await envoyerReservation({
+      await envoyerReservation(token, {
         annonce_id: annonce.annonce_id,
         quantite,
         date_debut: dateDebut,
@@ -570,7 +618,7 @@ export default function FicheObjetPage() {
         mode_retour: modeRetour,
         mode_paiement: modePaiement,
       });
-      setDemandeEnvoyee(true);
+      setDemandeEnvoyee({ token, annonceId: annonce.annonce_id });
     } catch (error) {
       setRetour(
         error instanceof Error
@@ -745,6 +793,12 @@ export default function FicheObjetPage() {
                 <dt>Stock disponible</dt>
                 <dd>{annonce.quantite ?? 0} exemplaire(s)</dd>
               </div>
+              <div>
+                <dt>Dates de disponibilité</dt>
+                <dd>
+                  Du {formatDateFR(annonce.date_dispo_debut)} au {formatDateFR(annonce.date_dispo_fin)}
+                </dd>
+              </div>
             </dl>
           </section>
           <section className="kt-partner-card" aria-labelledby="partner-title">
@@ -811,194 +865,208 @@ export default function FicheObjetPage() {
           </div>
         </div>
 
-        <section
-          className="kt-fiche__estimator"
-          aria-labelledby="estimator-title"
-        >
-          <div>
-            <span className="kt-eyebrow">Réservation</span>
-            <h2 id="estimator-title">Réserver cet objet</h2>
+        {!reservationAutorisee ? (
+          <div className="kt-fiche__estimator">
+            {estProprietaire ? (
+              <span className="kt-fiche__tag kt-fiche__tag--etat">C’est ton objet</span>
+            ) : (
+              <p role="status">
+                {identiteCourante
+                  ? "Impossible de vérifier le profil ou le propriétaire de cet objet."
+                  : "Vérification du profil…"}
+              </p>
+            )}
           </div>
-          {!disponible && (
-            <div className="kt-unavailable">
-              <Clock3 size={18} />
-              <span>Cet objet n’est pas disponible pour le moment.</span>
-              <button
-                type="button"
-                onClick={basculerAlerte}
-                disabled={enCoursAlerte}
-              >
-                <Heart size={16} />{" "}
-                {alerteActivee ? "Alerte activée" : "Me notifier"}
-              </button>
+        ) : (
+          <section
+            className="kt-fiche__estimator"
+            aria-labelledby="estimator-title"
+          >
+            <div>
+              <span className="kt-eyebrow">Réservation</span>
+              <h2 id="estimator-title">Réserver cet objet</h2>
             </div>
-          )}
-          <form onSubmit={reserver}>
-            <div className="kt-reservation-top">
-              <div className="kt-fiche__dates">
-                <label>
-                  <span>Date de début</span>
+            {!disponible && (
+              <div className="kt-unavailable">
+                <Clock3 size={18} />
+                <span>Cet objet n’est pas disponible pour le moment.</span>
+                <button
+                  type="button"
+                  onClick={basculerAlerte}
+                  disabled={enCoursAlerte}
+                >
+                  <Heart size={16} />{" "}
+                  {alerteActivee ? "Alerte activée" : "Me notifier"}
+                </button>
+              </div>
+            )}
+            <form onSubmit={reserver}>
+              <div className="kt-reservation-top">
+                <div className="kt-fiche__dates">
+                  <label>
+                    <span>Date de début</span>
+                    <input
+                      type="date"
+                      required
+                      min={minDate}
+                      max={maxDate}
+                      value={dateDebut}
+                      onChange={(event) => {
+                        const nextStart = event.target.value;
+                        setDateDebut(nextStart);
+                        if (dateFin && dateFin < nextStart) setDateFin("");
+                      }}
+                    />
+                  </label>
+                  <label>
+                    <span>Date de fin</span>
+                    <input
+                      type="date"
+                      required
+                      min={dateDebut || minDate}
+                      max={maxDate}
+                      value={dateFin}
+                      onChange={(event) => setDateFin(event.target.value)}
+                    />
+                  </label>
+                </div>
+                <label className="kt-fiche__quantity">
+                  <span>
+                    Quantité (max : {annonce.quantite ?? 0} exemplaires)
+                  </span>
                   <input
-                    type="date"
-                    required
-                    min={minDate}
-                    max={maxDate}
-                    value={dateDebut}
-                    onChange={(event) => {
-                      const nextStart = event.target.value;
-                      setDateDebut(nextStart);
-                      if (dateFin && dateFin < nextStart) setDateFin("");
-                    }}
-                  />
-                </label>
-                <label>
-                  <span>Date de fin</span>
-                  <input
-                    type="date"
-                    required
-                    min={dateDebut || minDate}
-                    max={maxDate}
-                    value={dateFin}
-                    onChange={(event) => setDateFin(event.target.value)}
+                    type="number"
+                    min="1"
+                    max={Number(annonce.quantite) || 1}
+                    value={quantite}
+                    onChange={(event) =>
+                      setQuantite(Math.max(1, Number(event.target.value) || 1))
+                    }
                   />
                 </label>
               </div>
-              <label className="kt-fiche__quantity">
-                <span>
-                  Quantité (max : {annonce.quantite ?? 0} exemplaires)
-                </span>
+
+              <div className="kt-recovery-grid">
+                <label>
+                  <span>Récupération</span>
+                  <select
+                    value={modeRecuperation}
+                    onChange={(event) =>
+                      setModeRecuperation(
+                        event.target.value as "main" | "livraison",
+                      )
+                    }
+                  >
+                    <option value="main">Par main propre (0 MAD)</option>
+                    <option value="livraison">
+                      Par livraison ({libelleLivraison})
+                    </option>
+                  </select>
+                </label>
+                <label>
+                  <span>Retour</span>
+                  <select
+                    value={modeRetour}
+                    onChange={(event) =>
+                      setModeRetour(event.target.value as "main" | "livraison")
+                    }
+                  >
+                    <option value="main">Par main propre (0 MAD)</option>
+                    <option value="livraison">
+                      Par livraison ({libelleLivraison})
+                    </option>
+                  </select>
+                </label>
+              </div>
+
+              <label className="kt-payment-choice">
+                <span>Mode de paiement</span>
+                <select
+                  value={modePaiement}
+                  onChange={(event) =>
+                    setModePaiement(event.target.value as "main" | "en_ligne")
+                  }
+                >
+                  <option value="main">Paiement en main propre</option>
+                  <option value="en_ligne">Paiement en ligne</option>
+                </select>
+              </label>
+
+              <div className="kt-fiche__summary" aria-live="polite">
+                <div>
+                  <span>Durée</span>
+                  <strong>
+                    {nbJours > 0
+                      ? `${nbJours} jour${nbJours > 1 ? "s" : ""}`
+                      : "—"}
+                  </strong>
+                </div>
+                <div>
+                  <span>
+                    Location{quantite > 1 ? ` × ${quantite}` : ""} + livraison
+                  </span>
+                  <strong>
+                    {nbJours > 0 ? formatPrixMAD(totalEstime) : "—"}
+                  </strong>
+                </div>
+                <div>
+                  <span>Caution à prévoir</span>
+                  <strong>{formatPrixMAD(caution)}</strong>
+                </div>
+                <div className="kt-fiche__summary-total">
+                  <span>Total à prévoir</span>
+                  <strong>
+                    {nbJours > 0 ? formatPrixMAD(totalEstime + caution) : "—"}
+                  </strong>
+                </div>
+              </div>
+
+              <label className="kt-fiche__notice kt-fiche__proof">
                 <input
-                  type="number"
-                  min="1"
-                  max={Number(annonce.quantite) || 1}
-                  value={quantite}
-                  onChange={(event) =>
-                    setQuantite(Math.max(1, Number(event.target.value) || 1))
-                  }
-                />
-              </label>
-            </div>
-
-            <div className="kt-recovery-grid">
-              <label>
-                <span>Récupération</span>
-                <select
-                  value={modeRecuperation}
-                  onChange={(event) =>
-                    setModeRecuperation(
-                      event.target.value as "main" | "livraison",
-                    )
-                  }
-                >
-                  <option value="main">Par main propre (0 MAD)</option>
-                  <option value="livraison">
-                    Par livraison ({libelleLivraison})
-                  </option>
-                </select>
-              </label>
-              <label>
-                <span>Retour</span>
-                <select
-                  value={modeRetour}
-                  onChange={(event) =>
-                    setModeRetour(event.target.value as "main" | "livraison")
-                  }
-                >
-                  <option value="main">Par main propre (0 MAD)</option>
-                  <option value="livraison">
-                    Par livraison ({libelleLivraison})
-                  </option>
-                </select>
-              </label>
-            </div>
-
-            <label className="kt-payment-choice">
-              <span>Mode de paiement</span>
-              <select
-                value={modePaiement}
-                onChange={(event) =>
-                  setModePaiement(event.target.value as "main" | "en_ligne")
-                }
-              >
-                <option value="main">Paiement en main propre</option>
-                <option value="en_ligne">Paiement en ligne</option>
-              </select>
-            </label>
-
-            <div className="kt-fiche__summary" aria-live="polite">
-              <div>
-                <span>Durée</span>
-                <strong>
-                  {nbJours > 0
-                    ? `${nbJours} jour${nbJours > 1 ? "s" : ""}`
-                    : "—"}
-                </strong>
-              </div>
-              <div>
+                  type="checkbox"
+                  required
+                  checked={preuveAcceptee}
+                  onChange={(event) => setPreuveAcceptee(event.target.checked)}
+                />{" "}
                 <span>
-                  Location{quantite > 1 ? ` × ${quantite}` : ""} + livraison
+                  J’enregistre l’état de l’objet avant et après utilisation comme
+                  preuve.
                 </span>
-                <strong>
-                  {nbJours > 0 ? formatPrixMAD(totalEstime) : "—"}
-                </strong>
-              </div>
-              <div>
-                <span>Caution à prévoir</span>
-                <strong>{formatPrixMAD(caution)}</strong>
-              </div>
-              <div className="kt-fiche__summary-total">
-                <span>Total à prévoir</span>
-                <strong>
-                  {nbJours > 0 ? formatPrixMAD(totalEstime + caution) : "—"}
-                </strong>
-              </div>
-            </div>
+              </label>
 
-            <label className="kt-fiche__notice kt-fiche__proof">
-              <input
-                type="checkbox"
-                required
-                checked={preuveAcceptee}
-                onChange={(event) => setPreuveAcceptee(event.target.checked)}
-              />{" "}
-              <span>
-                J’enregistre l’état de l’objet avant et après utilisation comme
-                preuve.
-              </span>
-            </label>
-
-            <div className="kt-fiche__cta-row">
-              <button
-                type="submit"
-                className="kt-fiche__cta-primary"
-                disabled={
-                  !disponible ||
-                  !dateDebut ||
-                  !dateFin ||
-                  !preuveAcceptee ||
-                  envoi
-                }
-                onClick={(event) => {
-                  if (!getSessionToken()) {
-                    event.preventDefault();
-                    ouvrirConnexion();
+              <div className="kt-fiche__cta-row">
+                <button
+                  type="submit"
+                  className="kt-fiche__cta-primary"
+                  disabled={
+                    !disponible ||
+                    !dateDebut ||
+                    !dateFin ||
+                    !preuveAcceptee ||
+                    envoi
                   }
-                }}
-              >
-                <CheckCircle2 size={18} aria-hidden="true" />{" "}
-                {envoi ? "Envoi…" : "Envoyer la demande"}
-              </button>
-              <Link to="/explorer" className="kt-fiche__cta-secondary">
-                Voir d’autres outils
-              </Link>
-            </div>
-          </form>
-          {retour && (
-            <p className="kt-fiche__feedback" role="status">
-              {retour}
-            </p>
-          )}
-        </section>
+                  onClick={(event) => {
+                    if (!getSessionToken()) {
+                      event.preventDefault();
+                      ouvrirConnexion();
+                    }
+                  }}
+                >
+                  <CheckCircle2 size={18} aria-hidden="true" />{" "}
+                  {envoi ? "Envoi…" : "Envoyer la demande"}
+                </button>
+                <Link to="/explorer" className="kt-fiche__cta-secondary">
+                  Voir d’autres outils
+                </Link>
+              </div>
+            </form>
+            {retour && (
+              <p className="kt-fiche__feedback" role="status">
+                {retour}
+              </p>
+            )}
+          </section>
+        )}
       </div>
       <section className="kt-proposals" aria-labelledby="propositions à louer">
         <div className="kt-proposals__head">

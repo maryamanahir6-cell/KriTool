@@ -257,7 +257,10 @@ export async function trouverAnnonceParId(
     throw new Error(`Impossible de charger l’annonce (HTTP ${response.status}).`);
   }
 
-  const annonce: unknown = await response.json();
+  const annonce = await response.json();
+  if (typeof annonce?.partenaire_id === 'string' && /^\d+$/.test(annonce.partenaire_id)) {
+    annonce.partenaire_id = Number(annonce.partenaire_id);
+  }
   if (!isAnnonceRecherche(annonce)) {
     throw new Error('La réponse du serveur ne contient pas une annonce valide.');
   }
