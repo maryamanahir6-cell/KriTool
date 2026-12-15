@@ -110,6 +110,14 @@ class PartenaireAnnonceTest extends TestCase
         Storage::fake('public');
 
         $partenaire = $this->creerUtilisateur('partenaire');
+        $abonne = $this->creerUtilisateur('client');
+        DB::table('abonnements_notification')->insert([
+            'client_id' => $abonne->id,
+            'categorie_id' => null,
+            'ville' => null,
+            'objet_id' => null,
+            'partenaire_id' => $partenaire->id,
+        ]);
 
         Sanctum::actingAs($partenaire);
 
@@ -131,12 +139,18 @@ class PartenaireAnnonceTest extends TestCase
             'id' => $objetId,
             'partenaire_id' => $partenaire->id,
             'nom' => 'Objet test annonce',
+            'quantite' => 1,
         ]);
 
         $this->assertDatabaseHas('annonces', [
             'objet_id' => $objetId,
             'ville' => 'Tanger',
             'statut' => 'active',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'utilisateur_id' => $abonne->id,
+            'type' => 'annonce',
+            'annonce_id' => $response->json('annonce.annonce_id'),
         ]);
 
         $this->assertDatabaseHas('photos_objets', [
@@ -148,7 +162,29 @@ class PartenaireAnnonceTest extends TestCase
             ->where('objet_id', $objetId)
             ->value('chemin');
 
+        $response->assertJsonPath('annonce.photos.0', '/storage/' . $chemin);
         Storage::disk('public')->assertExists($chemin);
+
+        $abonneObjet = $this->creerUtilisateur('client');
+        DB::table('abonnements_notification')->insert([
+            'client_id' => $abonneObjet->id,
+            'categorie_id' => null,
+            'ville' => null,
+            'objet_id' => $objetId,
+            'partenaire_id' => null,
+        ]);
+
+        $annonceId = $response->json('annonce.annonce_id');
+        $this->patchJson('/api/partenaire/annonces/' . $annonceId, [
+            'prix_par_jour' => 65,
+            'date_dispo_fin' => now()->addDays(35)->toDateString(),
+        ])->assertOk();
+
+        $this->assertDatabaseHas('notifications', [
+            'utilisateur_id' => $abonneObjet->id,
+            'type' => 'annonce',
+            'annonce_id' => $annonceId,
+        ]);
     }
 
     // 5. Vérifier les champs obligatoires
@@ -165,7 +201,6 @@ class PartenaireAnnonceTest extends TestCase
                 'nom',
                 'categorie_id',
                 'etat',
-                'quantite',
                 'caution',
                 'prix_par_jour',
                 'ville',

@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { Send, ShieldCheck } from 'lucide-react';
 import { deposerReclamation } from './reclamations.api';
 import {
   LIMITES_RECLAMATION, typesReclamation,
@@ -87,14 +88,18 @@ export default function FormulaireReclamation({ dossiers, dossierInitial, onDepo
     </label>
     <label>Description
       <textarea name="description" required rows={3} minLength={LIMITES_RECLAMATION.descriptionMin}
-        maxLength={LIMITES_RECLAMATION.descriptionMax} disabled={sansDossier} />
+        maxLength={LIMITES_RECLAMATION.descriptionMax} placeholder="Décrivez votre réclamation…" disabled={sansDossier} />
     </label>
     {erreur && <p className="ws-error" role="alert">{erreur}</p>}
     <button className="ws-btn ws-btn--primary" type="submit" disabled={envoi || sansDossier}>
-      {envoi ? 'Envoi…' : 'Envoyer la réclamation'}
+      <Send size={16} aria-hidden="true" />
+      <span>{envoi ? 'Envoi…' : 'Envoyer la réclamation'}</span>
     </button>
     <details className="reclamation-options">
-      <summary>Pièce jointe facultative</summary>
+      <summary>
+        <ShieldCheck size={15} aria-hidden="true" />
+        <span>Pièce jointe facultative</span>
+      </summary>
       <label>Pièce jointe (preuve, facultative)
         <input name="piece_jointe" type="file" accept="image/jpeg,image/png,application/pdf" disabled={sansDossier} />
         <span className="reclamation-aide">JPG, PNG ou PDF · 5 Mo maximum.</span>

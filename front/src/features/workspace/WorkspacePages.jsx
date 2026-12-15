@@ -1,3 +1,4 @@
+import { getSessionToken } from "../auth/sessionToken";
 import { useEffect, useState } from "react";
 import {
   Link,
@@ -23,12 +24,21 @@ import {
   Star,
 } from "lucide-react";
 
-import { annulerReservation, fetchDashboardData } from "../../api/clientApi";
+import { annulerReservation, fetchDashboardData } from "../client/api/clientApi";
+import {
+  fetchClientProfile,
+  updateClientProfile,
+} from "../auth/api/profileApi";
+import { asset } from "../catalogue/catalogue.demo";
 import { chargerAnnoncesPartenaire } from "../annonces/annonces.api";
 import { workspacePreview } from "./demoConfig";
-import { dateDemande, statutLibelles } from "../reservations/InterfaceDemandes";
-import StateCard from "../../components/dashboard/StateCard";
-import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
+import {
+  dateDemande,
+  FenetreDemande,
+  statutLibelles,
+} from "../reservations/InterfaceDemandes";
+import StateCard from "../client/components/StateCard";
+import WelcomeBanner from "../client/components/WelcomeBanner";
 import drill from "../../assets/drill.webp";
 import saw from "../../assets/circular-saw.webp";
 import sander from "../../assets/orbital-sander.webp";
@@ -37,6 +47,23 @@ import mastercardLogo from "../../assets/Mastercard-logo.svg";
 import paypalLogo from "../../assets/Paypal_2014_logo.png";
 
 const pictures = { drill, saw, sander };
+function resolveStorageImageUrl(value) {
+  if (!value) return "";
+  try {
+    const url = new URL(value, window.location.origin);
+    if (
+      url.pathname.startsWith("/storage/")
+      && ["localhost", "127.0.0.1"].includes(url.hostname)
+    ) {
+      return `${url.pathname}${url.search}${url.hash}`;
+    }
+    return url.origin === window.location.origin
+      ? `${url.pathname}${url.search}${url.hash}`
+      : value;
+  } catch {
+    return value;
+  }
+}
 const money = new Intl.NumberFormat("fr-MA", {
   style: "currency",
   currency: "MAD",
@@ -57,6 +84,42 @@ const statuses = {
   Terminée: "positive",
   Refusée: "negative",
   Annulée: "negative",
+  Expirée: "negative",
+};
+const clientProfileMock = {
+  name: "Salma El Idrissi",
+  initials: "SE",
+  city: "Tétouan",
+  email: "salma.elidrissi@example.ma",
+  phone: "+212 6 23 45 67 89",
+  category: "Bricolage",
+  note: 4.7,
+  reviews: [
+    {
+      id: "review-1",
+      partner: "Atelier du Nord",
+      equipment: "Perceuse-visseuse Bosch",
+      comment:
+        "Équipement en très bon état, retrait ponctuel et partenaire très professionnel.",
+      note: 5,
+    },
+    {
+      id: "review-2",
+      partner: "Outils Tanger",
+      equipment: "Scie circulaire Makita",
+      comment:
+        "Très bonne expérience. La scie était conforme à la description.",
+      note: 4,
+    },
+    {
+      id: "review-3",
+      partner: "Jardin & Co",
+      equipment: "Tondeuse électrique",
+      comment:
+        "Location simple, matériel propre et bien entretenu.",
+      note: 5,
+    },
+  ],
 };
 
 export function WorkspaceButton({
@@ -65,6 +128,7 @@ export function WorkspaceButton({
   children,
   primary = false,
   type = "button",
+  disabled = false,
 }) {
   const className = `ws-btn${primary ? " ws-btn--primary" : ""}`;
   if (to)
@@ -74,7 +138,12 @@ export function WorkspaceButton({
       </Link>
     );
   return (
-    <button className={className} type={type} onClick={onClick}>
+    <button
+      className={className}
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+    >
       {children}
     </button>
   );
@@ -180,17 +249,38 @@ function clientReservationFromApi(row) {
   return {
     id: String(row.id),
     annonceId: String(row.annonce_id),
+    quantity: Number(row.quantite) || 1,
     objectName: row.objet_nom ?? "Équipement",
     owner: partenaire || "Partenaire",
     period: `${dateDemande(row.date_debut)} – ${dateDemande(row.date_fin)}`,
     days: Number.isFinite(jours) && jours > 0 ? jours : undefined,
     status: statutLibelles[row.statut] ?? row.statut,
+    motifRefus: row.motif_refus ?? "",
     logistics: `${row.livraison_aller ? "Par livraison" : "Retrait en main propre"} · ${row.livraison_retour ? "Par livraison" : "Retour en main propre"}`,
     payment: "—",
     live: true,
     caution: Number(row.caution_montant) || 0,
+    locationAmount: Number(row.prix_total) || 0,
+    deliveryAmount: Number(row.frais_livraison) || 0,
     total: Number(row.prix_total) + Number(row.frais_livraison),
   };
+}
+
+function paymentAccessMessage(status) {
+  switch (status) {
+    case "en_attente":
+      return "Cette réservation est encore en attente de confirmation. Vous pourrez payer dès qu’elle sera confirmée.";
+    case "refusee":
+      return "Cette réservation a été refusée. Le paiement n’est pas disponible.";
+    case "annulee":
+      return "Cette réservation a été annulée. Le paiement n’est pas disponible.";
+    case "en_cours":
+      return "Cette réservation est déjà en cours. Le lien de paiement n’est plus disponible.";
+    case "terminee":
+      return "Cette réservation est terminée. Le paiement n’est plus disponible.";
+    default:
+      return "Cette réservation n’est pas confirmée. Le paiement n’est pas disponible.";
+  }
 }
 
 function ClientRentalList({
@@ -200,6 +290,7 @@ function ClientRentalList({
   annulationEnCours,
 }) {
   const { snapshot, base, role, matches, update } = workspace;
+  const [motifRefusSelectionne, setMotifRefusSelectionne] = useState(null);
   const rows = rentals
     .map((rental) => ({
       ...rental,
@@ -266,6 +357,20 @@ function ClientRentalList({
                     ) : (
                       <span className="ws-muted">—</span>
                     )}
+                    {row.status === "Refusée" && (
+                      <button
+                        className="ws-inline ws-text-button"
+                        type="button"
+                        onClick={() =>
+                          setMotifRefusSelectionne({
+                            id: row.id,
+                            motif: row.motifRefus,
+                          })
+                        }
+                      >
+                        Voir le motif du refus
+                      </button>
+                    )}
                     {row.status === "En attente" && (
                       <button
                         className="ws-inline ws-text-button"
@@ -296,21 +401,30 @@ function ClientRentalList({
                   >
                     Annuler
                   </button>
-                ) : row.status === "En cours" ? (
-                  <span className="ws-muted">—</span>
                 ) : (
-                  <Link
-                    className="ws-inline"
-                    to={rentalUrl(base, role, row.id)}
-                  >
-                    Voir
-                  </Link>
+                  <span className="ws-muted">—</span>
                 )}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {motifRefusSelectionne && (
+        <FenetreDemande
+          titre={`Motif du refus · réservation #${motifRefusSelectionne.id}`}
+          occupe={false}
+          fermer={() => setMotifRefusSelectionne(null)}
+        >
+          <p>
+            {motifRefusSelectionne.motif || "Aucun motif n’a été renseigné."}
+          </p>
+          <form method="dialog" className="ws-actions">
+            <button className="ws-btn" type="submit">
+              Fermer
+            </button>
+          </form>
+        </FenetreDemande>
+      )}
     </div>
   );
 }
@@ -528,7 +642,7 @@ export function RentalsPage({ section }) {
     : "Toutes";
   const filter = historiquePartenaire
     ? "Terminée"
-    : utiliseUrl
+    : utiliseUrl || (!partenaire && params.has("statut"))
       ? filtreUrl
       : localFilter;
 
@@ -564,6 +678,11 @@ export function RentalsPage({ section }) {
   function setFilter(label) {
     if (!utiliseUrl) {
       setLocalFilter(label);
+      if (!partenaire && params.has("statut")) {
+        const suivant = new URLSearchParams(params);
+        suivant.delete("statut");
+        setParams(suivant, { replace: true });
+      }
       return;
     }
     const suivant = new URLSearchParams(params);
@@ -586,10 +705,15 @@ export function RentalsPage({ section }) {
       await annulerReservation(id);
       setRechargementReservations((value) => value + 1);
     } catch (cause) {
+      if (cause?.status === 409) {
+        setRechargementReservations((value) => value + 1);
+      }
       setErreurAnnulation(
-        cause instanceof Error
-          ? cause.message
-          : "Impossible d’annuler cette réservation.",
+        cause?.status === 409
+          ? "Cette demande a déjà été traitée. Son statut a été actualisé."
+          : cause instanceof Error
+            ? cause.message
+            : "Impossible d’annuler cette réservation.",
       );
     } finally {
       setAnnulationEnCours(null);
@@ -608,6 +732,7 @@ export function RentalsPage({ section }) {
             "En cours",
             "Terminée",
             "Refusée",
+            "Expirée",
           ];
   const filterOptions = partenaire
     ? options
@@ -1668,10 +1793,53 @@ export function PaymentPage() {
   const { snapshot } = workspace;
   const [params] = useSearchParams();
   const reservationId = params.get("reservation");
-  const rental = snapshot.rentals.find((item) => String(item.id) === String(reservationId))
-    ?? snapshot.rentals.find((item) => item.status === "Confirmée")
-    ?? snapshot.rentals[0];
-  const equipment = snapshot.listings.find((listing) => listing.id === rental?.listing);
+  const dashboardReservations = Array.isArray(
+    workspace.dashboard?.data?.reservations,
+  )
+    ? workspace.dashboard.data.reservations
+    : [];
+  const dashboardActiveRentals = Array.isArray(
+    workspace.dashboard?.data?.activeRentals,
+  )
+    ? workspace.dashboard.data.activeRentals
+    : [];
+  const requestedReservation = reservationId
+    ? dashboardReservations.find(
+        (item) => String(item.id) === String(reservationId),
+      )
+    : null;
+  const apiReservation =
+    requestedReservation?.statut === "confirmee"
+      ? requestedReservation
+      : null;
+  const apiRental = apiReservation
+    ? clientReservationFromApi(apiReservation)
+    : null;
+  const demoRental = workspacePreview
+    ? snapshot.rentals.find(
+        (item) => String(item.id) === String(reservationId),
+      )
+      ?? snapshot.rentals.find((item) => item.status === "Confirmée")
+      ?? snapshot.rentals[0]
+    : null;
+  const rental = apiRental ?? demoRental;
+  const apiActiveRental = apiReservation
+    ? dashboardActiveRentals.find(
+        (item) => String(item.id) === String(apiReservation.id),
+      )
+    : null;
+  const equipment = apiReservation
+    ? {
+        name: apiReservation.objet_nom,
+        imageUrl: apiActiveRental?.imageUrl,
+        image: apiActiveRental?.image,
+      }
+    : snapshot.listings.find((listing) => listing.id === rental?.listing);
+  const equipmentImageUrl = equipment?.imageUrl
+    ? resolveStorageImageUrl(equipment.imageUrl)
+    : equipment?.image
+      ? pictures[equipment.image] ?? asset(equipment.image)
+      : "";
   const [paid, setPaid] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("visa");
   const [cardNumber, setCardNumber] = useState("");
@@ -1680,14 +1848,57 @@ export function PaymentPage() {
   const [cardName, setCardName] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const amount = rental?.total ?? equipment?.price ?? 0;
+  const locationAmount =
+    rental?.locationAmount ?? equipment?.price ?? amount;
+  const deliveryAmount = rental?.deliveryAmount ?? 0;
+  const cautionAmount = rental?.caution ?? equipment?.caution ?? 0;
+  const quantity = rental?.quantity ?? 1;
+  const rentalDays = rental?.days ?? 1;
 
   function submit(event) {
     event.preventDefault();
     setPaid(true);
   }
 
+  if (!workspacePreview && !reservationId) {
+    return (
+      <Page
+        title="Paiement"
+        description="Aucune réservation sélectionnée."
+      >
+        <Empty>
+          Ouvrez le lien de paiement reçu par e-mail pour payer une réservation
+          confirmée.
+        </Empty>
+      </Page>
+    );
+  }
+
+  if (!workspacePreview && workspace.dashboard?.loading) {
+    return (
+      <Page title="Paiement" description="Chargement de la réservation…">
+        <Empty>Chargement des informations de paiement…</Empty>
+      </Page>
+    );
+  }
+
+  if (!workspacePreview && workspace.dashboard?.error) {
+    return (
+      <Page title="Paiement" description="Impossible de charger la réservation.">
+        <Empty>{workspace.dashboard.error.message}</Empty>
+      </Page>
+    );
+  }
+
   if (!rental) {
-    return <Page title="Paiement" description="Aucune réservation à payer pour le moment."><Empty>Aucune réservation confirmée n’est disponible.</Empty></Page>;
+    const message = requestedReservation
+      ? paymentAccessMessage(requestedReservation.statut)
+      : "Cette réservation est introuvable. Vérifiez le lien reçu par e-mail.";
+    return (
+      <Page title="Paiement" description="Accès au paiement indisponible.">
+        <Empty>{message}</Empty>
+      </Page>
+    );
   }
 
   return (
@@ -1737,9 +1948,12 @@ export function PaymentPage() {
         </form>
 
         <aside className="ws-checkout__summary">
-          <div className="ws-checkout__product"><div className="ws-checkout__product-image">{equipment?.imageUrl || pictures[equipment?.image] ? <img src={equipment.imageUrl ?? pictures[equipment.image]} alt="" /> : <Package size={30} />}</div><div><strong>{equipment?.name ?? "Équipement réservé"}</strong><small>Réservation #{rental.id} · {rental.owner}</small></div></div>
-          <div className="ws-checkout__line"><span>Location</span><strong>{money.format(amount)}</strong></div>
-          <div className="ws-checkout__line"><span>Livraison</span><strong>Inclus</strong></div>
+          <div className="ws-checkout__product"><div className="ws-checkout__product-image">{equipmentImageUrl ? <img src={equipmentImageUrl} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <Package size={30} />}</div><div><strong>{equipment?.name ?? "Équipement réservé"}</strong><small>Réservation #{rental.id} · {rental.owner}</small></div></div>
+          <div className="ws-checkout__line"><span>Quantité</span><strong>{quantity}</strong></div>
+          <div className="ws-checkout__line"><span>Durée</span><strong>{rentalDays} jour{rentalDays > 1 ? "s" : ""}</strong></div>
+          <div className="ws-checkout__line"><span>Location</span><strong>{money.format(locationAmount)}</strong></div>
+          <div className="ws-checkout__line"><span>Frais de livraison</span><strong>{deliveryAmount > 0 ? money.format(deliveryAmount) : "Inclus"}</strong></div>
+          <div className="ws-checkout__line"><span>Caution</span><strong>{cautionAmount > 0 ? money.format(cautionAmount) : "Aucune"}</strong></div>
           <div className="ws-checkout__total"><span>Total</span><strong>{money.format(amount)}</strong></div>
           <p className="ws-checkout__secure"><ShieldCheck size={16} /> Paiement sécurisé</p>
         </aside>
@@ -1751,7 +1965,325 @@ export function PremiumPage() {
   return <FormPage kind="premium" />;
 }
 export function SettingsPage() {
-  return <FormPage kind="settings" />;
+  const { role } = useWorkspace();
+  return roleIsPartner(role) ? (
+    <FormPage kind="settings" />
+  ) : (
+    <ClientAccountProfilePage />
+  );
+}
+
+function ClientAccountProfilePage() {
+  const [profil, setProfil] = useState(null);
+  const [feedback, setFeedback] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    const token = getSessionToken();
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
+    let ignore = false;
+    fetchClientProfile(token)
+      .then((value) => {
+        if (!ignore) setProfil(value);
+      })
+      .catch((cause) => {
+        if (!ignore) {
+          setFeedback(
+            cause instanceof Error
+              ? cause.message
+              : "Profil client indisponible.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const evaluation = profil?.evaluation;
+  const noteMoyenne = evaluation?.note_moyenne;
+  const avis = Array.isArray(evaluation?.avis) ? evaluation.avis : [];
+  const noteAffichee = noteMoyenne != null
+    ? Number(noteMoyenne)
+    : null;
+  const noteEtoiles = noteAffichee != null ? Math.max(
+    0,
+    Math.min(5, Math.floor(noteAffichee)),
+  ) : 0;
+  const prenom = profil?.prenom ?? "";
+  const nom = profil?.nom ?? "";
+  const name = [prenom, nom].filter(Boolean).join(" ") || clientProfileMock.name;
+  const initials = (prenom || nom)
+    ? `${prenom?.[0] ?? ""}${nom?.[0] ?? ""}`.toUpperCase()
+    : clientProfileMock.initials;
+
+  async function enregistrerProfil(event) {
+    event.preventDefault();
+    const token = getSessionToken();
+    if (!token) {
+      setFeedback("Vous devez être connecté pour modifier votre profil.");
+      return;
+    }
+
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    setSaving(true);
+    setFeedback("");
+    try {
+      const updated = await updateClientProfile(token, values);
+      setProfil(updated);
+      setEditing(false);
+      setFeedback("Profil client enregistré.");
+    } catch (cause) {
+      setFeedback(
+        cause instanceof Error
+          ? cause.message
+          : "La modification du profil a échoué.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Page
+      title="Profil client"
+      description="Informations personnelles, note globale et avis publiés."
+    >
+      <Feedback>{feedback}</Feedback>
+      <div className="ws-client-profile-layout">
+        <section className="ws-client-profile">
+          <div className="ws-client-profile__identity">
+            <div className="ws-client-profile__avatar">
+              {loading ? "…" : initials}
+            </div>
+            <div>
+              <h2>{loading ? "Chargement…" : name}</h2>
+              <p>
+                <ShieldCheck size={16} aria-hidden="true" /> Compte vérifié
+              </p>
+            </div>
+            <div
+              className="ws-client-profile__rating"
+              aria-label={
+                noteAffichee != null
+                  ? `Note ${noteAffichee.toFixed(1)} sur 5`
+                  : "Aucune note"
+              }
+            >
+              <div>
+                {Array.from({ length: 5 }, (_, index) => (
+                  <Star
+                    key={index}
+                    size={18}
+                    fill={index < noteEtoiles ? "currentColor" : "none"}
+                  />
+                ))}
+              </div>
+              <strong>
+                {noteAffichee != null
+                  ? `${noteAffichee.toFixed(1)} / 5`
+                  : "Aucune note"}
+              </strong>
+            </div>
+          </div>
+
+          <dl className="ws-client-profile__facts">
+            <div>
+              <dt>Ville</dt>
+              <dd>{profil?.ville ?? clientProfileMock.city}</dd>
+            </div>
+            <div>
+              <dt>E-mail</dt>
+              <dd>{profil?.email ?? clientProfileMock.email}</dd>
+            </div>
+            <div>
+              <dt>Téléphone</dt>
+              <dd>{profil?.telephone ?? clientProfileMock.phone}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <Panel
+          title="Informations personnelles"
+          action={
+            !editing ? (
+              <WorkspaceButton
+                primary
+                type="button"
+                onClick={() => setEditing(true)}
+              >
+                Modifier
+              </WorkspaceButton>
+            ) : null
+          }
+        >
+          {editing ? (
+            <form className="ws-form" onSubmit={enregistrerProfil}>
+            <div className="ws-grid">
+              <label>
+                Prénom
+                <input
+                  name="prenom"
+                  defaultValue={prenom}
+                  key={`prenom-${profil?.id ?? "loading"}`}
+                  required
+                />
+              </label>
+              <label>
+                Nom
+                <input
+                  name="nom"
+                  defaultValue={nom}
+                  key={`nom-${profil?.id ?? "loading"}`}
+                  required
+                />
+              </label>
+              <label>
+                Surnom
+                <input
+                  name="surnom"
+                  defaultValue={profil?.surnom ?? ""}
+                  key={`surnom-${profil?.id ?? "loading"}`}
+                  required
+                />
+              </label>
+              <label>
+                Ville
+                <input
+                  name="ville"
+                  defaultValue={profil?.ville ?? ""}
+                  key={`ville-${profil?.id ?? "loading"}`}
+                />
+              </label>
+              <label>
+                E-mail
+                <input
+                  name="email"
+                  type="email"
+                  defaultValue={profil?.email ?? ""}
+                  key={`email-${profil?.id ?? "loading"}`}
+                  required
+                />
+              </label>
+              <label>
+                Téléphone
+                <input
+                  name="telephone"
+                  defaultValue={profil?.telephone ?? ""}
+                  key={`telephone-${profil?.id ?? "loading"}`}
+                />
+              </label>
+            </div>
+            <label>
+              Adresse
+              <input
+                name="adresse"
+                defaultValue={profil?.adresse ?? ""}
+                key={`adresse-${profil?.id ?? "loading"}`}
+              />
+            </label>
+            <div className="ws-actions">
+              <WorkspaceButton primary type="submit" disabled={saving}>
+                {saving ? "Enregistrement…" : "Enregistrer"}
+              </WorkspaceButton>
+              <WorkspaceButton
+                type="button"
+                disabled={saving}
+                onClick={() => setEditing(false)}
+              >
+                Annuler
+              </WorkspaceButton>
+            </div>
+            </form>
+          ) : (
+            <dl className="ws-client-profile__facts">
+              <div>
+                <dt>Prénom</dt>
+                <dd>{prenom || "Non renseigné"}</dd>
+              </div>
+              <div>
+                <dt>Nom</dt>
+                <dd>{nom || "Non renseigné"}</dd>
+              </div>
+              <div>
+                <dt>Surnom</dt>
+                <dd>{profil?.surnom || "Non renseigné"}</dd>
+              </div>
+              <div>
+                <dt>Ville</dt>
+                <dd>{profil?.ville || "Non renseignée"}</dd>
+              </div>
+              <div>
+                <dt>E-mail</dt>
+                <dd>{profil?.email || "Non renseigné"}</dd>
+              </div>
+              <div>
+                <dt>Téléphone</dt>
+                <dd>{profil?.telephone || "Non renseigné"}</dd>
+              </div>
+              <div>
+                <dt>Adresse</dt>
+                <dd>{profil?.adresse || "Non renseignée"}</dd>
+              </div>
+            </dl>
+          )}
+        </Panel>
+
+        <Panel title={`Mes avis (${evaluation?.nombre_avis ?? avis.length})`}>
+          {avis.length ? (
+            <div className="ws-client-reviews">
+            {avis.map((review) => {
+              const reviewStars = Math.max(
+                0,
+                Math.min(5, Math.floor(review.note)),
+              );
+              return (
+                <article
+                  key={review.id}
+                  className="ws-client-review"
+                >
+                  <div>
+                    <strong>{review.partenaire}</strong>
+                    {review.date_publication && (
+                      <span>
+                        {new Date(review.date_publication).toLocaleDateString("fr-MA")}
+                      </span>
+                    )}
+                    {review.commentaire && <p>{review.commentaire}</p>}
+                  </div>
+                  <div
+                    className="ws-client-review__rating"
+                    aria-label={`Note ${review.note} sur 5`}
+                  >
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <Star
+                        key={index}
+                        size={16}
+                        fill={index < reviewStars ? "currentColor" : "none"}
+                      />
+                    ))}
+                  </div>
+                </article>
+              );
+            })}
+            </div>
+          ) : (
+            <p className="ws-empty">Aucun avis publié par les partenaires.</p>
+          )}
+        </Panel>
+      </div>
+    </Page>
+  );
 }
 export function WorkspaceNotFound() {
   const { base } = useWorkspace();

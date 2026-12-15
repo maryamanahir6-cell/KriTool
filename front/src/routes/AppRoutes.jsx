@@ -1,21 +1,32 @@
-import { useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import AdminRoutes from "../app/router/adminRoutes";
-import AuthRoutes from "./AuthRoutes";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AUTH_PATHS } from "./authPaths";
-import ClientRoutes from "./ClientRoutes";
-import PartnerRoutes from "./PartnerRoutes";
-import PublicRoutes from "./PublicRoutes";
 import { workspacePreview } from "../features/workspace/demoConfig";
 import RequireRole from "../features/auth/RequireRole";
+import { fetchProfile } from "../features/auth/api/profileApi";
+import { clearSessionToken, getSessionToken } from "../features/auth/sessionToken";
+
+const AdminRoutes = lazy(() => import("./AdminRoutes"));
+const AuthRoutes = lazy(() => import("./AuthRoutes"));
+const ClientRoutes = lazy(() => import("./ClientRoutes"));
+const PartnerRoutes = lazy(() => import("./PartnerRoutes"));
+const PublicRoutes = lazy(() => import("./PublicRoutes"));
 
 const backgroundKey = "kritool.workspace.background";
+const lastPartnerLocationKey = "kritool.lastPartnerLocation";
+const publicOverrideKey = "kritool.publicOverride";
 
 function normalize(path) {
   return path.replace(/\/+$/, "").toLowerCase() || "/";
 }
 
-const returnablePaths = new Set(["/", "/explorer", "/categories", "/commentcamarche", "/devenirpartenaire"]);
+const returnablePaths = new Set([
+  "/",
+  "/explorer",
+  "/categories",
+  "/faq",
+  "/devenirpartenaire",
+]);
 
 function readPublicLocation() {
   try {
@@ -29,6 +40,9 @@ export default function AppRoutes() {
   const location = useLocation();
   const navigate = useNavigate();
   const path = normalize(location.pathname);
+  const publicOverride =
+    new URLSearchParams(location.search).get("public") === "1"
+    || sessionStorage.getItem(publicOverrideKey) === "1";
   const authOpen = AUTH_PATHS.has(path);
   const clientOpen = path === "/client/overview" || path === "/dashboard" || path.startsWith("/dashboard/");
   const partnerOpen = path === "/partner" || path.startsWith("/partner/");
@@ -36,6 +50,9 @@ export default function AppRoutes() {
   const remembered = readPublicLocation();
   const authBackground = location.state?.authBackground ?? remembered;
   const background = workspaceOpen ? remembered : authOpen ? authBackground : location;
+  const [lastPartnerLocation, setLastPartnerLocation] = useState(null);
+  const [persistentChecked, setPersistentChecked] = useState(false);
+
   useEffect(() => {
     if (returnablePaths.has(path)) {
       sessionStorage.setItem(backgroundKey, JSON.stringify({
@@ -43,6 +60,47 @@ export default function AppRoutes() {
       }));
     }
   }, [path, location.pathname, location.search, location.hash]);
+
+  useEffect(() => {
+    if (partnerOpen) {
+      sessionStorage.removeItem(publicOverrideKey);
+      localStorage.setItem(
+        lastPartnerLocationKey,
+        `${location.pathname}${location.search}${location.hash}`,
+      );
+    }
+  }, [partnerOpen, location.pathname, location.search, location.hash]);
+
+  useEffect(() => {
+    if (path !== "/" || workspacePreview) {
+      setPersistentChecked(true);
+      return;
+    }
+
+    const token = getSessionToken();
+    if (!token) {
+      setLastPartnerLocation(null);
+      setPersistentChecked(true);
+      return;
+    }
+
+    let actif = true;
+    fetchProfile(token)
+      .then(profile => {
+        if (!actif) return;
+        setLastPartnerLocation(profile?.role === "partenaire"
+          ? localStorage.getItem(lastPartnerLocationKey)
+          : null);
+        setPersistentChecked(true);
+      })
+      .catch(error => {
+        if (!actif) return;
+        if (error?.status === 401) clearSessionToken(token);
+        setPersistentChecked(true);
+      });
+
+    return () => { actif = false; };
+  }, [path]);
 
   function closeAuth() {
     navigate(background, {
@@ -52,21 +110,31 @@ export default function AppRoutes() {
     });
   }
 
-  if (path === "/admin" || path.startsWith("/admin/")) return <AdminRoutes />;
+  let routes;
 
-  if (workspaceOpen) {
+  if (path === "/" && !publicOverride && persistentChecked && lastPartnerLocation) {
+    routes = <Navigate to={lastPartnerLocation} replace />;
+  } else if (path === "/admin" || path.startsWith("/admin/")) {
+    routes = <RequireRole role="admin" render={() => <AdminRoutes />} />;
+  } else if (workspaceOpen) {
     const Routes = clientOpen ? ClientRoutes : PartnerRoutes;
     const role = clientOpen ? "client" : "partenaire";
     const renderWorkspace = profile => <Routes location={location} returnTo={remembered} profile={profile} />;
-    return workspacePreview ? renderWorkspace() : (
+    routes = workspacePreview ? renderWorkspace() : (
       <RequireRole key={role} role={role} render={renderWorkspace} />
+    );
+  } else {
+    routes = (
+      <>
+        <PublicRoutes location={background} authOpen={authOpen} />
+        {authOpen && <AuthRoutes location={location} background={background} onClose={closeAuth} />}
+      </>
     );
   }
 
   return (
-    <>
-      <PublicRoutes location={background} authOpen={authOpen} />
-      {authOpen && <AuthRoutes location={location} background={background} onClose={closeAuth} />}
-    </>
+    <Suspense fallback={<div style={{ minHeight: "100vh" }} />}>
+      {routes}
+    </Suspense>
   );
 }

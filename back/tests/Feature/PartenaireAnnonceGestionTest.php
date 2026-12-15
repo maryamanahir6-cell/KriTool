@@ -104,12 +104,26 @@ class PartenaireAnnonceGestionTest extends TestCase
     {
         $partenaire = $this->creerUtilisateur();
         $annonceId = $this->creerAnnonce($partenaire);
+        $objetId = DB::table('annonces')
+            ->where('id', $annonceId)
+            ->value('objet_id');
+        DB::table('objets')->where('id', $objetId)->update([
+            'photo' => 'objets/10/photo.jpg',
+        ]);
+        DB::table('photos_objets')->insert([
+            'objet_id' => $objetId,
+            'chemin' => 'objets/10/photo.jpg',
+            'ordre' => 0,
+            'created_at' => now(),
+        ]);
 
         Sanctum::actingAs($partenaire);
 
         $this->getJson('/api/partenaire/annonces/' . $annonceId)
             ->assertOk()
             ->assertJsonPath('data.annonce_id', $annonceId)
+            ->assertJsonPath('data.photo_url', '/storage/objets/10/photo.jpg')
+            ->assertJsonPath('data.photos.0.url', '/storage/objets/10/photo.jpg')
             ->assertJsonStructure([
                 'data' => ['nom', 'photos']
             ]);
@@ -152,6 +166,7 @@ class PartenaireAnnonceGestionTest extends TestCase
         $this->assertDatabaseHas('objets', [
             'id' => $objetId,
             'nom' => 'Perceuse modifiée',
+            'quantite' => 1,
         ]);
 
         $this->assertDatabaseHas('annonces', [
@@ -159,6 +174,65 @@ class PartenaireAnnonceGestionTest extends TestCase
             'ville' => 'Tétouan',
             'prix_par_jour' => 75,
         ]);
+    }
+
+    public function test_abonne_objet_est_notifie_uniquement_pour_prix_caution_et_frais_de_livraison(): void
+    {
+        $partenaire = $this->creerUtilisateur();
+        $client = $this->creerUtilisateur('client');
+        $annonceId = $this->creerAnnonce($partenaire);
+        $objetId = DB::table('annonces')
+            ->where('id', $annonceId)
+            ->value('objet_id');
+
+        DB::table('abonnements_notification')->insert([
+            'client_id' => $client->id,
+            'objet_id' => $objetId,
+        ]);
+        Sanctum::actingAs($partenaire);
+
+        $this->patchJson('/api/partenaire/annonces/' . $annonceId, [
+            'nom' => 'Nouveau nom',
+            'date_dispo_fin' => now()->addDays(40)->toDateString(),
+            'livraison_possible' => true,
+        ])->assertOk();
+
+        $this->assertSame(
+            0,
+            DB::table('notifications')
+                ->where('utilisateur_id', $client->id)
+                ->where('annonce_id', $annonceId)
+                ->count()
+        );
+
+        $this->patchJson('/api/partenaire/annonces/' . $annonceId, [
+            'prix_par_jour' => 75,
+            'caution' => 125,
+            'frais_livraison' => 15,
+            'livraison_possible' => true,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('notifications', [
+            'utilisateur_id' => $client->id,
+            'type' => 'annonce',
+            'annonce_id' => $annonceId,
+            'message' => 'L’annonce "Nouveau nom" a été mise à jour : prix journalier ; caution ; frais de livraison.',
+        ]);
+
+        $this->patchJson('/api/partenaire/annonces/' . $annonceId, [
+            'prix_par_jour' => 75,
+            'caution' => 125,
+            'frais_livraison' => 15,
+            'livraison_possible' => true,
+        ])->assertOk();
+
+        $this->assertSame(
+            1,
+            DB::table('notifications')
+                ->where('utilisateur_id', $client->id)
+                ->where('annonce_id', $annonceId)
+                ->count()
+        );
     }
 
     public function test_partenaire_ne_peut_pas_modifier_annonce_d_un_autre_partenaire(): void
@@ -178,7 +252,15 @@ class PartenaireAnnonceGestionTest extends TestCase
     public function test_partenaire_archive_et_reactive_une_annonce(): void
     {
         $partenaire = $this->creerUtilisateur();
+        $client = $this->creerUtilisateur('client');
         $annonceId = $this->creerAnnonce($partenaire);
+        $objetId = DB::table('annonces')
+            ->where('id', $annonceId)
+            ->value('objet_id');
+        DB::table('abonnements_notification')->insert([
+            'client_id' => $client->id,
+            'objet_id' => $objetId,
+        ]);
 
         Sanctum::actingAs($partenaire);
 
@@ -193,6 +275,10 @@ class PartenaireAnnonceGestionTest extends TestCase
             'id' => $annonceId,
             'statut' => 'archivee',
         ]);
+        $this->assertDatabaseMissing('notifications', [
+            'utilisateur_id' => $client->id,
+            'annonce_id' => $annonceId,
+        ]);
 
         $this->patchJson('/api/partenaire/annonces/' . $annonceId . '/statut', [
             'statut' => 'active',
@@ -200,6 +286,10 @@ class PartenaireAnnonceGestionTest extends TestCase
             ->assertOk()
             ->assertJsonPath('message', 'Annonce réactivée.')
             ->assertJsonPath('data.statut', 'active');
+        $this->assertDatabaseMissing('notifications', [
+            'utilisateur_id' => $client->id,
+            'annonce_id' => $annonceId,
+        ]);
     }
 
     public function test_changement_statut_refuse_une_valeur_invalide(): void

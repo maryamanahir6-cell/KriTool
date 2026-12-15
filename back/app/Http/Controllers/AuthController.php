@@ -2,12 +2,14 @@
 namespace App\Http\Controllers;
 use App\Models\code2fa;
 use App\Models\Utilisateur;
+use App\Services\Session2faPartenaire;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller {
 
@@ -26,6 +28,7 @@ $data=$request->validate([
 ]);
 $data['mot_de_passe']=Hash::make($data['mot_de_passe']);
 $data['double_auth_active']=true;
+$data['roles']=[$data['role']];
 //creer utilsateur
 $user=Utilisateur::create($data);
 //envoyer le code de verif
@@ -136,6 +139,7 @@ public function renvoyerCode(Request $request){
 
 //la fonction de deconnection POST/API/deconnexion
 public function deconnexion(Request $request){
+    app(Session2faPartenaire::class)->reinitialiser($request);
     $request->user()->currentAccessToken()->delete();
      return response()->json(['message'=>'Déconnecté']);
 
@@ -143,7 +147,194 @@ public function deconnexion(Request $request){
 //GET/API/PROFILE
 //recupere les infos de l'utilisateur actiuelle
 public function Profile(Request $request){
-    return response()->json($request->user()->only(['id','nom','prenom','surnom','email','role']));
+    $user = $request->user();
+    return response()->json($user->only(['id','nom','prenom','surnom','email','telephone','adresse','ville','role']) + [
+        'roles' => $user->workspaceRoles(),
+    ]);
+}
+
+public function profilClient(Request $request)
+{
+    $user = $request->user();
+
+    abort_unless(
+        in_array('client', $user->workspaceRoles(), true),
+        403,
+        'Vous ne disposez pas de l’espace client.'
+    );
+
+    return response()->json([
+        'profil' => $this->profilClientPayload($user),
+    ]);
+}
+
+public function modifierProfilClient(Request $request)
+{
+    $user = $request->user();
+
+    abort_unless(
+        in_array('client', $user->workspaceRoles(), true),
+        403,
+        'Vous ne disposez pas de l’espace client.'
+    );
+
+    $data = $request->validate([
+        'nom' => 'sometimes|required|string|max:80',
+        'prenom' => 'sometimes|required|string|max:80',
+        'surnom' => [
+            'sometimes',
+            'required',
+            'string',
+            'max:50',
+            Rule::unique('utilisateurs', 'surnom')->ignore($user->id),
+        ],
+        'email' => [
+            'sometimes',
+            'required',
+            'email',
+            'max:150',
+            Rule::unique('utilisateurs', 'email')->ignore($user->id),
+        ],
+        'telephone' => 'sometimes|nullable|string|max:20',
+        'adresse' => 'sometimes|nullable|string|max:255',
+        'ville' => 'sometimes|nullable|string|max:80',
+    ]);
+
+    $user->fill($data);
+    $user->save();
+
+    return response()->json([
+        'message' => 'Profil client enregistré.',
+        'profil' => $this->profilClientPayload($user),
+    ]);
+}
+
+private function profilClientPayload(Utilisateur $user): array
+{
+    $avis = DB::table('evaluations as e')
+        ->join('utilisateurs as partenaire', 'partenaire.id', '=', 'e.auteur_id')
+        ->where('e.cible_id', $user->id)
+        ->where('e.type_evaluation', 'partenaire_vers_client')
+        ->where('e.visible', true)
+        ->whereNotNull('e.note_personne')
+        ->select(
+            'e.id',
+            'e.note_personne as note',
+            'e.commentaire',
+            'e.date_reponse',
+            'partenaire.surnom as partenaire_surnom',
+            'partenaire.nom as partenaire_nom',
+            'partenaire.prenom as partenaire_prenom'
+        )
+        ->orderByDesc('e.date_reponse')
+        ->get()
+        ->map(fn ($avis) => [
+            'id' => $avis->id,
+            'note' => (int) $avis->note,
+            'commentaire' => $avis->commentaire,
+            'date_publication' => $avis->date_reponse,
+            'partenaire' => trim($avis->partenaire_prenom . ' ' . $avis->partenaire_nom)
+                ?: $avis->partenaire_surnom,
+        ])
+        ->values();
+
+    $noteMoyenne = $avis->isNotEmpty()
+        ? round($avis->avg('note'), 2)
+        : null;
+
+    return $user->only([
+        'id',
+        'nom',
+        'prenom',
+        'surnom',
+        'email',
+        'telephone',
+        'adresse',
+        'ville',
+        'role',
+        'statut_compte',
+    ]) + [
+        'roles' => $user->workspaceRoles(),
+        'evaluation' => [
+            'note_moyenne' => $noteMoyenne,
+            'nombre_avis' => $avis->count(),
+            'avis' => $avis,
+        ],
+    ];
+}
+
+public function activerPartenaire(Request $request)
+{
+    return $this->activerSecondEspace($request, 'partenaire');
+}
+
+public function activerClient(Request $request)
+{
+    return $this->activerSecondEspace($request, 'client');
+}
+
+private function activerSecondEspace(Request $request, string $roleCible)
+{
+    $user = $request->user();
+    $data = $request->validate([
+        'surnom' => [
+            'required',
+            'string',
+            'max:50',
+            Rule::unique('utilisateurs', 'surnom')->ignore($user->id),
+        ],
+    ]);
+    return DB::transaction(function () use ($user, $data, $roleCible) {
+        $user = Utilisateur::query()->lockForUpdate()->findOrFail($user->id);
+        $roles = $user->workspaceRoles();
+        $roleActuelAttendu = $roleCible === 'client' ? 'partenaire' : 'client';
+
+        abort_if(
+            $user->role !== $roleActuelAttendu
+                || in_array($roleCible, $roles, true),
+            409,
+            'Cet espace est déjà activé ou ne correspond pas à votre espace actuel.'
+        );
+
+        $roles[] = 'client';
+        $roles[] = 'partenaire';
+        $user->surnom = $data['surnom'];
+        $user->roles = array_values(array_unique($roles));
+        $user->role = $roleCible;
+        $user->save();
+
+        return response()->json([
+            'message' => 'Espace ' . $roleCible . ' activé.',
+            'user' => $user->only(['id', 'nom', 'prenom', 'surnom', 'email', 'role']) + [
+                'roles' => $user->workspaceRoles(),
+            ],
+        ]);
+    }, 3);
+}
+
+public function changerEspace(Request $request)
+{
+    $user = $request->user();
+    $data = $request->validate([
+        'role' => 'required|in:client,partenaire',
+    ]);
+    $roles = $user->workspaceRoles();
+
+    abort_unless(
+        in_array($data['role'], $roles, true),
+        403,
+        'Vous ne disposez pas de cet espace.'
+    );
+
+    $user->role = $data['role'];
+    $user->save();
+
+    return response()->json([
+        'message' => 'Espace changé.',
+        'user' => $user->only(['id', 'nom', 'prenom', 'surnom', 'email', 'role']) + [
+            'roles' => $user->workspaceRoles(),
+        ],
+    ]);
 }
 // pour le mot de pase oublier
 public function envoyerCodeReset(Request $request){

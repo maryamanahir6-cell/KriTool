@@ -116,6 +116,20 @@ class PartenaireDemandesTest extends TestCase
 
         Sanctum::actingAs($partenaire);
 
+        DB::table('codes_2fa')->insert([
+            'utilisateur_id' => $partenaire->id,
+            'reservation_id' => $reservationId,
+            'usage_code' => 'session_demande',
+            'code_hash' => Hash::make('123456'),
+            'expire_at' => now()->addMinutes(5),
+            'essais' => 0,
+            'utilise' => false,
+            'created_at' => now(),
+        ]);
+        $this->postJson('/api/partenaire/demandes/' . $reservationId . '/verifier-code', [
+            'code' => '123456',
+        ])->assertOk();
+
         $this->getJson('/api/partenaire/demandes/' . $reservationId)
             ->assertOk()
             ->assertJsonPath('reference', 'RES-' . $reservationId)
@@ -189,6 +203,12 @@ class PartenaireDemandesTest extends TestCase
         ]);
         $this->assertDatabaseMissing('notifications', [
             'utilisateur_id' => $partenaire->id,
+            'type' => 'demande_reservation',
+            'reservation_id' => $reservationId,
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'utilisateur_id' => $partenaire->id,
+            'type' => 'annulation',
             'reservation_id' => $reservationId,
         ]);
 

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
-use App\Services\DisponibiliteAnnonce;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,11 +13,11 @@ class ReservationController extends Controller
     public function creer(Request $request)
     {
         $client = $request->user();
-        abort_if($client->role !== 'client', 403, 'Cette action est réservée aux clients.');
+        abort_if(!$client->hasActiveRole('client'), 403, 'Cette action est réservée aux clients.');
 
         $data = $request->validate([
             'annonce_id' => 'required|integer|min:1',
-            'quantite' => 'required|integer|min:1|max:999',
+            'quantite' => 'sometimes|required|integer|min:1|max:999',
             'date_debut' => 'required|date_format:Y-m-d|after_or_equal:today',
             'date_fin' => 'required|date_format:Y-m-d|after_or_equal:date_debut',
             'mode_recuperation' => 'required|in:main,livraison',
@@ -41,13 +40,50 @@ class ReservationController extends Controller
 
             abort_if(!$objet || (bool) $objet->archive, 404, 'Objet introuvable.');
 
+            $aujourdHui = now()->toDateString();
+            $dateDispoDebut = substr((string) $annonce->date_dispo_debut, 0, 10);
+            $dateDispoFin = substr((string) $annonce->date_dispo_fin, 0, 10);
+
+            if ($aujourdHui < $dateDispoDebut || $aujourdHui > $dateDispoFin) {
+                abort(404, 'Annonce introuvable ou indisponible.');
+            }
+
             if (
-                $data['date_debut'] < substr((string) $annonce->date_dispo_debut, 0, 10)
-                || $data['date_fin'] > substr((string) $annonce->date_dispo_fin, 0, 10)
+                $data['date_debut'] < $dateDispoDebut
+                || $data['date_fin'] > $dateDispoFin
             ) {
                 throw ValidationException::withMessages([
                     'date_debut' => ['Les dates demandées sont en dehors de la période de disponibilité de l’annonce.'],
                 ]);
+            }
+
+            $quantite = (int) ($data['quantite'] ?? 1);
+            if ($quantite > (int) $objet->quantite) {
+                throw ValidationException::withMessages([
+                    'quantite' => ['La quantité demandée dépasse le stock disponible.'],
+                ]);
+            }
+
+            $reservationActive = DB::table('reservations as r')
+                ->join(
+                    'annonces as reservation_annonce',
+                    'reservation_annonce.id',
+                    '=',
+                    'r.annonce_id'
+                )
+                ->where('reservation_annonce.objet_id', $objet->id)
+                ->where(function ($statuts) {
+                    $statuts->where('r.statut', 'en_attente')
+                        ->orWhere(function ($confirmee) {
+                            $confirmee
+                                ->whereIn('r.statut', ['confirmee', 'terminee'])
+                                ->whereDate('r.date_fin', '>=', now()->toDateString());
+                        });
+                })
+                ->exists();
+
+            if ($reservationActive) {
+                return null;
             }
 
             $livraisonAller = $data['mode_recuperation'] === 'livraison';
@@ -59,35 +95,17 @@ class ReservationController extends Controller
                 ]);
             }
 
-            $reservations = DisponibiliteAnnonce::reservationsConfirmees(
-                (int) $objet->id,
-                $data['date_debut'],
-                $data['date_fin']
-            );
-
-            if (!DisponibiliteAnnonce::peutReserver(
-                (int) $objet->quantite,
-                $data['date_debut'],
-                $data['date_fin'],
-                (int) $data['quantite'],
-                $reservations
-            )) {
-                throw ValidationException::withMessages([
-                    'date_debut' => ['Le stock est insuffisant pour les dates et la quantité demandées.'],
-                ]);
-            }
-
             $jours = (int) CarbonImmutable::parse($data['date_debut'], 'UTC')
                 ->diffInDays(CarbonImmutable::parse($data['date_fin'], 'UTC')) + 1;
-            $prixTotal = $jours * (float) $annonce->prix_par_jour * (int) $data['quantite'];
+            $prixTotal = $jours * (float) $annonce->prix_par_jour * $quantite;
             $fraisLivraison = ((int) $livraisonAller + (int) $livraisonRetour)
                 * (float) $annonce->frais_livraison;
-            $caution = (float) $objet->caution * (int) $data['quantite'];
+            $caution = (float) $objet->caution * $quantite;
 
             $reservationId = DB::table('reservations')->insertGetId([
                 'annonce_id' => $annonce->id,
                 'client_id' => $client->id,
-                'quantite' => $data['quantite'],
+                'quantite' => $quantite,
                 'date_debut' => $data['date_debut'],
                 'date_fin' => $data['date_fin'],
                 'prix_total' => $prixTotal,
@@ -118,6 +136,12 @@ class ReservationController extends Controller
             ];
         });
 
+        if ($reservation === null) {
+            return response()->json([
+                'message' => 'Cet objet a déjà une demande en attente ou une réservation en cours.',
+            ], 409);
+        }
+
         return response()->json([
             'message' => 'Votre demande de réservation a bien été envoyée.',
             'reservation' => [
@@ -133,7 +157,7 @@ class ReservationController extends Controller
     public function annuler(Request $request, int $id)
     {
         $client = $request->user();
-        abort_if($client->role !== 'client', 403, 'Cette action est réservée aux clients.');
+        abort_if(!$client->hasActiveRole('client'), 403, 'Cette action est réservée aux clients.');
 
         $annulationReussie = DB::transaction(function () use ($client, $id) {
             $reservation = DB::table('reservations as r')
@@ -169,7 +193,18 @@ class ReservationController extends Controller
             DB::table('notifications')
                 ->where('utilisateur_id', $reservation->partenaire_id)
                 ->where('reservation_id', $reservation->id)
+                ->where('type', 'demande_reservation')
                 ->delete();
+
+            DB::table('notifications')->insert([
+                'utilisateur_id' => $reservation->partenaire_id,
+                'type' => 'annulation',
+                'annonce_id' => $reservation->annonce_id,
+                'reservation_id' => $reservation->id,
+                'message' => "Le client a annulé la demande de réservation RES-{$reservation->id}.",
+                'lu' => 0,
+                'created_at' => now(),
+            ]);
 
             return true;
         });

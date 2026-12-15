@@ -10,6 +10,8 @@
 .demande-carte h2, .demande-carte h3 { margin: 0; overflow-wrap: anywhere; }
 .demande-carte p { margin: 0; }
 .demande-carte .ws-btn { justify-self: start; }
+.demande-compte-a-rebours { color: #9a5700; font-size: .9rem; font-weight: 600; }
+.demande-compte-a-rebours-expire { color: #b42318; }
 .demande-liste-entete { margin-block-end: 13px; }
 .demande-dialog {
   width: min(calc(100% - 28px), 485px);
@@ -31,3 +33,16 @@
 @media (max-width: 650px) {
   .demandes-detail-grille { grid-template-columns: 1fr; }
 }
+
+.demande-verification .code-inputs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 58px));
+  gap: clamp(4px, 1vw, 10px);
+}
+.demande-verification .code-inputs input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-inline: 0;
+}
+.demande-verification .demande-annuler { display: block; margin: 16px auto 0; }

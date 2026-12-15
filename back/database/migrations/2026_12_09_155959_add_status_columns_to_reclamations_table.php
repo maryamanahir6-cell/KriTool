@@ -8,9 +8,20 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('reclamations', function (Blueprint $table) {
-            $table->enum('statut', ['en_cours', 'resolue'])->default('en_cours');
-            $table->dateTime('resolue_at')->nullable();
+        $ajouterStatut = ! Schema::hasColumn('reclamations', 'statut');
+        $ajouterResolueAt = ! Schema::hasColumn('reclamations', 'resolue_at');
+
+        if (! $ajouterStatut && ! $ajouterResolueAt) {
+            return;
+        }
+
+        Schema::table('reclamations', function (Blueprint $table) use ($ajouterStatut, $ajouterResolueAt) {
+            if ($ajouterStatut) {
+                $table->enum('statut', ['en_cours', 'resolue'])->default('en_cours');
+            }
+            if ($ajouterResolueAt) {
+                $table->dateTime('resolue_at')->nullable();
+            }
         });
     }
 

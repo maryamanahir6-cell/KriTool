@@ -1,0 +1,72 @@
+:where(.k-admin-shell) .k-admin {
+  --admin-bg: #f6f8fa;
+  --admin-panel: #ffffff;
+  --admin-line: #d9e1ea;
+  --admin-text: #182438;
+  --admin-muted: #506178;
+  --admin-accent: #ae420e;
+  min-height: 100vh;
+  color: var(--admin-text);
+  background: var(--admin-bg);
+  color-scheme: light;
+  font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+}
+
+:where(.k-admin-shell) .k-admin *, :where(.k-admin-shell) .k-admin-dialog * { box-sizing: border-box; }
+:where(.k-admin-shell) .k-admin a { color: inherit; text-decoration: none; }
+:where(.k-admin-shell) .k-admin :is(a, button, select, textarea, summary):focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 4px; }
+:where(.k-admin-shell) .k-admin-skip { position: absolute; inset: 8px auto auto 12px; padding: 10px; background: var(--admin-panel); transform: translateY(-150%); }
+:where(.k-admin-shell) .k-admin-skip:focus { transform: none; }
+.k-admin-shell .dashboard-content { max-width: 1600px; }
+.k-admin-shell .k-admin { min-height: 0; background: transparent; }
+:where(.k-admin-shell) .k-admin-main { min-width: 0; display: grid; gap: 16px; align-content: start; }
+:where(.k-admin-shell) .k-admin h1, :where(.k-admin-shell) .k-admin h2, :where(.k-admin-shell) .k-admin h3 { margin: 0; color: var(--admin-text); }
+:where(.k-admin-shell) .k-admin h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); letter-spacing: -.045em; }
+:where(.k-admin-shell) .k-admin h2 { font-size: 1.12rem; }
+:where(.k-admin-shell) .k-admin h3 { font-size: 1rem; }
+:where(.k-admin-shell) .k-admin p, :where(.k-admin-shell) .k-admin small, :where(.k-admin-shell) .k-admin dt { color: var(--admin-muted); }
+:where(.k-admin-shell) .k-admin p { margin: 7px 0; }
+:where(.k-admin-shell) .k-admin-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+:where(.k-admin-shell) .k-admin-panel, :where(.k-admin-shell) .k-admin-dialog { min-width: 0; padding: clamp(13px, 2vw, 22px); background: var(--admin-panel); border: 1px solid var(--admin-line); border-radius: 13px; }
+:where(.k-admin-shell) .k-admin-stats .k-admin-panel { display: grid; align-content: start; gap: 6px; }
+:where(.k-admin-shell) .k-admin-stats strong { font-size: clamp(1.22rem, 3vw, 1.9rem); overflow-wrap: anywhere; }
+:where(.k-admin-shell) .k-admin-stats span, :where(.k-admin-shell) .k-admin-panel-head > span { color: var(--admin-muted); font-size: .86rem; }
+:where(.k-admin-shell) .k-admin-filters, :where(.k-admin-shell) .k-admin-dossier { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 12px 0 0; }
+:where(.k-admin-shell) .k-admin label { display: grid; gap: 6px; color: var(--admin-muted); font-size: .88rem; font-weight: 650; }
+:where(.k-admin-shell) .k-admin :is(select, textarea) { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--admin-line); background: var(--admin-bg); color: var(--admin-text); font: inherit; }
+:where(.k-admin-shell) .k-admin textarea { resize: vertical; }
+:where(.k-admin-shell) .k-admin-panel-head, :where(.k-admin-shell) .k-admin-list > li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+:where(.k-admin-shell) .k-admin-list { margin: 12px 0 0; padding: 0; list-style: none; }
+:where(.k-admin-shell) .k-admin-list > li { padding-block: 14px; border-top: 1px solid var(--admin-line); }
+:where(.k-admin-shell) .k-admin-list details, :where(.k-admin-shell) .k-admin-list summary { width: 100%; }
+:where(.k-admin-shell) .k-admin-list summary { cursor: pointer; }
+:where(.k-admin-shell) .k-admin-badges, :where(.k-admin-shell) .k-admin-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+:where(.k-admin-shell) .k-admin-badges { margin-top: 9px; }
+:where(.k-admin-shell) .k-admin-status { display: inline-block; padding: 4px 8px; border-radius: 20px; background: #eaf0f6; color: #324960; font-size: .8rem; }
+:where(.k-admin-shell) .k-admin-status[data-statut="en_attente"] { background: #fff1de; color: #874300; }
+:where(.k-admin-shell) .k-admin-status:is([data-statut="acceptee"], [data-statut="confirme"]) { background: #e3f5eb; color: #176344; }
+:where(.k-admin-shell) .k-admin-status:is([data-statut="refusee"], [data-statut="echoue"], [data-statut="annule"]) { background: #fce8e7; color: #972d29; }
+:where(.k-admin-shell) .k-admin-button { display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; min-height: 36px; border: 1px solid var(--admin-line); border-radius: 8px; background: var(--admin-bg); color: var(--admin-text); font: inherit; font-size: .85rem; cursor: pointer; flex-shrink: 0; }
+:where(.k-admin-shell) .k-admin-button:hover:enabled, :where(.k-admin-shell) .k-admin-button[aria-pressed="true"] { border-color: var(--admin-accent); }
+:where(.k-admin-shell) .k-admin-button:disabled { opacity: .55; cursor: default; }
+:where(.k-admin-shell) .k-admin-primary { background: var(--admin-accent); border-color: transparent; color: white; font-weight: 750; }
+:where(.k-admin-shell) .k-admin .k-admin-error, :where(.k-admin-shell) .k-admin .k-admin-feedback { padding: 10px 12px; border-radius: 8px; }
+:where(.k-admin-shell) .k-admin .k-admin-error { color: #972d29; background: #fce8e7; }
+:where(.k-admin-shell) .k-admin .k-admin-feedback { color: #176344; background: #e3f5eb; }
+:where(.k-admin-shell) .k-admin-dialog { margin: auto; width: min(680px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); color: var(--admin-text); }
+:where(.k-admin-shell) .k-admin-dialog::backdrop { background: #080a10bd; }
+:where(.k-admin-shell) .k-admin-dossier > div { display: grid; gap: 4px; min-width: 0; padding: 8px 0; border-bottom: 1px solid var(--admin-line); }
+:where(.k-admin-shell) .k-admin-dossier dt { font-size: .82rem; }
+:where(.k-admin-shell) .k-admin-dossier dd { margin: 0; overflow-wrap: anywhere; }
+:where(.k-admin-shell) .k-admin-dossier small { display: block; }
+:where(.k-admin-shell) .k-admin-dialog .k-admin-actions, :where(.k-admin-shell) .k-admin-confirm { margin-top: 14px; }
+:where(.k-admin-shell) .k-admin-confirm label { margin-top: 9px; }
+
+@media (max-width: 420px) {
+  :where(.k-admin-shell) .k-admin-dossier, :where(.k-admin-shell) .k-admin-filters, :where(.k-admin-shell) .k-admin-stats { grid-template-columns: minmax(0, 1fr); }
+  :where(.k-admin-shell) .k-admin-list > li { align-items: flex-start; flex-wrap: wrap; }
+}
+
+html:not([data-theme="dark"]) .k-admin-shell {
+  background: #f6f8fa;
+}

@@ -68,7 +68,8 @@ CREATE TABLE `abonnements_notification` (
   `client_id` int(10) UNSIGNED NOT NULL,
   `categorie_id` int(10) UNSIGNED DEFAULT NULL,
   `ville` varchar(80) DEFAULT NULL,
-  `objet_id` int(10) UNSIGNED DEFAULT NULL COMMENT 'NULL = pas d abonnement a un objet precis'
+  `objet_id` int(10) UNSIGNED DEFAULT NULL COMMENT 'NULL = pas d abonnement a un objet precis',
+  `partenaire_id` int(10) UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -170,6 +171,8 @@ INSERT INTO `categories` (`id`, `nom`, `description`, `icone`) VALUES
 CREATE TABLE `codes_2fa` (
   `id` int(10) UNSIGNED NOT NULL,
   `utilisateur_id` int(10) UNSIGNED NOT NULL,
+  `reservation_id` int(10) UNSIGNED DEFAULT NULL,
+  `usage_code` enum('confirmation_reservation','fiche_client','profil_partenaire','session_demande') DEFAULT NULL,
   `code_hash` varchar(255) NOT NULL,
   `expire_at` datetime NOT NULL COMMENT 'ex. 5 minutes apres la creation',
   `essais` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Limiter a 3-5 essais',
@@ -192,24 +195,47 @@ CREATE TABLE `evaluations` (
   `note_objet` tinyint(3) UNSIGNED DEFAULT NULL COMMENT '1-5, seulement si le client evalue (etat de l objet)',
   `note_personne` tinyint(3) UNSIGNED DEFAULT NULL COMMENT '1-5, sympathie de la personne evaluee',
   `commentaire` text DEFAULT NULL,
+  `commentaire_objet` text DEFAULT NULL,
+  `commentaire_personne` text DEFAULT NULL,
   `token` char(32) NOT NULL COMMENT 'Jeton unique du lien du formulaire',
   `date_demande` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'Envoi du formulaire',
   `date_reponse` datetime DEFAULT NULL COMMENT 'NULL = formulaire pas encore rempli',
   `relance_envoyee` tinyint(1) NOT NULL DEFAULT 0,
-  `visible` tinyint(1) NOT NULL DEFAULT 0
+  `visible` tinyint(1) NOT NULL DEFAULT 0,
+  `email_envoye` tinyint(1) NOT NULL DEFAULT 0,
+  `relance_2j_envoyee` tinyint(1) NOT NULL DEFAULT 0,
+  `relance_5j_envoyee` tinyint(1) NOT NULL DEFAULT 0,
+  `publication_prete` tinyint(1) NOT NULL DEFAULT 0
 ) ;
 
 --
 -- Déchargement des données de la table `evaluations`
 --
 
-INSERT INTO `evaluations` (`id`, `reservation_id`, `auteur_id`, `cible_id`, `type_evaluation`, `note_objet`, `note_personne`, `commentaire`, `token`, `date_demande`, `date_reponse`, `relance_envoyee`, `visible`) VALUES
-(1, 1, 4, 2, 'client_vers_partenaire', 5, 5, 'Perceuse en très bon état, Sara très accueillante. Je recommande !', '10c068ceed7511f1949c54e1ad8d237b', '2026-11-05 17:00:00', '2026-11-06 19:00:00', 0, 1),
-(2, 1, 2, 4, 'partenaire_vers_client', NULL, 4, 'Client ponctuel, objet rendu propre.', '10c0810eed7511f1949c54e1ad8d237b', '2026-11-05 17:00:00', '2026-11-07 10:30:00', 0, 1),
-(3, 2, 4, 2, 'client_vers_partenaire', 4, 5, 'Ponceuse efficace, livraison dans les temps.', '10c08429ed7511f1949c54e1ad8d237b', '2026-11-12 18:00:00', '2026-11-13 21:00:00', 0, 0),
-(4, 2, 2, 4, 'partenaire_vers_client', NULL, NULL, NULL, '10c08751ed7511f1949c54e1ad8d237b', '2026-11-12 18:00:00', NULL, 1, 0),
-(5, 9, 5, 3, 'client_vers_partenaire', NULL, NULL, NULL, '10c0893fed7511f1949c54e1ad8d237b', '2026-11-16 09:30:00', NULL, 0, 0),
-(6, 9, 3, 5, 'partenaire_vers_client', NULL, NULL, NULL, '10c08b3eed7511f1949c54e1ad8d237b', '2026-11-16 09:30:00', NULL, 0, 0);
+INSERT INTO `evaluations` (`id`, `reservation_id`, `auteur_id`, `cible_id`, `type_evaluation`, `note_objet`, `note_personne`, `commentaire`, `commentaire_objet`, `commentaire_personne`, `token`, `date_demande`, `date_reponse`, `relance_envoyee`, `visible`, `email_envoye`, `relance_2j_envoyee`, `relance_5j_envoyee`, `publication_prete`) VALUES
+(1, 1, 4, 2, 'client_vers_partenaire', 5, 5, 'Perceuse en très bon état, Sara très accueillante. Je recommande !', NULL, 'Perceuse en très bon état, Sara très accueillante. Je recommande !', '10c068ceed7511f1949c54e1ad8d237b', '2026-11-05 17:00:00', '2026-11-06 19:00:00', 0, 1, 1, 1, 1, 1),
+(2, 1, 2, 4, 'partenaire_vers_client', NULL, 4, 'Client ponctuel, objet rendu propre.', NULL, 'Client ponctuel, objet rendu propre.', '10c0810eed7511f1949c54e1ad8d237b', '2026-11-05 17:00:00', '2026-11-07 10:30:00', 0, 1, 1, 1, 1, 1),
+(3, 2, 4, 2, 'client_vers_partenaire', 4, 5, 'Ponceuse efficace, livraison dans les temps.', NULL, 'Ponceuse efficace, livraison dans les temps.', '10c08429ed7511f1949c54e1ad8d237b', '2026-11-12 18:00:00', '2026-11-13 21:00:00', 0, 0, 1, 1, 1, 1),
+(4, 2, 2, 4, 'partenaire_vers_client', NULL, NULL, NULL, NULL, NULL, '10c08751ed7511f1949c54e1ad8d237b', '2026-11-12 18:00:00', NULL, 1, 0, 1, 1, 1, 0),
+(5, 9, 5, 3, 'client_vers_partenaire', NULL, NULL, NULL, NULL, NULL, '10c0893fed7511f1949c54e1ad8d237b', '2026-11-16 09:30:00', NULL, 0, 0, 1, 1, 1, 0),
+(6, 9, 3, 5, 'partenaire_vers_client', NULL, NULL, NULL, NULL, NULL, '10c08b3eed7511f1949c54e1ad8d237b', '2026-11-16 09:30:00', NULL, 0, 0, 1, 1, 1, 0);
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `reponses_evaluation`
+--
+
+CREATE TABLE `reponses_evaluation` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `evaluation_id` int(10) UNSIGNED NOT NULL,
+  `code_critere` varchar(80) NOT NULL,
+  `libelle_critere` varchar(180) NOT NULL,
+  `code_option` varchar(80) NOT NULL,
+  `libelle_option` varchar(180) NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -339,7 +365,7 @@ INSERT INTO `parametres` (`cle`, `valeur`, `description`) VALUES
 ('delai_relance_avis_jours', '3', 'Jours avant relance d un formulaire d evaluation non rempli'),
 ('duree_validite_code_2fa_min', '5', 'Validite du code 2FA en minutes'),
 ('essais_max_2fa', '3', 'Nombre d essais maximum pour le code 2FA'),
-('seuil_suspension', '3', 'Nombre de reclamations visant une personne avant suspension de son compte');
+('seuil_suspension', '5', 'Nombre de reclamations acceptees avant suspension de son compte');
 
 -- --------------------------------------------------------
 
@@ -376,6 +402,7 @@ CREATE TABLE `reclamations` (
   `description` text NOT NULL,
   `piece_jointe` varchar(255) DEFAULT NULL,
   `statut` enum('en_cours','resolue') NOT NULL DEFAULT 'en_cours',
+  `decision` enum('acceptee','refusee') DEFAULT NULL,
   `resolue_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp()
 ) ;
@@ -408,7 +435,8 @@ CREATE TABLE `reservations` (
   `adresse_livraison` varchar(255) DEFAULT NULL COMMENT 'Adresse du client (depot ET recuperation)',
   `frais_livraison` decimal(10,2) NOT NULL DEFAULT 0.00 COMMENT '(aller + retour) x frais par trajet, copie a la reservation',
   `total_a_payer` decimal(10,2) GENERATED ALWAYS AS (`prix_total` + `frais_livraison`) STORED COMMENT 'Location + livraison (cout reel, calcule automatiquement)',
-  `statut` enum('en_attente','confirmee','refusee','terminee','annulee') NOT NULL DEFAULT 'en_attente',
+  `statut` enum('en_attente','confirmee','refusee','terminee','annulee','expiree') NOT NULL DEFAULT 'en_attente',
+  `motif_refus` varchar(255) DEFAULT NULL,
   `date_confirmation` datetime DEFAULT NULL,
   `date_retour` datetime DEFAULT NULL,
   `etat_retour` enum('conforme','endommage') DEFAULT NULL,
@@ -420,6 +448,7 @@ CREATE TABLE `reservations` (
   `cout_final` decimal(10,2) GENERATED ALWAYS AS (`prix_total` + `frais_livraison` + `caution_retenue`) STORED COMMENT 'Location + livraison + caution retenue (cout reel apres retour, calcule automatiquement)',
   `caution_motif` varchar(255) DEFAULT NULL,
   `date_caution_remise` datetime DEFAULT NULL,
+  `evaluation_demandee_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp()
 ) ;
 
@@ -438,6 +467,10 @@ INSERT INTO `reservations` (`id`, `annonce_id`, `client_id`, `quantite`, `date_d
 (8, 4, 5, 2, '2026-12-20', '2026-12-22', 240.00, 1, 0, '3 boulevard Mohammed V', 20.00, 'confirmee', '2026-11-23 11:00:00', NULL, NULL, NULL, 300.00, 'a_remettre', 0.00, NULL, NULL, '2026-11-22 19:00:00'),
 (9, 3, 5, 1, '2026-11-14', '2026-11-15', 180.00, 0, 0, NULL, 0.00, 'terminee', '2026-11-12 10:00:00', '2026-11-16 09:30:00', 'endommage', 'Lame de scie cassée', 350.00, 'en_litige', 100.00, 'Lame de scie cassée', '2026-11-14 09:00:00', '2026-11-11 09:00:00');
 
+UPDATE `reservations`
+SET `evaluation_demandee_at` = '2026-12-01 00:00:00'
+WHERE `statut` = 'terminee';
+
 -- --------------------------------------------------------
 
 --
@@ -455,6 +488,7 @@ CREATE TABLE `utilisateurs` (
   `adresse` varchar(255) NOT NULL COMMENT 'Transmise au partenaire apres confirmation',
   `ville` varchar(80) NOT NULL,
   `role` enum('client','partenaire','admin') NOT NULL DEFAULT 'client',
+  `roles` json DEFAULT NULL,
   `double_auth_active` tinyint(1) NOT NULL DEFAULT 0 COMMENT '2FA activee ou non',
   `double_auth_secret` varchar(64) DEFAULT NULL COMMENT 'Cle secrete si 2FA par application (TOTP)',
   `statut_compte` enum('actif','suspendu') NOT NULL DEFAULT 'actif',
@@ -483,9 +517,12 @@ INSERT INTO `utilisateurs` (`id`, `nom`, `prenom`, `surnom`, `email`, `mot_de_pa
 --
 ALTER TABLE `abonnements_notification`
   ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_abonnement_client_objet` (`client_id`,`objet_id`),
+  ADD UNIQUE KEY `uq_abonnement_client_partenaire` (`client_id`,`partenaire_id`),
   ADD KEY `idx_abonnements_client` (`client_id`),
   ADD KEY `idx_abonnements_filtre` (`categorie_id`,`ville`),
-  ADD KEY `idx_abonnements_objet` (`objet_id`);
+  ADD KEY `idx_abonnements_objet` (`objet_id`),
+  ADD KEY `idx_abonnement_partenaire` (`partenaire_id`);
 
 --
 -- Index pour la table `annonces`
@@ -516,7 +553,8 @@ ALTER TABLE `categories`
 --
 ALTER TABLE `codes_2fa`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_codes_2fa_user` (`utilisateur_id`,`utilise`,`expire_at`);
+  ADD KEY `idx_codes_2fa_user` (`utilisateur_id`,`utilise`,`expire_at`),
+  ADD KEY `fk_codes_2fa_reservation` (`reservation_id`);
 
 --
 -- Index pour la table `evaluations`
@@ -526,7 +564,16 @@ ALTER TABLE `evaluations`
   ADD UNIQUE KEY `uq_evaluations_token` (`token`),
   ADD UNIQUE KEY `uq_evaluations_auteur_res` (`reservation_id`,`auteur_id`),
   ADD KEY `idx_evaluations_cible` (`cible_id`,`visible`),
+  ADD KEY `idx_evaluations_email_demande` (`email_envoye`,`date_demande`),
+  ADD KEY `idx_evaluations_publication` (`publication_prete`,`date_demande`),
   ADD KEY `fk_evaluations_auteur` (`auteur_id`);
+
+--
+-- Index pour la table `reponses_evaluation`
+--
+ALTER TABLE `reponses_evaluation`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_reponses_evaluation_critere` (`evaluation_id`,`code_critere`);
 
 --
 -- Index pour la table `messages`
@@ -577,6 +624,7 @@ ALTER TABLE `reclamations`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_reclamations_reservation` (`reservation_id`),
   ADD KEY `idx_reclamations_cible` (`cible_id`),
+  ADD KEY `idx_reclamations_cible_decision` (`cible_id`,`decision`),
   ADD KEY `fk_reclamations_auteur` (`auteur_id`);
 
 --
@@ -585,7 +633,8 @@ ALTER TABLE `reclamations`
 ALTER TABLE `reservations`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_reservations_client` (`client_id`),
-  ADD KEY `idx_reservations_dispo` (`annonce_id`,`statut`,`date_debut`,`date_fin`);
+  ADD KEY `idx_reservations_dispo` (`annonce_id`,`statut`,`date_debut`,`date_fin`),
+  ADD KEY `idx_reservations_evaluation_pending` (`statut`,`evaluation_demandee_at`);
 
 --
 -- Index pour la table `utilisateurs`
@@ -636,6 +685,12 @@ ALTER TABLE `codes_2fa`
 --
 ALTER TABLE `evaluations`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT pour la table `reponses_evaluation`
+--
+ALTER TABLE `reponses_evaluation`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT pour la table `messages`
@@ -689,7 +744,8 @@ ALTER TABLE `utilisateurs`
 ALTER TABLE `abonnements_notification`
   ADD CONSTRAINT `fk_abonnements_categorie` FOREIGN KEY (`categorie_id`) REFERENCES `categories` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_abonnements_client` FOREIGN KEY (`client_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_abonnements_objet` FOREIGN KEY (`objet_id`) REFERENCES `objets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_abonnements_objet` FOREIGN KEY (`objet_id`) REFERENCES `objets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_abonnement_partenaire` FOREIGN KEY (`partenaire_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Contraintes pour la table `annonces`
@@ -707,7 +763,8 @@ ALTER TABLE `annulations`
 -- Contraintes pour la table `codes_2fa`
 --
 ALTER TABLE `codes_2fa`
-  ADD CONSTRAINT `fk_codes_2fa_utilisateur` FOREIGN KEY (`utilisateur_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_codes_2fa_utilisateur` FOREIGN KEY (`utilisateur_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_codes_2fa_reservation` FOREIGN KEY (`reservation_id`) REFERENCES `reservations` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
 -- Contraintes pour la table `evaluations`
@@ -716,6 +773,12 @@ ALTER TABLE `evaluations`
   ADD CONSTRAINT `fk_evaluations_auteur` FOREIGN KEY (`auteur_id`) REFERENCES `utilisateurs` (`id`),
   ADD CONSTRAINT `fk_evaluations_cible` FOREIGN KEY (`cible_id`) REFERENCES `utilisateurs` (`id`),
   ADD CONSTRAINT `fk_evaluations_reservation` FOREIGN KEY (`reservation_id`) REFERENCES `reservations` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Contraintes pour la table `reponses_evaluation`
+--
+ALTER TABLE `reponses_evaluation`
+  ADD CONSTRAINT `fk_reponses_evaluation_evaluation` FOREIGN KEY (`evaluation_id`) REFERENCES `evaluations` (`id`) ON DELETE CASCADE;
 
 --
 -- Contraintes pour la table `messages`
