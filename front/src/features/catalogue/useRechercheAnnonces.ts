@@ -63,7 +63,7 @@ export function formatPrixMAD(value: number | string | null | undefined): string
   return new Intl.NumberFormat('fr-MA', {
     style: 'currency',
     currency: 'MAD',
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 
@@ -119,9 +119,7 @@ function isAnnonceRecherche(value: unknown): value is AnnonceRecherche {
     && (annonce.marque === undefined || isNullableString(annonce.marque))
     && (annonce.modele === undefined || isNullableString(annonce.modele))
     && (annonce.etat === undefined || isNullableString(annonce.etat))
-    && (annonce.quantite === undefined || isNullableNumberOrNumericString(annonce.quantite))
     && isNumberOrNumericString(annonce.caution)
-    && (annonce.valeur === undefined || isNullableNumberOrNumericString(annonce.valeur))
     && typeof annonce.categorie_id === 'number'
     && Number.isSafeInteger(annonce.categorie_id)
     && typeof annonce.categorie === 'string'

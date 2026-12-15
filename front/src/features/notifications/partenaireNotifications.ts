@@ -2,6 +2,7 @@ import { requetePartenaire } from '../annonces/annonces.api';
 
 export const PARTNER_NOTIFICATIONS_API = '/partenaire/notifications';
 export const PARTNER_NOTIFICATIONS_SYNC_EVENT = 'partner-notifications-updated';
+export const CLIENT_NOTIFICATIONS_SYNC_EVENT = 'client-notifications-updated';
 
 export const evenementsPartenaire = {
   annonce: { titre: 'Nouvelle annonce', filtre: 'premium', categorie: 'announcement' },
@@ -39,6 +40,9 @@ export type NotificationPartenaire = {
   created_at: string;
   reservation_id?: number | null;
   annonce_id?: number | null;
+  reclamation_id?: number | string | null;
+  action?: string | null;
+  reservation_statut?: string | null;
 };
 
 const dateDemo = (jours: number) => new Date(Date.now() - jours * 86_400_000).toISOString();
@@ -63,13 +67,29 @@ export function afficherDateNotification(valeur: string): string {
   return Number.isNaN(date.getTime()) ? '' : formatDate.format(date);
 }
 
-export function routeNotificationPartenaire(notification: NotificationPartenaire): string {
-  const categorie = evenementsPartenaire[notification.type]?.categorie;
-  if (categorie === 'announcement') return '/partner/annonces';
-  if (notification.reservation_id != null) {
-    return `/partner/demandes/${encodeURIComponent(notification.reservation_id)}`;
+export function routeNotificationPartenaire(notification: NotificationPartenaire, client = false): string {
+  const espace = client ? '/dashboard' : '/partner';
+  if (notification.type === 'reclamation') {
+    const id = String(notification.reclamation_id ?? '');
+    return espace + '/claims' + (/^[1-9][0-9]*$/.test(id) ? '?reclamation=' + id : '');
   }
-  return '/partner/notifications';
+  if (client) {
+    if (notification.action === 'payer_reservation' && notification.reservation_id != null) {
+      return '/dashboard/payments?reservation=' + encodeURIComponent(notification.reservation_id);
+    }
+    if (notification.type === 'reservation' && notification.reservation_statut === 'refusee') {
+      return '/dashboard/reservations?statut=refusee';
+    }
+    if (notification.reservation_id != null) {
+      return '/dashboard/reservations/' + encodeURIComponent(notification.reservation_id);
+    }
+  } else {
+    if (evenementsPartenaire[notification.type]?.categorie === 'announcement') return '/partner/annonces';
+    if (notification.reservation_id != null) {
+      return '/partner/demandes/' + encodeURIComponent(notification.reservation_id);
+    }
+  }
+  return espace + '/notifications';
 }
 
 export function formaterNotificationPourPopover(notification: NotificationPartenaire) {
@@ -86,11 +106,11 @@ export function formaterNotificationPourPopover(notification: NotificationParten
   };
 }
 
-export async function chargerNotificationsPartenaire(signal?: AbortSignal) {
+export async function chargerNotificationsPartenaire(signal?: AbortSignal, client = false, page = 1) {
   const reponse = await requetePartenaire<{
-    notifications?: { data?: NotificationPartenaire[] };
+    notifications?: { data?: NotificationPartenaire[]; last_page?: number };
     non_lues?: number;
-  }>(PARTNER_NOTIFICATIONS_API, { signal });
+  }>((client ? '/notifications' : PARTNER_NOTIFICATIONS_API) + '?page=' + page, { signal });
 
   const donnees = reponse?.notifications?.data;
   if (!Array.isArray(donnees)) {
@@ -104,15 +124,16 @@ export async function chargerNotificationsPartenaire(signal?: AbortSignal) {
 
   return {
     notifications,
+    dernierePage: reponse.notifications?.last_page ?? 1,
     nonLues: typeof reponse?.non_lues === 'number'
       ? reponse.non_lues
       : notifications.filter((item) => !item.lu).length,
   };
 }
 
-export async function marquerNotificationPartenaireLue(id?: number | string) {
+export async function marquerNotificationPartenaireLue(id?: number | string, client = false) {
   const suffixe = id !== undefined ? `/${encodeURIComponent(id)}/lire` : '/lire-toutes';
-  await requetePartenaire(PARTNER_NOTIFICATIONS_API + suffixe, { method: 'PATCH' });
+  await requetePartenaire((client ? '/notifications' : PARTNER_NOTIFICATIONS_API) + suffixe, { method: 'PATCH' });
 }
 
 export function notifierMiseAJourNotificationsPartenaire() {

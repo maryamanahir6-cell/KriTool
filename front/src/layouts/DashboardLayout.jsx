@@ -9,6 +9,7 @@ import { mockDashboard } from "../features/client/demo/mockDashboard";
 import { useWorkspaceDemo } from "../features/workspace/useWorkspaceDemo";
 import { workspacePreview } from "../features/workspace/demoConfig";
 import {
+  CLIENT_NOTIFICATIONS_SYNC_EVENT,
   PARTNER_NOTIFICATIONS_SYNC_EVENT,
   chargerNotificationsPartenaire,
   demoNotificationsPartenaire,
@@ -184,7 +185,11 @@ function WorkspaceLayout({ role, profile, dashboard, partnerNotifications }) {
 
     const refreshOnFocus = () => dashboard.refresh();
     window.addEventListener("focus", refreshOnFocus);
-    return () => window.removeEventListener("focus", refreshOnFocus);
+    window.addEventListener(CLIENT_NOTIFICATIONS_SYNC_EVENT, refreshOnFocus);
+    return () => {
+      window.removeEventListener("focus", refreshOnFocus);
+      window.removeEventListener(CLIENT_NOTIFICATIONS_SYNC_EVENT, refreshOnFocus);
+    };
   }, [dashboard.refresh, isPartner]);
   useEffect(() => {
     if (
@@ -237,6 +242,7 @@ function WorkspaceLayout({ role, profile, dashboard, partnerNotifications }) {
 
     try {
       await markAllNotificationsReadApi();
+      window.dispatchEvent(new Event(CLIENT_NOTIFICATIONS_SYNC_EVENT));
       setReadNotificationIds((current) => [...new Set([...current, ...ids])]);
       dashboard.refresh();
     } catch (cause) {
@@ -273,6 +279,7 @@ function WorkspaceLayout({ role, profile, dashboard, partnerNotifications }) {
 
       markNotificationRead(notification.notificationId)
         .then(() => {
+          window.dispatchEvent(new Event(CLIENT_NOTIFICATIONS_SYNC_EVENT));
           setReadNotificationIds((current) => [
             ...new Set([...current, notification.id]),
           ]);
@@ -310,7 +317,7 @@ function WorkspaceLayout({ role, profile, dashboard, partnerNotifications }) {
           onOpenMobileMenu={() => setIsMobileMenuOpen((open) => !open)}
           mobileMenuOpen={isMobileMenuOpen}
           notifications={notifications}
-          unreadCount={partnerNotifications?.unreadCount ?? notifications.filter((item) => !item.read).length}
+          unreadCount={partnerNotifications?.unreadCount ?? dashboard.data?.notifications?.unreadCount ?? notifications.filter((item) => !item.read).length}
           onMarkAllNotificationsRead={markAllNotificationsRead}
           onNotificationSelect={handleNotificationSelect}
           onViewAllNotifications={() => navigate(`${base}/notifications`)}

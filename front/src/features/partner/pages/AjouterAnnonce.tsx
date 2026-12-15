@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, CloudUpload, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cities } from '../../catalogue/catalogue.demo';
-import { clearAnnonceDraft, readAnnonceDraft, saveAnnonceDraft, type AnnonceFields } from '../data/annonceDraft';
+import { clearAnnonceDraft, type AnnonceFields } from '../data/annonceDraft';
 import { chargerCategoriesAnnonce, publierAnnonce, type CategorieAnnonce } from '../../annonces/annonces.api';
 import GaleriePhotos from '../../../components/common/GaleriePhotos';
 import NotificationPartenaire from './NotificationPartenaire';
@@ -21,8 +21,6 @@ const initialFields: AnnonceFields = {
   categorie: '',
   marque: '',
   modele: '',
-  quantite: '1',
-  valeur: '',
   fraisLivraison: '0',
   description: '',
   etat: 'neuf',
@@ -53,9 +51,6 @@ function photoKey(file: File) {
 export default function AjouterAnnonce() {
   const [fields, setFields] = useState(initialFields);
   const [photos, setPhotos] = useState<File[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState('');
   const [publicationNotice, setPublicationNotice] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [formError, setFormError] = useState('');
@@ -72,37 +67,7 @@ export default function AjouterAnnonce() {
   const previewButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    let mounted = true;
-
-    async function restoreDraft() {
-      try {
-        const draft = await readAnnonceDraft();
-        if (mounted && draft) {
-          const stored = draft.fields;
-          const ancienneVille = Object.entries(cities).find(([id]) => id === stored.ville)?.[1][0];
-          setFields({
-            ...initialFields,
-            ...stored,
-            categorie: /^[1-9][0-9]*$/.test(stored.categorie) ? stored.categorie : '',
-            ville: ancienneVille ?? stored.ville,
-            quantite: '1',
-            fraisLivraison: stored.fraisLivraison ?? '0',
-            remise: stored.remise === 'livraison' ? 'livraison' : 'retrait',
-          });
-          setPhotos(draft.photos.slice(0, MAX_PHOTOS));
-          if (draft.photos.length > MAX_PHOTOS) {
-            setNotice(`Votre brouillon contenait plus de ${MAX_PHOTOS} images. Les ${MAX_PHOTOS} premières ont été conservées.`);
-          }
-        }
-      } catch {
-        if (mounted) setNotice('Le brouillon local n’a pas pu être chargé.');
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-
-    void restoreDraft();
-    return () => { mounted = false; };
+    void clearAnnonceDraft().catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -129,12 +94,11 @@ export default function AjouterAnnonce() {
       if (name === 'debut' && next.fin < next.debut) next.fin = '';
       return next;
     });
-    setNotice('');
     setFormError('');
   }
 
   function addPhotos(files: FileList | null) {
-    if (!files || loading || saving || publishing) return;
+    if (!files || publishing) return;
     const selected = Array.from(files);
     if (selected.length === 0) return;
 
@@ -164,7 +128,6 @@ export default function AjouterAnnonce() {
 
     setPhotoError([...problems].join(' '));
     setFormError('');
-    setNotice('');
   }
 
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
@@ -179,20 +142,6 @@ export default function AjouterAnnonce() {
     setPhotos((current) => current.filter((photo) => photoKey(photo) !== photoKey(file)));
     setPhotoError('');
     setFormError('');
-    setNotice('');
-  }
-
-  async function saveDraft() {
-    setSaving(true);
-    setNotice('');
-    try {
-      await saveAnnonceDraft({ fields, photos });
-      setNotice('Brouillon enregistré sur ce navigateur.');
-    } catch {
-      setNotice('Le brouillon n’a pas pu être enregistré. Vérifie le stockage de ton navigateur.');
-    } finally {
-      setSaving(false);
-    }
   }
 
   function openPreview(event: FormEvent<HTMLFormElement>) {
@@ -228,13 +177,7 @@ export default function AjouterAnnonce() {
       setFields(initialFields);
       setPhotos([]);
       setPhotoError('');
-      setNotice('');
       setPublicationNotice('Annonce publiée avec succès.');
-      try {
-        await clearAnnonceDraft();
-      } catch {
-        setNotice('L’ancien brouillon n’a pas pu être supprimé de ce navigateur.');
-      }
     } catch (error) {
       setPublishError(error instanceof Error ? error.message : 'Impossible de publier l’annonce.');
     } finally {
@@ -257,14 +200,14 @@ export default function AjouterAnnonce() {
         </header>
 
         <form onSubmit={openPreview}>
-          <fieldset className={styles['pa-form']} disabled={loading || saving || publishing}>
+          <fieldset className={styles['pa-form']} disabled={publishing}>
             <section className={styles['pa-card']} aria-labelledby="pa-photos">
               <h2 id="pa-photos">Photos</h2>
               <div
                 className={dragging ? `${styles['pa-dropzone']} ${styles['pa-dropzone-active']}` : styles['pa-dropzone']}
                 onDragOver={(event) => {
                   event.preventDefault();
-                  if (!loading && !saving && !publishing) setDragging(true);
+                  if (!publishing) setDragging(true);
                 }}
                 onDragLeave={(event) => {
                   if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
@@ -372,19 +315,14 @@ export default function AjouterAnnonce() {
                   Caution (MAD)
                   <input type="number" min="0" max="99999999" step="0.01" required value={fields.caution} onChange={(event) => changeField('caution', event.target.value)} placeholder="500" />
                 </label>
-                <label>
-                  Valeur estimée (MAD, facultative)
-                  <input type="number" min="0" max="99999999" step="0.01" value={fields.valeur} onChange={(event) => changeField('valeur', event.target.value)} />
-                </label>
-                <label className={`${styles['pa-wide']} ${styles['pa-delivery']}`}>
-                  Mode de remise
-                  <select value={fields.remise} onChange={(event) => changeField('remise', event.target.value)}>
-                    {Object.entries(modes).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                  </select>
+                <label className={styles['pa-delivery']}>
+                  <input type="checkbox" checked={fields.remise === 'livraison'}
+                    onChange={(event) => changeField('remise', event.target.checked ? 'livraison' : 'retrait')} />
+                  Livraison possible
                 </label>
                 {fields.remise === 'livraison' && (
                   <label>
-                    Frais de livraison (MAD)
+                    Prix de livraison par trajet (MAD)
                     <input type="number" min="0" max="99999999" step="0.01" required value={fields.fraisLivraison} onChange={(event) => changeField('fraisLivraison', event.target.value)} />
                   </label>
                 )}
@@ -400,18 +338,13 @@ export default function AjouterAnnonce() {
             </section>
 
             <div className={styles['pa-actions']}>
-              <button type="button" className={styles['pa-button']} onClick={saveDraft}>
-                {saving ? 'Enregistrement…' : 'Enregistrer le brouillon'}
-              </button>
               <button ref={previewButton} type="submit" disabled={loadingCategories || !!categoryError} className={`${styles['pa-button']} ${styles['pa-primary']}`}>
                 Prévisualiser l’annonce <ArrowRight size={17} aria-hidden="true" />
               </button>
             </div>
           </fieldset>
-          {loading && <p role="status" className={styles['pa-notice']}>Chargement du brouillon…</p>}
           {categoryError && <p role="alert" className={`${styles['pa-error']} ${styles['pa-notice']}`}>{categoryError} Recharge la page pour réessayer.</p>}
           {formError && <p role="alert" className={`${styles['pa-error']} ${styles['pa-notice']}`}>{formError}</p>}
-          {notice && <p role="status" className={styles['pa-notice']}>{notice}</p>}
         </form>
 
         <dialog ref={preview} className={styles['pa-preview']} aria-labelledby="pa-preview-title" onClose={() => previewButton.current?.focus()} onCancel={(event) => {

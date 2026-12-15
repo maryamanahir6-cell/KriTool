@@ -66,7 +66,6 @@ class EvaluationFlowTest extends TestCase
             'categorie_id' => $categorieId,
             'nom' => 'Perceuse test '.Str::random(6),
             'etat' => 'bon',
-            'quantite' => 1,
             'caution' => 100,
             'archive' => false,
             'created_at' => now(),
@@ -83,7 +82,6 @@ class EvaluationFlowTest extends TestCase
         $reservationId = DB::table('reservations')->insertGetId([
             'annonce_id' => $annonceId,
             'client_id' => $client->id,
-            'quantite' => 1,
             'date_debut' => now()->subDays(3)->toDateString(),
             'date_fin' => now()->subDay()->toDateString(),
             'date_retour' => $statut === 'terminee' ? now()->subDay() : null,

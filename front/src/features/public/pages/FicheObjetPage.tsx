@@ -6,7 +6,6 @@ import {
   BellRing,
   CheckCircle2,
   ChevronRight,
-  Clock3,
   Heart,
   MapPin,
   ShieldCheck,
@@ -316,7 +315,6 @@ export default function FicheObjetPage() {
 
   const [dateDebut, setDateDebut] = useState("");
   const [dateFin, setDateFin] = useState("");
-  const [quantite, setQuantite] = useState(1);
   const [modeRecuperation, setModeRecuperation] = useState<
     "main" | "livraison"
   >("main");
@@ -581,12 +579,11 @@ export default function FicheObjetPage() {
     ? (modeRecuperation === "livraison" ? fraisLivraison : 0) +
       (modeRetour === "livraison" ? fraisLivraison : 0)
     : 0;
-  const totalEstime = totalLocation * quantite + totalLivraison;
+  const totalEstime = totalLocation + totalLivraison;
   const imageSrc = resolveAnnoncePhoto(
     photos[photoActive] ?? null,
     annonce.categorie,
   );
-  const disponible = Number(annonce.quantite ?? 0) > 0;
   const proprietaireId = Number(annonce.partenaire_id);
   const estProprietaire = identiteCourante?.id === proprietaireId;
   const reservationAutorisee = !token || (
@@ -613,11 +610,10 @@ export default function FicheObjetPage() {
     try {
       await envoyerReservation(token, {
         annonce_id: annonce.annonce_id,
-        quantite,
         date_debut: dateDebut,
         date_fin: dateFin,
-        mode_recuperation: modeRecuperation,
-        mode_retour: modeRetour,
+        mode_recuperation: livraisonPossible ? modeRecuperation : "main",
+        mode_retour: livraisonPossible ? modeRetour : "main",
         mode_paiement: modePaiement,
       });
       setDemandeEnvoyee({ token, annonceId: annonce.annonce_id });
@@ -792,10 +788,6 @@ export default function FicheObjetPage() {
                 <dd>{etatLabel || "—"}</dd>
               </div>
               <div>
-                <dt>Stock disponible</dt>
-                <dd>{annonce.quantite ?? 0} exemplaire(s)</dd>
-              </div>
-              <div>
                 <dt>Dates de disponibilité</dt>
                 <dd>
                   Du {formatDateFR(annonce.date_dispo_debut)} au {formatDateFR(annonce.date_dispo_fin)}
@@ -888,214 +880,64 @@ export default function FicheObjetPage() {
               <span className="kt-eyebrow">Réservation</span>
               <h2 id="estimator-title">Réserver cet objet</h2>
             </div>
-            {!disponible && (
-              <div className="kt-unavailable">
-                <Clock3 size={18} />
-                <span>Cet objet n’est pas disponible pour le moment.</span>
-                <button
-                  type="button"
-                  onClick={basculerAlerte}
-                  disabled={enCoursAlerte}
-                >
-                  <Heart size={16} />{" "}
-                  {alerteActivee ? "Alerte activée" : "Me notifier"}
-                </button>
-              </div>
-            )}
             <form onSubmit={reserver}>
-              <div className="kt-reservation-top">
-                <div className="kt-fiche__dates">
-                  <label>
-                    <span>Date de début</span>
-                    <input
-                      type="date"
-                      required
-                      min={minDate}
-                      max={maxDate}
-                      value={dateDebut}
-                      onChange={(event) => {
-                        const nextStart = event.target.value;
-                        setDateDebut(nextStart);
-                        if (dateFin && dateFin < nextStart) setDateFin("");
-                      }}
-                    />
-                  </label>
-                  <label>
-                    <span>Date de fin</span>
-                    <input
-                      type="date"
-                      required
-                      min={dateDebut || minDate}
-                      max={maxDate}
-                      value={dateFin}
-                      onChange={(event) => setDateFin(event.target.value)}
-                    />
-                  </label>
-                </div>
-                <label className="kt-fiche__quantity">
-                  <span>
-                    Quantité (max : {annonce.quantite ?? 0} exemplaires)
-                  </span>
-                  <input
-                    type="number"
-                    min="1"
-                    max={Number(annonce.quantite) || 1}
-                    value={quantite}
-                    onChange={(event) =>
-                      setQuantite(Math.max(1, Number(event.target.value) || 1))
-                    }
-                  />
+              <div className="kt-fiche__dates">
+                <label>
+                  <span>Date de début</span>
+                  <input type="date" required min={minDate} max={maxDate} value={dateDebut}
+                    onChange={(event) => {
+                      const debut = event.target.value;
+                      setDateDebut(debut);
+                      if (dateFin && dateFin < debut) setDateFin("");
+                    }} />
+                </label>
+                <label>
+                  <span>Date de fin</span>
+                  <input type="date" required min={dateDebut || minDate} max={maxDate} value={dateFin}
+                    onChange={(event) => setDateFin(event.target.value)} />
                 </label>
               </div>
 
               <div className="kt-recovery-grid">
                 <label>
                   <span>Récupération</span>
-                  <select
-                    value={modeRecuperation}
-                    onChange={(event) =>
-                      setModeRecuperation(
-                        event.target.value as "main" | "livraison",
-                      )
-                    }
-                  >
-                    <option value="main">Par main propre (0 MAD)</option>
-                    <option value="livraison">
-                      Par livraison ({libelleLivraison})
-                    </option>
+                  <select value={livraisonPossible ? modeRecuperation : "main"}
+                    onChange={(event) => setModeRecuperation(event.target.value as "main" | "livraison")}>
+                    <option value="main">En main propre (0 MAD)</option>
+                    {livraisonPossible && <option value="livraison">Par livraison ({libelleLivraison})</option>}
                   </select>
                 </label>
                 <label>
                   <span>Retour</span>
-                  <select
-                    value={modeRetour}
-                    onChange={(event) =>
-                      setModeRetour(event.target.value as "main" | "livraison")
-                    }
-                  >
-                    <option value="main">Par main propre (0 MAD)</option>
-                    <option value="livraison">
-                      Par livraison ({libelleLivraison})
-                    </option>
+                  <select value={livraisonPossible ? modeRetour : "main"}
+                    onChange={(event) => setModeRetour(event.target.value as "main" | "livraison")}>
+                    <option value="main">En main propre (0 MAD)</option>
+                    {livraisonPossible && <option value="livraison">Par récupération ({libelleLivraison})</option>}
                   </select>
                 </label>
               </div>
 
               <label className="kt-payment-choice">
                 <span>Mode de paiement</span>
-                <select
-                  value={modePaiement}
-                  onChange={(event) =>
-                    setModePaiement(event.target.value as "main" | "en_ligne")
-                  }
-                >
+                <select value={modePaiement} onChange={event => {
+                  setModePaiement(event.target.value === "en_ligne" ? "en_ligne" : "main");
+                }}>
                   <option value="main">Paiement en main propre</option>
                   <option value="en_ligne">Paiement en ligne</option>
                 </select>
               </label>
 
               <div className="kt-fiche__summary" aria-live="polite">
-                <div>
-                  <span>Durée</span>
-                  <strong>
-                    {nbJours > 0
-                      ? `${nbJours} jour${nbJours > 1 ? "s" : ""}`
-                      : "—"}
-                  </strong>
-                </div>
-                <div>
-                  <span>
-                    Location{quantite > 1 ? ` × ${quantite}` : ""} + livraison
-                  </span>
-                  <strong>
-                    {nbJours > 0 ? formatPrixMAD(totalEstime) : "—"}
-                  </strong>
-                </div>
-                <div>
-                  <span>Caution à prévoir</span>
-                  <strong>{formatPrixMAD(caution)}</strong>
-                </div>
-                <div className="kt-fiche__summary-total">
-                  <span>Total à prévoir</span>
-                  <strong>
-                    {nbJours > 0 ? formatPrixMAD(totalEstime + caution) : "—"}
-                  </strong>
-                </div>
+                <div><span>Location</span><strong>{formatPrixMAD(totalLocation)}</strong></div>
+                <div><span>Livraison</span><strong>{formatPrixMAD(totalLivraison)}</strong></div>
+                <div className="kt-fiche__summary-total"><span>Total à payer</span><strong>{formatPrixMAD(totalEstime)}</strong></div>
+                <div><span>Caution</span><strong>{formatPrixMAD(caution)}</strong></div>
               </div>
 
               <label className="kt-fiche__notice kt-fiche__proof">
-                <input
-                  type="number"
-                  min="1"
-                  max={Number(annonce.quantite) || 1}
-                  value={quantite}
-                  onChange={(event) =>
-                    setQuantite(Math.max(1, Number(event.target.value) || 1))
-                  }
-                />
-              </label>
-            </div>
-
-            <div className="kt-recovery-grid">
-              <label>
-                <span>Récupération</span>
-                <select
-                  value={modeRecuperation}
-                  onChange={(event) =>
-                    setModeRecuperation(
-                      event.target.value as "main" | "livraison",
-                    )
-                  }
-                >
-                  <option value="main">Par main propre (0 MAD)</option>
-                  <option value="livraison" disabled={!livraisonPossible}>
-                    Par livraison ({libelleLivraison})
-                  </option>
-                </select>
-              </label>
-              <label>
-                <span>Retour</span>
-                <select
-                  value={modeRetour}
-                  onChange={(event) =>
-                    setModeRetour(event.target.value as "main" | "livraison")
-                  }
-                >
-                  <option value="main">Par main propre (0 MAD)</option>
-                  <option value="livraison" disabled={!livraisonPossible}>
-                    Par livraison ({libelleLivraison})
-                  </option>
-                </select>
-              </label>
-            </div>
-
-            <label className="kt-payment-choice">
-              <span>Mode de paiement</span>
-              <select
-                value={modePaiement}
-                onChange={(event) =>
-                  setModePaiement(event.target.value as "main" | "en_ligne")
-                }
-              >
-                <option value="main">Paiement en main propre</option>
-                <option value="en_ligne">Paiement en ligne</option>
-              </select>
-            </label>
-
-            <div className="kt-fiche__summary" aria-live="polite">
-              <div>
-                <span>Durée</span>
-                <strong>
-                  {nbJours > 0
-                    ? `${nbJours} jour${nbJours > 1 ? "s" : ""}`
-                    : "—"}
-                </strong>
-              </div>
-              <div>
-                <span>
-                  J’enregistre l’état de l’objet avant et après utilisation comme
-                  preuve.
-                </span>
+                <input type="checkbox" checked={preuveAcceptee} required
+                  onChange={(event) => setPreuveAcceptee(event.target.checked)} />
+                <span>J’enregistre l’état de l’objet avant et après utilisation comme preuve.</span>
               </label>
 
               <div className="kt-fiche__cta-row">
@@ -1103,7 +945,6 @@ export default function FicheObjetPage() {
                   type="submit"
                   className="kt-fiche__cta-primary"
                   disabled={
-                    !disponible ||
                     !dateDebut ||
                     !dateFin ||
                     !preuveAcceptee ||

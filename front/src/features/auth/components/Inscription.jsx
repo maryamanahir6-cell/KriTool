@@ -1,3 +1,4 @@
+import { horlogeLocale } from "./CodeEmailCard";
 
 import { useState } from 'react';
 import './Inscription.css';
@@ -87,7 +88,8 @@ const handleSubmit = async (e) => {
 
         // Inscription réussie : afficher la page de vérification
         onVerification({
-            email: resultat.email
+            email: resultat.email,
+            horloge: horlogeLocale(resultat),
         });
 
     } catch (error) {

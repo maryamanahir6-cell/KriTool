@@ -43,8 +43,9 @@ export default function AuthRoutes({ location, background, onClose }) {
     const returnPath = typeof background === "string" ? background : background?.pathname;
     const publicPages = ["/", "/explorer", "/categories", "/faq", "/devenirpartenaire"];
     const equipmentPage = /^\/equipement\/\d+\/?$/i.test(returnPath ?? "");
+    const paymentPage = /^\/dashboard\/payments\?reservation=\d+$/.test(returnPath ?? "");
     navigate(
-      publicPages.includes(returnPath?.toLowerCase()) || equipmentPage
+      publicPages.includes(returnPath?.toLowerCase()) || equipmentPage || paymentPage
         ? background
         : "/",
       {
@@ -84,9 +85,10 @@ export default function AuthRoutes({ location, background, onClose }) {
           element={
             <Inscription
               onConnexion={() => openAuth("/connexion")}
-              onVerification={({ email: registeredEmail }) =>
+              onVerification={({ email: registeredEmail, horloge }) =>
                 openAuth("/verification-email", {
                   email: registeredEmail,
+                  horloge,
                   authFlow: "registration",
                 })
               }
@@ -105,6 +107,7 @@ export default function AuthRoutes({ location, background, onClose }) {
             email ? (
               <VerificationEmail
                 email={email}
+                horloge={location.state?.horloge}
                 onConnexion={() => openAuth("/connexion")}
               />
             ) : (

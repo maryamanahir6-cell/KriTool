@@ -1,10 +1,10 @@
 <?php
 namespace App\Http\Controllers\Partenaire;
 use App\Http\Controllers\Controller;
+use App\Services\CodeParEmail;
 use App\Services\Session2faPartenaire;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -35,38 +35,13 @@ class ProfilPartenaireController extends Controller
             ]);
         }
 
-        // Invalider les anciens codes de la session partenaire
-        DB::table('codes_2fa')
-            ->where('utilisateur_id', $partenaire->id)
-            ->where('reservation_id', null)
-            ->where('usage_code', 'session_demande')
-            ->where('utilise', 0)
-            ->update(['utilise' => 1]);
-
-        // Durée de validité du code
-        $duree = DB::table('parametres')
-            ->where('cle', 'duree_validite_code_2fa_min')
-            ->value('valeur') ?? 2;
-
-        // Générer un code à 6 chiffres
-        $code = (string) random_int(100000, 999999);
-
-        // Enregistrer le code sous forme chiffrée
-        DB::table('codes_2fa')->insert([
-            'utilisateur_id' => $partenaire->id,
-            'reservation_id' => null,
-            'usage_code' => 'session_demande',
-            'code_hash' => Hash::make($code),
-            'expire_at' => now()->addMinutes((int) $duree),
-            'essais' => 0,
-            'utilise' => 0,
-            'created_at' => now()
-        ]);
+        [$code, $expiration, $idCode] = CodeParEmail::generer($partenaire->id, null, 'session_demande');
+        $secondes = CodeParEmail::DUREE_SECONDES;
 
         // Envoyer le code par e-mail
         try {
             Mail::raw(
-                "Votre code de vérification pour consulter votre profil partenaire est : $code\nCe code expire dans $duree minutes.",
+                "Votre code de vérification pour consulter votre profil partenaire est : $code\nCe code expire dans $secondes secondes.",
                 function ($message) use ($partenaire) {
                     $message->to($partenaire->email)
                         ->subject('Vérification de votre profil partenaire');
@@ -82,12 +57,7 @@ class ProfilPartenaireController extends Controller
                 'trace' => $e->getTraceAsString(),
             ]);
 
-            // Invalider le code si l'envoi échoue
-            DB::table('codes_2fa')
-                ->where('utilisateur_id', $partenaire->id)
-                ->where('usage_code', 'session_demande')
-                ->where('utilise', 0)
-                ->update(['utilise' => 1]);
+            DB::table('codes_2fa')->where('id', $idCode)->update(['utilise' => 1]);
 
             return response()->json([
                 'code' => 'SERVICE_INDISPONIBLE',
@@ -97,8 +67,7 @@ class ProfilPartenaireController extends Controller
         return response()->json([
             'message' => 'Le code de vérification a été envoyé à votre adresse e-mail.',
             'email' => $partenaire->email,
-            'duree_validite_minutes' => (int) $duree
-        ], 200);
+        ] + CodeParEmail::horloge($expiration), 200);
     }
     //verifier le code
     public function verifierCode(Request $request)
@@ -109,79 +78,12 @@ class ProfilPartenaireController extends Controller
             'code' => 'required|string|digits:6'
         ]);
 
-     $maxEssais = DB::table('parametres')
-            ->where('cle', 'nombre_max_essais_code_2fa')
-            ->value('valeur') ?? 3;
-
-        // Générer un jeton temporaire d'accès au profil
-        $token = Str::random(64);    
-        $resultat = DB::transaction(function () use (
-            $partenaire, $data, $maxEssais
-        ) {
-            $verification = DB::table('codes_2fa')
-                ->where('utilisateur_id', $partenaire->id)
-                ->where('reservation_id', null)
-                ->where('usage_code', 'session_demande')
-                ->where('utilise', 0)
-                ->orderByDesc('id')
-                ->lockForUpdate()
-                ->first();
-
-            if (!$verification) {
-                return 'introuvable';
-            }
-
-            if (now()->greaterThanOrEqualTo($verification->expire_at)) {
-                DB::table('codes_2fa')
-                    ->where('id', $verification->id)
-                    ->update(['utilise' => 1]);
-
-                return 'expire';
-            }
-
-            if ($verification->essais >= (int) $maxEssais) {
-                DB::table('codes_2fa')
-                    ->where('id', $verification->id)
-                    ->update(['utilise' => 1]);
-
-                return 'limite';
-            }
-
-            // Vérifier le code saisi
-            if (!Hash::check($data['code'], $verification->code_hash)) {
-                $nouveauxEssais = $verification->essais + 1;
-
-                DB::table('codes_2fa')
-                    ->where('id', $verification->id)
-                    ->update([
-                        'essais' => $nouveauxEssais,
-                        'utilise' => $nouveauxEssais >= (int) $maxEssais ? 1 : 0
-                    ]);
-
-                return 'incorrect';
-            }
-
-    
-    // Consommer le code après validation
-            DB::table('codes_2fa')
-                ->where('id', $verification->id)
-                ->update(['utilise' => 1]);
-
-            return 'valide';
-        });
-
-        if ($resultat !== 'valide') {
-            $codes = [
-                'introuvable' => 'CODE_EXPIRE',
-                'expire' => 'CODE_EXPIRE',
-                'limite' => 'CODE_TENTATIVES_MAX',
-                'incorrect' => 'CODE_INCORRECT',
-            ];
-
-            return response()->json([
-                'code' => $codes[$resultat] ?? 'CODE_INCORRECT',
-            ], $resultat === 'limite' ? 429 : 422);
+        $resultat = CodeParEmail::verifier($partenaire->id, null, 'session_demande', $data['code']);
+        if ($resultat !== []) {
+            return response()->json($resultat, $resultat['code'] === 'CODE_TENTATIVES_MAX' ? 429 : 422);
         }
+
+        $token = Str::random(64);
         app(Session2faPartenaire::class)->verifier($request);
 
         // Autorisation temporaire pendant 2 minutes

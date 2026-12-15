@@ -116,7 +116,7 @@ async function clientProfileRequest(token, path, init = {}, profileToken) {
           clientProfileErrorMessages[body.code] ||
           "La requête concernant le profil client a échoué.",
       ),
-      { status: response.status, code: body.code },
+      { status: response.status, code: body.code, attempts: body.attempts, max_attempts: body.max_attempts },
     );
   }
 

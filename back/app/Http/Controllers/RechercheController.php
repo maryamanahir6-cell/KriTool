@@ -37,7 +37,7 @@ private function requeteAnnoncesDisponibles()
             'a.id as annonce_id',
             'o.id as objet_id',
             'o.nom', 'o.description', 'o.marque', 'o.modele', 'o.photo', 'o.etat',
-            'o.quantite', 'o.caution', 'o.valeur',
+            'o.caution',
             'a.prix_par_jour', 'a.ville', 'a.latitude', 'a.longitude',
             'a.date_dispo_debut', 'a.date_dispo_fin',
             'a.livraison_possible', 'a.frais_livraison',
@@ -149,9 +149,7 @@ public function afficher(int $id)
     $annonce->objet_id = (int) $annonce->objet_id;
     $annonce->categorie_id = (int) $annonce->categorie_id;
     $annonce->partenaire_id = (int) $annonce->partenaire_id;
-    $annonce->quantite = (int) $annonce->quantite;
     $annonce->caution = (float) $annonce->caution;
-    $annonce->valeur = $annonce->valeur !== null ? (float) $annonce->valeur : null;
     $annonce->prix_par_jour = (float) $annonce->prix_par_jour;
     $annonce->latitude = $annonce->latitude !== null ? (float) $annonce->latitude : null;
     $annonce->longitude = $annonce->longitude !== null ? (float) $annonce->longitude : null;

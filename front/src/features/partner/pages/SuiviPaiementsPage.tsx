@@ -52,7 +52,8 @@ type LignePaiement = {
   detail: DetailOperation;
 };
 
-type Onglet = 'historique' | 'attente' | 'recus';
+type Onglet = 'historique' | 'attente' | 'recus' | 'impayes';
+type Impaye = { id: number; equipement: string; reste_a_payer: number | string };
 type Modal = { type: 'details'; detail: DetailOperation } | null;
 
 const devise = new Intl.NumberFormat('fr-MA', {
@@ -96,6 +97,8 @@ export default function SuiviPaiementsPage() {
   const [resume, setResume] = useState<ResumeVersements | null>(null);
   const [paiementsLocation, setPaiementsLocation] = useState<PaiementLocation[] | null>(null);
   const [erreurVersements, setErreurVersements] = useState('');
+  const [totalRecu, setTotalRecu] = useState<number | null>(null);
+  const [impayes, setImpayes] = useState<Impaye[]>([]);
   const [erreurPaiements, setErreurPaiements] = useState('');
   const [onglet, setOnglet] = useState<Onglet>('historique');
   const [modal, setModal] = useState<Modal>(null);
@@ -117,7 +120,7 @@ export default function SuiviPaiementsPage() {
       enCours = true;
       const [reponseVersements, reponsePaiements] = await Promise.allSettled([
         requetePartenaire<ResumeVersements>('/partenaire/versements', { signal: controle.signal }),
-        requetePartenaire<{ data: PaiementLocation[] }>(
+        requetePartenaire<{ data: PaiementLocation[]; total_recu: number; impayes: Impaye[] }>(
           '/partenaire/paiements-locations', { signal: controle.signal },
         ),
       ]);
@@ -146,6 +149,8 @@ export default function SuiviPaiementsPage() {
         if (reponsePaiements.status === 'fulfilled') {
           if (Array.isArray(reponsePaiements.value?.data)) {
             setPaiementsLocation(reponsePaiements.value.data);
+            setTotalRecu(reponsePaiements.value.total_recu);
+            setImpayes(reponsePaiements.value.impayes);
             setErreurPaiements('');
           } else {
             setErreurPaiements('La liste des paiements reçus est invalide.');
@@ -193,7 +198,7 @@ export default function SuiviPaiementsPage() {
         detail: { type: 'versement', operation: versement },
       }));
 
-  const erreurOnglet = onglet === 'recus' ? erreurPaiements : erreurVersements;
+  const erreurOnglet = onglet === 'recus' || onglet === 'impayes' ? erreurPaiements : erreurVersements;
   const chargementOnglet = onglet === 'recus' ? paiementsLocation === null : resume === null;
 
   return (
@@ -225,6 +230,12 @@ export default function SuiviPaiementsPage() {
           </div>
           <TrendingUp className="pv-kpi-card__chart" size={42} aria-hidden="true" />
         </article>
+        <article className="pv-kpi-card">
+          <div className="pv-kpi-card__value">
+            <span>Total reçu</span>
+            <strong>{totalRecu === null ? '—' : devise.format(totalRecu)}</strong>
+          </div>
+        </article>
       </div>
 
       {erreurVersements && (
@@ -237,7 +248,8 @@ export default function SuiviPaiementsPage() {
         {([
           { id: 'historique', label: 'Historique', Icon: Clock3 },
           { id: 'attente', label: 'En attente', Icon: Hourglass },
-          { id: 'recus', label: 'Paiements reçus', Icon: CheckCircle2 },
+          { id: 'recus', label: 'Reçus', Icon: CheckCircle2 },
+          { id: 'impayes', label: 'Impayés', Icon: Hourglass },
         ] as const).map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -260,7 +272,14 @@ export default function SuiviPaiementsPage() {
             <button type="button" onClick={() => recharger(value => value + 1)}>Réessayer</button>
           </p>
         )}
-        {lignes.length ? (
+        {onglet === 'impayes' ? (
+          impayes.length ? <ul>{impayes.map(item => <li key={item.id}>
+            <Link to={'/partner/demandes/' + item.id}>{item.equipement} · RES-{item.id}</Link>
+            {' · '}{devise.format(Number(item.reste_a_payer))}
+          </li>)}</ul> : <p className="pv-empty" role="status">
+            {paiementsLocation === null ? 'Chargement des paiements…' : 'Aucune réservation impayée.'}
+          </p>
+        ) : lignes.length ? (
           <table aria-label="Historique des paiements">
             <thead>
               <tr>

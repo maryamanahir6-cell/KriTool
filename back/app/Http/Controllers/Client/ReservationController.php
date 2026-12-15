@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class ReservationController extends Controller
@@ -18,11 +19,11 @@ class ReservationController extends Controller
 
         $data = $request->validate([
             'annonce_id' => 'required|integer|min:1',
-            'quantite' => 'sometimes|required|integer|min:1|max:999',
             'date_debut' => 'required|date_format:Y-m-d|after_or_equal:today',
             'date_fin' => 'required|date_format:Y-m-d|after_or_equal:date_debut',
             'mode_recuperation' => 'required|in:main,livraison',
             'mode_retour' => 'required|in:main,livraison',
+            'mode_paiement' => 'sometimes|required|in:main,en_ligne',
             'adresse_livraison' => 'nullable|string|max:255',
         ]);
 
@@ -64,13 +65,6 @@ class ReservationController extends Controller
                 ]);
             }
 
-            $quantite = (int) ($data['quantite'] ?? 1);
-            if ($quantite > (int) $objet->quantite) {
-                throw ValidationException::withMessages([
-                    'quantite' => ['La quantité demandée dépasse le stock disponible.'],
-                ]);
-            }
-
             $reservationActive = DB::table('reservations as r')
                 ->join(
                     'annonces as reservation_annonce',
@@ -104,15 +98,14 @@ class ReservationController extends Controller
 
             $jours = (int) CarbonImmutable::parse($data['date_debut'], 'UTC')
                 ->diffInDays(CarbonImmutable::parse($data['date_fin'], 'UTC')) + 1;
-            $prixTotal = $jours * (float) $annonce->prix_par_jour * $quantite;
+            $prixTotal = $jours * (float) $annonce->prix_par_jour;
             $fraisLivraison = ((int) $livraisonAller + (int) $livraisonRetour)
                 * (float) $annonce->frais_livraison;
-            $caution = (float) $objet->caution * $quantite;
+            $caution = (float) $objet->caution;
 
-            $reservationId = DB::table('reservations')->insertGetId([
+            $champs = [
                 'annonce_id' => $annonce->id,
                 'client_id' => $client->id,
-                'quantite' => $quantite,
                 'date_debut' => $data['date_debut'],
                 'date_fin' => $data['date_fin'],
                 'prix_total' => $prixTotal,
@@ -123,7 +116,11 @@ class ReservationController extends Controller
                 'caution_montant' => $caution,
                 'statut' => 'en_attente',
                 'created_at' => now(),
-            ]);
+            ];
+            if (isset($data['mode_paiement']) && Schema::hasColumn('reservations', 'mode_paiement')) {
+                $champs['mode_paiement'] = $data['mode_paiement'];
+            }
+            $reservationId = DB::table('reservations')->insertGetId($champs);
 
             DB::table('notifications')->insert([
                 'utilisateur_id' => $objet->partenaire_id,

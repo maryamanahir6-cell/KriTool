@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { demanderCode, type ActionVerifiee, type StatutDemande } from './demandesPartenaire.api';
-import '../auth/components/VerificationEmail.css';
+import CodeEmailCard from '../auth/components/CodeEmailCard';
 import './InterfaceDemandes.css';
 
 export const statutLibelles: Record<StatutDemande, string> = {
@@ -129,132 +129,10 @@ export function VerificationDemande({ id, action, confirmer, annuler, fenetre = 
   id: string; action: ActionVerifiee; confirmer: (code: string) => Promise<void>;
   annuler: () => void; fenetre?: boolean;
 }) {
-  const [digits, setDigits] = useState<string[]>(Array(6).fill(''));
-  const inputs = useRef<(HTMLInputElement | null)[]>([]);
-  const [echeance, setEcheance] = useState(0);
-  const [reste, setReste] = useState(0);
-  const [essais, setEssais] = useState(0);
-  const [maximum, setMaximum] = useState(3);
-  const [bloque, setBloque] = useState(false);
-  const renvoi = reste === 0 || bloque;
-  const code = digits.join('');
-  useEffect(() => {
-    if (!echeance) return;
-    function actualiser() {
-      setReste(Math.max(0, Math.ceil((echeance - Date.now()) / 1000)));
-    }
-    const timer = window.setInterval(actualiser, 300);
-    return () => window.clearInterval(timer);
-  }, [echeance]);
-  useEffect(() => { if (echeance) inputs.current[0]?.focus(); }, [echeance]);
-  const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);
-  const verrou = useRef(false);
   const titre = 'Vérifier votre session partenaire';
-
-  async function executer(operation: () => Promise<void>) {
-    if (verrou.current) return;
-    verrou.current = true;
-    setEnCours(true);
-    setErreur('');
-    try {
-      await operation();
-    } catch (cause) {
-      setErreur(erreurDemande(cause));
-    } finally {
-      verrou.current = false;
-      setEnCours(false);
-    }
-  }
-
-  async function envoyerCode() {
-    const reponse = await demanderCode(id, action);
-    const duree = Math.max(0, Number(reponse?.expires_in ?? 120));
-    setMaximum(Number(reponse?.max_attempts) || 3);
-    setReste(duree);
-    setEcheance(Date.now() + duree * 1000);
-    setEssais(0);
-    setBloque(false);
-    setDigits(Array(6).fill(''));
-  }
-
-  function saisir(index: number, texte: string) {
-    const chiffres = texte.replace(/\D/g, '').slice(0, 6 - index);
-    if (texte && !chiffres) return;
-    setDigits(anciens => {
-      const suivants = [...anciens];
-      if (!chiffres) suivants[index] = '';
-      else Array.from(chiffres).forEach((valeur, offset) => { suivants[index + offset] = valeur; });
-      return suivants;
-    });
-    if (chiffres) inputs.current[Math.min(5, index + chiffres.length)]?.focus();
-    setErreur('');
-  }
-
-  async function verifier() {
-    try {
-      await confirmer(code);
-    } catch (cause) {
-      const message = erreurDemande(cause);
-      const codeErreur = (cause as { code?: string } | null)?.code;
-      if (codeErreur === 'CODE_INCORRECT' || /code incorrect/i.test(message)) {
-        setEssais(n => n + 1);
-        throw new Error('Code incorrect. Vérifiez les six chiffres.');
-      } else if (codeErreur === 'CODE_TENTATIVES_MAX' || /tentatives atteint/i.test(message)) {
-        setEssais(maximum);
-        setBloque(true);
-        throw new Error('Nombre maximal de tentatives atteint. Demandez un nouveau code.');
-      } else if (codeErreur === 'CODE_EXPIRE' || /code.*expir/i.test(message)) {
-        setEcheance(Date.now());
-        setReste(0);
-        setBloque(true);
-        throw new Error('Le code a expiré. Demandez un nouveau code.');
-      }
-      throw cause;
-    }
-  }
-
-  const formulaire = <form className="demande-verification verification-container" aria-busy={enCours}
-    onSubmit={event => {
-      event.preventDefault();
-      if (!echeance) void executer(envoyerCode);
-      else if (!renvoi && Date.now() < echeance && code.length === 6) void executer(verifier);
-    }}>
-    <div className="verification-intro"><p>{echeance
-      ? 'Saisissez le code envoyé à votre adresse e-mail partenaire.'
-      : 'Recevez un code sur votre adresse e-mail partenaire.'}</p></div>
-    {echeance > 0 && <>
-      <span className="verification-label">Code de vérification</span>
-      <div className="code-inputs" role="group" aria-label="Code à six chiffres">
-        {digits.map((chiffre, i) => <input key={i} ref={el => { inputs.current[i] = el; }}
-          aria-label={`Chiffre ${i + 1}`} type="text" inputMode="numeric"
-          autoComplete={i === 0 ? 'one-time-code' : 'off'} value={chiffre}
-          disabled={enCours || renvoi} onFocus={e => e.currentTarget.select()}
-          onChange={e => saisir(i, e.target.value)}
-          onPaste={e => { e.preventDefault(); saisir(i, e.clipboardData.getData('text')); }}
-          onKeyDown={e => {
-            if ((e.key === 'Backspace' && !chiffre) || e.key === 'ArrowLeft') {
-              e.preventDefault(); inputs.current[i - 1]?.focus();
-            } else if (e.key === 'ArrowRight') { e.preventDefault(); inputs.current[i + 1]?.focus(); }
-          }} />)}
-      </div>
-      <div className="verification-timer">{reste > 0
-        ? <>Le code expire dans <strong>{String(Math.floor(reste / 60)).padStart(2,'0')}:{String(reste % 60).padStart(2,'0')}</strong></>
-        : 'Le code a expiré.'}</div>
-      <div className="verification-attempts">Tentatives utilisées : {essais}/{maximum}</div>
-    </>}
-    {erreur && <p className="verification-message" role="alert">{erreur}</p>}
-    <button className="verification-button" type="submit"
-      disabled={enCours || (!!echeance && (renvoi || code.length !== 6))}>
-      {enCours ? 'En cours…' : echeance ? 'Vérifier le code' : 'Envoyer un code'} <span className="arrow" aria-hidden="true">→</span>
-    </button>
-    {echeance > 0 && <div className="resend-section"><p>Vous n’avez pas reçu le code ?</p>
-      <button className="resend-button" type="button" disabled={enCours || !renvoi}
-        onClick={() => void executer(envoyerCode)}>Renvoyer le code</button>
-      {!renvoi && <span className="resend-info">Disponible après expiration ou lorsque la limite de tentatives est atteinte.</span>}
-    </div>}
-    <button className="resend-button demande-annuler" type="button" disabled={enCours} onClick={annuler}>Annuler</button>
-  </form>;
+  const formulaire = <CodeEmailCard envoyer={() => demanderCode(id, action)}
+    verifier={confirmer} annuler={annuler} occupe={setEnCours} />;
 
   return fenetre ? <FenetreDemande titre={titre} occupe={enCours} fermer={annuler}>{formulaire}</FenetreDemande>
     : <section className="ws-panel"><h2>{titre}</h2>{formulaire}</section>;

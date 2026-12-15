@@ -45,9 +45,7 @@ class PartenaireAnnonceTest extends TestCase
             'marque' => 'Bosch',
             'modele' => 'Modele test',
             'etat' => 'bon',
-            'quantite' => 2,
             'caution' => 100,
-            'valeur' => 500,
             'prix_par_jour' => 50,
             'ville' => 'Tanger',
             'latitude' => 35.7595,
@@ -139,7 +137,6 @@ class PartenaireAnnonceTest extends TestCase
             'id' => $objetId,
             'partenaire_id' => $partenaire->id,
             'nom' => 'Objet test annonce',
-            'quantite' => 1,
         ]);
 
         $this->assertDatabaseHas('annonces', [

@@ -49,7 +49,6 @@ class PartenaireAnnonceGestionTest extends TestCase
             'nom' => 'Annonce gestion ' . Str::random(6),
             'description' => 'Objet créé pour les tests de gestion.',
             'etat' => 'bon',
-            'quantite' => 2,
             'caution' => 100,
             'archive' => 0,
             'created_at' => now(),
@@ -166,7 +165,6 @@ class PartenaireAnnonceGestionTest extends TestCase
         $this->assertDatabaseHas('objets', [
             'id' => $objetId,
             'nom' => 'Perceuse modifiée',
-            'quantite' => 1,
         ]);
 
         $this->assertDatabaseHas('annonces', [

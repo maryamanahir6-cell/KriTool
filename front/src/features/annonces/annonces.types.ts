@@ -10,9 +10,7 @@ export type AnnonceRecherche = {
   marque?: string | null;
   modele?: string | null;
   etat?: string | null;
-  quantite?: number | string | null;
   caution: number | string;
-  valeur?: number | string | null;
   categorie_id: number;
   categorie: string;
   prix_par_jour: number | string;

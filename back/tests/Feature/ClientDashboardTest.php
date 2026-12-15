@@ -92,7 +92,6 @@ class ClientDashboardTest extends TestCase
             'categorie_id' => $categorieId,
             'nom' => 'Objet avec photo',
             'etat' => 'bon',
-            'quantite' => 1,
             'caution' => 100,
             'photo' => 'objets/10/photo.jpg',
             'archive' => 0,
@@ -112,7 +111,6 @@ class ClientDashboardTest extends TestCase
         DB::table('reservations')->insert([
             'annonce_id' => $annonceId,
             'client_id' => $client->id,
-            'quantite' => 1,
             'date_debut' => now()->toDateString(),
             'date_fin' => now()->addDays(2)->toDateString(),
             'prix_total' => 100,
@@ -138,10 +136,9 @@ class ClientDashboardTest extends TestCase
 
         $this->assertNotNull($annonceId);
 
-        DB::table('reservations')->insert([
+        $reservationId = DB::table('reservations')->insertGetId([
             'annonce_id' => $annonceId,
             'client_id' => $client->id,
-            'quantite' => 1,
             'date_debut' => now()->toDateString(),
             'date_fin' => now()->addDays(2)->toDateString(),
             'prix_total' => 100,

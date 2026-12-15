@@ -1,5 +1,6 @@
+import CodeEmailCard from "../auth/components/CodeEmailCard";
 import { getSessionToken } from "../auth/sessionToken";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   useNavigate,
@@ -24,7 +25,7 @@ import {
   Star,
 } from "lucide-react";
 
-import { annulerReservation, fetchDashboardData } from "../client/api/clientApi";
+import { annulerReservation, chargerPaiementReservation, fetchDashboardData } from "../client/api/clientApi";
 import {
   authorizeClientProfile,
   fetchClientProfile,
@@ -48,7 +49,6 @@ import saw from "../../assets/circular-saw.webp";
 import sander from "../../assets/orbital-sander.webp";
 import visaLogo from "../../assets/visa-logo.svg";
 import mastercardLogo from "../../assets/Mastercard-logo.svg";
-import paypalLogo from "../../assets/Paypal_2014_logo.png";
 
 const pictures = { drill, saw, sander };
 function resolveStorageImageUrl(value) {
@@ -253,7 +253,6 @@ function clientReservationFromApi(row) {
   return {
     id: String(row.id),
     annonceId: String(row.annonce_id),
-    quantity: Number(row.quantite) || 1,
     objectName: row.objet_nom ?? "Équipement",
     owner: partenaire || "Partenaire",
     period: `${dateDemande(row.date_debut)} – ${dateDemande(row.date_fin)}`,
@@ -360,6 +359,11 @@ function ClientRentalList({
                       </Link>
                     ) : (
                       <span className="ws-muted">—</span>
+                    )}
+                    {row.status === "Confirmée" && (
+                      <Link className="ws-inline" to={`/dashboard/payments?reservation=${encodeURIComponent(row.id)}`}>
+                        Voir le paiement
+                      </Link>
                     )}
                     {row.status === "Refusée" && (
                       <button
@@ -1793,178 +1797,184 @@ export function ClaimsPage() {
   return <FormPage kind="claim" />;
 }
 export function PaymentPage() {
-  const workspace = useWorkspace();
-  const { snapshot } = workspace;
   const [params] = useSearchParams();
-  const reservationId = params.get("reservation");
-  const dashboardReservations = Array.isArray(
-    workspace.dashboard?.data?.reservations,
-  )
-    ? workspace.dashboard.data.reservations
-    : [];
-  const dashboardActiveRentals = Array.isArray(
-    workspace.dashboard?.data?.activeRentals,
-  )
-    ? workspace.dashboard.data.activeRentals
-    : [];
-  const requestedReservation = reservationId
-    ? dashboardReservations.find(
-        (item) => String(item.id) === String(reservationId),
-      )
-    : null;
-  const apiReservation =
-    requestedReservation?.statut === "confirmee"
-      ? requestedReservation
-      : null;
-  const apiRental = apiReservation
-    ? clientReservationFromApi(apiReservation)
-    : null;
-  const demoRental = workspacePreview
-    ? snapshot.rentals.find(
-        (item) => String(item.id) === String(reservationId),
-      )
-      ?? snapshot.rentals.find((item) => item.status === "Confirmée")
-      ?? snapshot.rentals[0]
-    : null;
-  const rental = apiRental ?? demoRental;
-  const apiActiveRental = apiReservation
-    ? dashboardActiveRentals.find(
-        (item) => String(item.id) === String(apiReservation.id),
-      )
-    : null;
-  const equipment = apiReservation
-    ? {
-        name: apiReservation.objet_nom,
-        imageUrl: apiActiveRental?.imageUrl,
-        image: apiActiveRental?.image,
-      }
-    : snapshot.listings.find((listing) => listing.id === rental?.listing);
-  const equipmentImageUrl = equipment?.imageUrl
-    ? resolveStorageImageUrl(equipment.imageUrl)
-    : equipment?.image
-      ? pictures[equipment.image] ?? asset(equipment.image)
-      : "";
-  const [paid, setPaid] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState("visa");
-  const [cardNumber, setCardNumber] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [securityCode, setSecurityCode] = useState("");
-  const [cardName, setCardName] = useState("");
-  const [termsAccepted, setTermsAccepted] = useState(false);
-  const amount = rental?.total ?? equipment?.price ?? 0;
-  const locationAmount =
-    rental?.locationAmount ?? equipment?.price ?? amount;
-  const deliveryAmount = rental?.deliveryAmount ?? 0;
-  const cautionAmount = rental?.caution ?? equipment?.caution ?? 0;
-  const quantity = rental?.quantity ?? 1;
-  const rentalDays = rental?.days ?? 1;
+  const { dashboard } = useWorkspace();
+  const id = params.get("reservation");
 
-  function submit(event) {
-    event.preventDefault();
-    setPaid(true);
+  if (id && /^[1-9][0-9]*$/.test(id)) {
+    const token = getSessionToken();
+    return <PaiementLocation key={id + ":" + token} id={id} token={token} />;
   }
 
-  if (!workspacePreview && !reservationId) {
-    return (
-      <Page
-        title="Paiement"
-        description="Aucune réservation sélectionnée."
-      >
-        <Empty>
-          Ouvrez le lien de paiement reçu par e-mail pour payer une réservation
-          confirmée.
-        </Empty>
-      </Page>
-    );
-  }
-
-  if (!workspacePreview && workspace.dashboard?.loading) {
-    return (
-      <Page title="Paiement" description="Chargement de la réservation…">
-        <Empty>Chargement des informations de paiement…</Empty>
-      </Page>
-    );
-  }
-
-  if (!workspacePreview && workspace.dashboard?.error) {
-    return (
-      <Page title="Paiement" description="Impossible de charger la réservation.">
-        <Empty>{workspace.dashboard.error.message}</Empty>
-      </Page>
-    );
-  }
-
-  if (!rental) {
-    const message = requestedReservation
-      ? paymentAccessMessage(requestedReservation.statut)
-      : "Cette réservation est introuvable. Vérifiez le lien reçu par e-mail.";
-    return (
-      <Page title="Paiement" description="Accès au paiement indisponible.">
-        <Empty>{message}</Empty>
-      </Page>
-    );
-  }
-
+  const reservations = (dashboard?.data?.reservations ?? []).filter(reservation =>
+    ["confirmee", "en_cours", "terminee"].includes(reservation.statut));
   return (
-    <Page
-      title="Paiement de votre location"
-      description="Finalisez le paiement de la réservation confirmée par le partenaire."
-    >
+    <Page title="Paiements">
+      <Panel title="Réservations">
+        {dashboard?.loading ? <Empty>Chargement des réservations…</Empty>
+          : dashboard?.error ? <Empty>{dashboard.error.message}</Empty>
+          : reservations.length ? (
+            <ul className="ws-list">
+              {reservations.map(reservation => (
+                <li key={reservation.id}>
+                  <Link className="ws-inline" to={"/dashboard/payments?reservation=" + encodeURIComponent(reservation.id)}>
+                    {reservation.objet_nom} · RES-{reservation.id} · Voir le paiement
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : <Empty>Vos réservations confirmées apparaîtront ici.</Empty>}
+      </Panel>
+    </Page>
+  );
+}
+
+function PaiementLocation({ id, token }) {
+  const [reservation, setReservation] = useState(null);
+  const [erreur, setErreur] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const [reseau, setReseau] = useState("visa");
+  const [numero, setNumero] = useState("");
+  const [expiration, setExpiration] = useState("");
+  const [cvc, setCvc] = useState("");
+  const [tentative, setTentative] = useState(0);
+  const requeteEnCours = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    chargerPaiementReservation(id, token, { signal: controller.signal })
+      .then(setReservation)
+      .catch(error => {
+        if (!controller.signal.aborted) setErreur(error.message);
+      });
+    return () => controller.abort();
+  }, [id, token, tentative]);
+
+  async function payer(event) {
+    event.preventDefault();
+    if (requeteEnCours.current || !reservation?.peut_payer) return;
+    if (numero.replace(/\s/g, "") !== "1234123412341234"
+      || !/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiration.trim())
+      || !/^\d{3}$/.test(cvc)) {
+      setErreur("Saisissez la carte de démonstration, une date MM/AA et un CVC de trois chiffres.");
+      return;
+    }
+
+    requeteEnCours.current = true;
+    setEnvoi(true);
+    setErreur("");
+    try {
+      const stockage = "kritool.paiement.reservation." + id;
+      const cle = sessionStorage.getItem(stockage) ?? crypto.randomUUID();
+      sessionStorage.setItem(stockage, cle);
+      const resultat = await chargerPaiementReservation(id, token, { cle });
+      setReservation(resultat);
+      setNumero("");
+      setExpiration("");
+      setCvc("");
+    } catch (error) {
+      setErreur(error.message);
+    } finally {
+      requeteEnCours.current = false;
+      setEnvoi(false);
+    }
+  }
+
+  if (!reservation) {
+    return (
+      <Page title="Paiement">
+        {erreur ? (
+          <div role="alert">
+            <p>{erreur}</p>
+            <button className="ws-btn" type="button" onClick={() => {
+              setErreur("");
+              setTentative(value => value + 1);
+            }}>Réessayer</button>
+          </div>
+        ) : <Empty>Chargement des informations de paiement…</Empty>}
+      </Page>
+    );
+  }
+
+  const reglee = reservation.paiement && reservation.reste_a_payer === 0;
+  return (
+    <Page title="Paiement de votre location">
       <div className="ws-checkout">
-        <form className="ws-checkout__form" onSubmit={submit}>
-          <div className="ws-checkout__section">
-            <div className="ws-checkout__heading"><span className="ws-checkout__heading-icon"><CreditCard size={24} /></span><div><h2>Informations de paiement</h2><p>Entrez vos informations de paiement pour valider votre location.</p></div></div>
-            {paid ? (
-              <div className="ws-payment-success"><CheckCircle2 size={22} /><div><strong>Paiement confirmé</strong><p>Votre réservation #{rental.id} est prête.</p></div></div>
-            ) : (
-              <>
-                <div className="ws-checkout__methods" role="radiogroup" aria-label="Moyen de paiement">
-                  {[
-                    ["visa", "Visa"],
-                    ["mastercard", "Mastercard"],
-                    ["paypal", "PayPal"],
-                  ].map(([value, label]) => (
-                    <label className={`ws-checkout__method${paymentMethod === value ? " ws-checkout__method--selected" : ""}`} key={value} title={label} aria-label={label}>
-                      <input type="radio" name="payment-method" value={value} checked={paymentMethod === value} onChange={(event) => setPaymentMethod(event.target.value)} />
-                      <span className={`ws-checkout__method-logo ws-checkout__method-logo--${value}`} aria-hidden="true"><img src={value === "visa" ? visaLogo : value === "mastercard" ? mastercardLogo : paypalLogo} alt="" /></span>
+        <div className="ws-checkout__form">
+          {reglee ? (
+            <div className="ws-payment-success" role="status">
+              <CheckCircle2 size={22} />
+              <div>
+                <strong>Déjà payée</strong>
+                <p>{money.format(reservation.paiement.montant)} · {reservation.paiement.reference_transaction}</p>
+                <p>{dateDemande(reservation.paiement.date_paiement)}</p>
+              </div>
+            </div>
+          ) : reservation.peut_payer ? (
+            <form className="ws-checkout__section" onSubmit={payer} autoComplete="off">
+              <div className="ws-checkout__heading">
+                <span className="ws-checkout__heading-icon"><CreditCard size={24} /></span>
+                <div><h2>Paiement par carte</h2><p>Simulation KriTool. Utilisez la carte 1234 1234 1234 1234.</p></div>
+              </div>
+              <fieldset>
+                <legend>Mode de paiement</legend>
+                <div className="ws-checkout__methods">
+                  {[["visa", "Visa", visaLogo], ["mastercard", "Mastercard", mastercardLogo]].map(([id, nom, logo]) => (
+                    <label key={id} aria-label={nom}
+                      className={`ws-checkout__method${reseau === id ? " ws-checkout__method--selected" : ""}`}>
+                      <input type="radio" name="reseau" value={id} checked={reseau === id}
+                        onChange={() => setReseau(id)} />
+                      <span aria-hidden="true" className={`ws-checkout__method-logo ws-checkout__method-logo--${id}`}>
+                        <img src={logo} alt="" />
+                      </span>
+                      <span>{nom}</span>
                     </label>
                   ))}
                 </div>
-                {paymentMethod === "paypal" ? (
-                  <div className="ws-checkout__provider-note">Vous serez redirigé vers PayPal pour terminer votre paiement.</div>
-                ) : (
-                  <div className="ws-checkout__card">
-                    <label>Nom sur la carte<input value={cardName} onChange={(event) => setCardName(event.target.value)} placeholder="Entrez le nom du porteur de la carte" required /></label>
-                    <label className="ws-checkout__card-fields-label">Informations de votre carte
-                      <span className="ws-checkout__card-fields">
-                        <span className="ws-checkout__card-number"><img className="ws-checkout__card-brand" src={paymentMethod === "mastercard" ? mastercardLogo : visaLogo} alt={paymentMethod === "mastercard" ? "Mastercard" : "Visa"} /><input value={cardNumber} onChange={(event) => setCardNumber(event.target.value)} placeholder="1234 1234 1234 1234" inputMode="numeric" required /></span>
-                        <span className="ws-checkout__card-row"><input value={expiry} onChange={(event) => setExpiry(event.target.value)} placeholder="MM / AA" required /><input value={securityCode} onChange={(event) => setSecurityCode(event.target.value)} placeholder="CVC" inputMode="numeric" required /></span>
-                      </span>
-                    </label>
-                  </div>
-                )}
-                <label className="ws-checkout__terms"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required /> J’ai lu et j’accepte les <a href="/conditions" target="_blank" rel="noreferrer">conditions d’utilisation</a>.</label>
-              </>
-            )}
-          </div>
-          {!paid && <button className="ws-btn ws-btn--primary ws-checkout__submit" type="submit" disabled={!termsAccepted}><span aria-hidden="true">✓</span> Payer {money.format(amount)}</button>}
-          {!paid && <p className="ws-checkout__privacy"><ShieldCheck size={16} /> Toutes vos données personnelles sont chiffrées et sécurisées</p>}
-        </form>
-
+              </fieldset>
+              <div className="ws-checkout__card">
+                <label>Numéro de carte
+                  <input value={numero} onChange={e => setNumero(e.target.value)} inputMode="numeric" placeholder="1234 1234 1234 1234" required />
+                </label>
+                <label>Date d’expiration
+                  <input value={expiration} onChange={e => setExpiration(e.target.value)} placeholder="MM/AA" required />
+                </label>
+                <label>CVC
+                  <input value={cvc} onChange={e => setCvc(e.target.value)} inputMode="numeric" maxLength={3} placeholder="007" required />
+                </label>
+              </div>
+              {erreur && <p role="alert" className="ws-error">{erreur}</p>}
+              <button className="ws-btn ws-btn--primary ws-checkout__submit" type="submit" disabled={envoi}>
+                {envoi ? "Paiement en cours…" : "Payer " + money.format(reservation.reste_a_payer)}
+              </button>
+            </form>
+          ) : <Empty>{paymentAccessMessage(reservation.statut)}</Empty>}
+        </div>
         <aside className="ws-checkout__summary">
-          <div className="ws-checkout__product"><div className="ws-checkout__product-image">{equipmentImageUrl ? <img src={equipmentImageUrl} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <Package size={30} />}</div><div><strong>{equipment?.name ?? "Équipement réservé"}</strong><small>Réservation #{rental.id} · {rental.owner}</small></div></div>
-          <div className="ws-checkout__line"><span>Quantité</span><strong>{quantity}</strong></div>
-          <div className="ws-checkout__line"><span>Durée</span><strong>{rentalDays} jour{rentalDays > 1 ? "s" : ""}</strong></div>
-          <div className="ws-checkout__line"><span>Location</span><strong>{money.format(locationAmount)}</strong></div>
-          <div className="ws-checkout__line"><span>Frais de livraison</span><strong>{deliveryAmount > 0 ? money.format(deliveryAmount) : "Inclus"}</strong></div>
-          <div className="ws-checkout__line"><span>Caution</span><strong>{cautionAmount > 0 ? money.format(cautionAmount) : "Aucune"}</strong></div>
-          <div className="ws-checkout__total"><span>Total</span><strong>{money.format(amount)}</strong></div>
-          <p className="ws-checkout__secure"><ShieldCheck size={16} /> Paiement sécurisé</p>
+          <div className="ws-checkout__product">
+            <div className="ws-checkout__product-image">
+              {reservation.photo ? <img src={resolveStorageImageUrl(reservation.photo)} alt="" /> : <Package size={30} />}
+            </div>
+            <div><strong>{reservation.equipement}</strong><small>{reservation.reference} · {reservation.partenaire}</small></div>
+          </div>
+          <div className="ws-checkout__line"><span>Statut</span><strong>{statutLibelles[reservation.statut] ?? reservation.statut}</strong></div>
+          <div className="ws-checkout__line"><span>Dates</span><strong>{dateDemande(reservation.date_debut)} – {dateDemande(reservation.date_fin)}</strong></div>
+          <div className="ws-checkout__line"><span>Location</span><strong>{money.format(reservation.prix_location)}</strong></div>
+          <div className="ws-checkout__line"><span>Livraison</span><strong>{money.format(reservation.frais_livraison)}</strong></div>
+          <div className="ws-checkout__total"><span>Total à payer</span><strong>{money.format(reservation.total_a_payer)}</strong></div>
+          <div className="ws-checkout__line"><span>Caution</span><strong>{money.format(reservation.caution)}</strong></div>
+          {reservation.mode_paiement && (
+            <div className="ws-checkout__line">
+              <span>Préférence déclarée</span>
+              <strong>{reservation.mode_paiement === "main" ? "En main propre" : "En ligne"}</strong>
+            </div>
+          )}
         </aside>
       </div>
     </Page>
   );
 }
+
 export function PremiumPage() {
   return <FormPage kind="premium" />;
 }
@@ -1985,9 +1995,6 @@ function ClientAccountProfilePage() {
   const [editing, setEditing] = useState(false);
   const [sessionVerifiee, setSessionVerifiee] = useState();
   const [verificationChargement, setVerificationChargement] = useState(true);
-  const [codeEnvoye, setCodeEnvoye] = useState(false);
-  const [code, setCode] = useState("");
-  const [verificationEnCours, setVerificationEnCours] = useState(false);
 
   useEffect(() => {
     if (workspacePreview) {
@@ -2078,61 +2085,8 @@ function ClientAccountProfilePage() {
           <p className="ws-muted" role="status">Vérification de la session…</p>
         ) : connecte ? (
           <Panel title="Vérification du compte">
-            <form
-              className="ws-form"
-              aria-busy={verificationEnCours}
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (/^[0-9]{6}$/.test(code)) {
-                  void executerVerification(verifierCodeProfil);
-                }
-              }}
-            >
-              {codeEnvoye ? (
-                <>
-                  <p role="status">
-                    {workspacePreview
-                      ? "Code de démonstration : 123456."
-                      : "Un code a été envoyé à l’adresse e-mail de votre compte."}
-                  </p>
-                  <label>
-                    Code de vérification
-                    <input
-                      name="code"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      pattern="[0-9]{6}"
-                      maxLength={6}
-                      value={code}
-                      onChange={(event) => setCode(event.target.value)}
-                      disabled={verificationEnCours}
-                      required
-                    />
-                  </label>
-                </>
-              ) : (
-                <p>Recevez un code pour accéder à votre profil client.</p>
-              )}
-              <div className="ws-actions">
-                <button
-                  className={codeEnvoye ? "ws-btn" : "ws-btn ws-btn--primary"}
-                  type="button"
-                  disabled={verificationEnCours}
-                  onClick={() => void executerVerification(envoyerCodeProfil)}
-                >
-                  {codeEnvoye ? "Renvoyer le code" : "Envoyer un code"}
-                </button>
-                {codeEnvoye && (
-                  <button
-                    className="ws-btn ws-btn--primary"
-                    type="submit"
-                    disabled={verificationEnCours || !/^[0-9]{6}$/.test(code)}
-                  >
-                    Vérifier
-                  </button>
-                )}
-              </div>
-            </form>
+            <CodeEmailCard envoyer={envoyerCodeProfil} verifier={verifierCodeProfil}
+              intro={workspacePreview ? "Code de démonstration : 123456." : undefined} />
           </Panel>
         ) : (
           <p className="ws-muted">Connectez-vous pour consulter votre profil client.</p>
@@ -2177,7 +2131,6 @@ function ClientAccountProfilePage() {
       ) {
         setSessionVerifiee(false);
         setProfil(null);
-        setCodeEnvoye(false);
       }
       setFeedback(
         cause instanceof Error
@@ -2190,16 +2143,13 @@ function ClientAccountProfilePage() {
   }
 
   async function envoyerCodeProfil() {
-    if (!workspacePreview) {
-      const token = getSessionToken();
-      if (!token) throw new Error("Connectez-vous pour consulter votre profil client.");
-      await sendClientProfileCode(token);
-    }
-    setCode("");
-    setCodeEnvoye(true);
+    if (workspacePreview) return { expires_in: 120 };
+    const token = getSessionToken();
+    if (!token) throw new Error("Connectez-vous pour consulter votre profil client.");
+    return sendClientProfileCode(token);
   }
 
-  async function verifierCodeProfil() {
+  async function verifierCodeProfil(code) {
     if (workspacePreview) {
       if (code !== "123456") {
         throw new Error("Le code de démonstration est 123456.");
@@ -2235,23 +2185,6 @@ function ClientAccountProfilePage() {
     const value = await fetchClientProfile(token, verification.profil_token);
     setProfil(value);
     setSessionVerifiee(true);
-  }
-
-  async function executerVerification(operation) {
-    if (verificationEnCours) return;
-    setVerificationEnCours(true);
-    setFeedback("");
-    try {
-      await operation();
-    } catch (cause) {
-      setFeedback(
-        cause instanceof Error
-          ? cause.message
-          : "La vérification du profil client a échoué.",
-      );
-    } finally {
-      setVerificationEnCours(false);
-    }
   }
 
   return (
