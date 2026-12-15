@@ -41,6 +41,7 @@ Route::post('/mot-de-passe/renvoyer-code', [AuthController::class, 'envoyerCodeR
 Route::get('/recherche', [RechercheController::class, 'rechercher']);
 Route::get('/recherche/villes', [RechercheController::class, 'villes']);
 Route::get('/recherche/categories', [RechercheController::class, 'categories']);
+Route::get('/recherche/{id}/disponibilites', [RechercheController::class, 'disponibilites'])->whereNumber('id');
 Route::get('/recherche/{id}', [RechercheController::class, 'afficher'])->whereNumber('id');
 Route::get('/partenaires/{id}/profil', [ProfilPublicPartenaireController::class, 'afficher'])
     ->whereNumber('id');

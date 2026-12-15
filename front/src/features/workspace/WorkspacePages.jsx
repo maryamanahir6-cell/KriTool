@@ -347,6 +347,16 @@ function ClientRentalList({
               <td>
                 {row.live ? (
                   <div className="ws-actions">
+                    {row.annonceId ? (
+                      <Link
+                        className="ws-inline"
+                        to={`/equipement/${row.annonceId}`}
+                      >
+                        Voir
+                      </Link>
+                    ) : (
+                      <span className="ws-muted">—</span>
+                    )}
                     {row.status === "Refusée" && (
                       <button
                         className="ws-inline ws-text-button"
@@ -695,6 +705,9 @@ export function RentalsPage({ section }) {
       await annulerReservation(id);
       setRechargementReservations((value) => value + 1);
     } catch (cause) {
+      if (cause?.status === 409) {
+        setRechargementReservations((value) => value + 1);
+      }
       setErreurAnnulation(
         cause?.status === 409
           ? "Cette demande a déjà été traitée. Son statut a été actualisé."
@@ -702,7 +715,6 @@ export function RentalsPage({ section }) {
             ? cause.message
             : "Impossible d’annuler cette réservation.",
       );
-      setRechargementReservations((value) => value + 1);
     } finally {
       setAnnulationEnCours(null);
     }
