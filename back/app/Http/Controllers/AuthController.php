@@ -316,7 +316,7 @@ private function verifierSessionChangementEspace(Request $request, string $roleA
 {
     abort_unless(in_array($roleActuel, ['client', 'partenaire'], true), 403);
 
-    $tokenId = $request->user()->currentAccessToken()?->id;
+    $tokenId = $request->user()->currentAccessToken()?->id ?? null;
     if (($tokenId && Cache::store('file')->has('connexion_2fa_session:' . $tokenId))
         || app(Session2faClient::class)->estVerifiee($request)
         || app(Session2faPartenaire::class)->estVerifiee($request)) {

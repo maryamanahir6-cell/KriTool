@@ -64,6 +64,10 @@ class VersementController extends Controller
     public function paiementsLocations(Request $request)
     {
         $id = $this->partenaire($request);
+        $filtres = $request->validate([
+            'filtre' => 'nullable|in:recus,attente,impayes',
+            'page' => 'nullable|integer|min:1',
+        ]);
         $partPartenaire = $this->partPartenaire('p.montant');
         $commission = 'ROUND(LEAST(p.montant, r.prix_total) * 0.06, 2)';
 
@@ -75,7 +79,7 @@ class VersementController extends Controller
             ->where('o.partenaire_id', $id)
             ->where('p.type_paiement', 'location')
             ->where('p.statut', 'confirme')
-            ->orderByDesc('p.date_paiement')
+            ->orderByDesc('p.date_paiement')->orderByDesc('p.id')
             ->select([
                 'p.id',
                 'p.reference_transaction',
@@ -89,27 +93,46 @@ class VersementController extends Controller
                 'o.nom as equipement',
                 'c.surnom as client',
                 DB::raw("CONCAT('RES-', r.id) as reference_reservation"),
-            ])
-            ->get();
+            ]);
 
         $reglements = DB::table('paiements')
             ->where('type_paiement', 'location')->where('statut', 'confirme')
             ->groupBy('reservation_id')->selectRaw('reservation_id, SUM(montant) as montant');
-        $impayes = DB::table('reservations as r')
+        $reservations = DB::table('reservations as r')
             ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
             ->join('objets as o', 'o.id', '=', 'a.objet_id')
+            ->join('utilisateurs as c', 'c.id', '=', 'r.client_id')
             ->leftJoinSub($reglements, 'reglements', 'reglements.reservation_id', '=', 'r.id')
             ->where('o.partenaire_id', $id)
             ->whereIn('r.statut', ['confirmee', 'en_cours', 'terminee'])
             ->whereRaw('r.total_a_payer > COALESCE(reglements.montant, 0)')
-            ->select('r.id', 'o.nom as equipement')
+            ->select('r.id', 'o.nom as equipement', 'r.date_debut', 'r.date_fin', 'c.surnom as client')
             ->selectRaw('r.total_a_payer - COALESCE(reglements.montant, 0) as reste_a_payer')
-            ->orderByDesc('r.id')->get();
+            ->orderByDesc('r.date_fin')->orderByDesc('r.id');
 
+        $aujourdhui = now('Africa/Casablanca')->toDateString();
+        $attente = (clone $reservations)->whereNull('r.date_retour')
+            ->where('r.statut', '!=', 'terminee')->whereDate('r.date_fin', '>=', $aujourdhui);
+        $impayes = $reservations->where(function ($terminee) use ($aujourdhui) {
+            $terminee->whereNotNull('r.date_retour')->orWhere('r.statut', 'terminee')
+                ->orWhereDate('r.date_fin', '<', $aujourdhui);
+        });
+
+        if (isset($filtres['filtre'])) {
+            $resultats = match ($filtres['filtre']) {
+                'attente' => $attente,
+                'impayes' => $impayes,
+                default => $paiements,
+            };
+            return response()->json($resultats->paginate(8)->withQueryString());
+        }
+
+        $recus = $paiements->get();
         return response()->json([
-            'data' => $paiements,
-            'total_recu' => round($paiements->sum(fn ($p) => (float) $p->montant_partenaire), 2),
-            'impayes' => $impayes,
+            'data' => $recus,
+            'total_recu' => round($recus->sum(fn ($p) => (float) $p->montant_partenaire), 2),
+            'attente' => $attente->get(),
+            'impayes' => $impayes->get(),
         ]);
     }
 

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
   LayoutGrid,
@@ -14,6 +14,8 @@ import useTheme from "../shared/hooks/useTheme";
 import logoMark from "../assets/logoKritool.webp?no-inline";
 import { clearSessionToken, getSessionToken, subscribeToSessionToken } from "../features/auth/sessionToken";
 import { fetchProfile } from "../features/auth/api/profileApi";
+import NotificationPopover from "../shared/notifications/NotificationPopover";
+import { chargerNotificationsPartenaire, formaterNotificationPourPopover, marquerNotificationPartenaireLue, routeNotificationPartenaire } from "../features/notifications/partenaireNotifications";
 import "./Navbar.css";
 
 const dashboardByRole = { client: "/dashboard", partenaire: "/partner", admin: "/admin", administrateur: "/admin" };
@@ -72,6 +74,53 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace }) {
   const dashboard = usePublicWorkspace(token);
   const notificationsPath = dashboard ? notificationsByDashboard[dashboard] : null;
   const { logout, busy, error } = useLogout();
+  const navigate = useNavigate();
+  const notificationRef = useRef(null);
+  const [notificationScope, setNotificationScope] = useState(null);
+  const [recent, setRecent] = useState(null);
+  const [notificationError, setNotificationError] = useState("");
+  const scope = token && notificationsPath ? { token, dashboard, pathname } : null;
+  const notificationsOpen = Boolean(scope && notificationScope?.token === token
+    && notificationScope.dashboard === dashboard && notificationScope.pathname === pathname);
+  const client = dashboard === "/dashboard";
+
+  useEffect(() => {
+    if (!notificationsOpen) return;
+    const controller = new AbortController();
+    chargerNotificationsPartenaire(controller.signal, client).then(data => {
+      if (!controller.signal.aborted) setRecent(data);
+    }).catch(() => {
+      if (!controller.signal.aborted) setNotificationError("Impossible de charger les notifications.");
+    });
+    const clickExterieur = event => {
+      if (!notificationRef.current?.contains(event.target)) setNotificationScope(null);
+    };
+    document.addEventListener("pointerdown", clickExterieur);
+    return () => {
+      controller.abort();
+      document.removeEventListener("pointerdown", clickExterieur);
+    };
+  }, [notificationsOpen, client, token]);
+
+  function ouvrirNotifications() {
+    setNotificationScope(null);
+    navigate(notificationsPath);
+  }
+
+  async function lireNotification(notification) {
+    try {
+      if (!notification?.read) await marquerNotificationPartenaireLue(notification?.id, client);
+      if (getSessionToken() !== token) return;
+      if (notification) {
+        setNotificationScope(null);
+        navigate(routeNotificationPartenaire(notification.raw, client));
+      } else {
+        setRecent(data => data && ({ ...data, nonLues: 0, notifications: data.notifications.map(item => ({ ...item, lu: true })) }));
+      }
+    } catch {
+      if (getSessionToken() === token) setNotificationError("Impossible de marquer la notification comme lue.");
+    }
+  }
 
   const closeMenu = () => setOpenPath(null);
   const desktopNavRef = useRef(null);
@@ -103,7 +152,10 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace }) {
     <header
       className={`jir-nav jir-nav--glass${token ? " jir-nav--session" : ""}${isHomePage ? " jir-nav--home" : " jir-nav--interior"}`}
       onKeyDown={(event) => {
-        if (event.key === "Escape") closeMenu();
+        if (event.key === "Escape") {
+          closeMenu();
+          setNotificationScope(null);
+        }
       }}
     >
       <div className="jir-nav__bar">
@@ -148,15 +200,29 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace }) {
             {token ? (
               <>
                 {notificationsPath && (
-                  <Link
-                    to={notificationsPath}
-                    className="jir-nav__icon jir-nav__notifications"
-                    aria-label="Notifications"
-                    title="Notifications"
-                    onClick={closeMenu}
-                  >
-                    <Bell size={18} aria-hidden="true" />
-                  </Link>
+                  <div className="jir-nav__notification-menu" ref={notificationRef}>
+                    <button type="button" className="jir-nav__icon jir-nav__notifications" aria-label="Notifications"
+                      aria-expanded={notificationsOpen} aria-controls="jir-public-notifications" onClick={() => {
+                        closeMenu();
+                        setRecent(null);
+                        setNotificationError("");
+                        setNotificationScope(notificationsOpen ? null : scope);
+                      }}>
+                      <Bell size={18} aria-hidden="true" />
+                    </button>
+                    {notificationsOpen && <div id="jir-public-notifications">
+                      {recent ? <NotificationPopover
+                        notifications={recent.notifications.map(formaterNotificationPourPopover)} unreadCount={recent.nonLues}
+                        onMarkAllRead={() => void lireNotification()} onSelect={item => void lireNotification(item)}
+                        onViewAll={ouvrirNotifications} /> : (
+                        <div className="notification-popover jir-nav__notification-status">
+                          <p role={notificationError ? "alert" : "status"}>{notificationError || "Chargement des notifications…"}</p>
+                          <button type="button" className="notification-popover__view-all" onClick={ouvrirNotifications}>Voir toutes les notifications</button>
+                        </div>
+                      )}
+                      {recent && notificationError && <p className="jir-nav__notification-error" role="alert">{notificationError}</p>}
+                    </div>}
+                  </div>
                 )}
                 {dashboard && (workspaceOpen ? (
                   <button type="button" className="jir-nav__signup jir-nav__workspace"

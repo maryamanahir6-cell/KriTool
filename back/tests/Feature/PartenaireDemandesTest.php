@@ -128,7 +128,14 @@ class PartenaireDemandesTest extends TestCase
         $this->assertStringNotContainsString($partenaire->email, $confirmationPartenaire->getHtmlBody());
         app(ConfirmationReservation::class)->envoyer($id);
         $this->assertCount(2, $mails->messages());
-        $this->getJson('/api/partenaire/paiements-locations')->assertOk()->assertJsonPath('impayes.0.id', $id);
+        $this->getJson('/api/partenaire/paiements-locations')->assertOk()->assertJsonPath('attente.0.id', $id)->assertJsonCount(0, 'impayes');
+        $this->getJson('/api/partenaire/paiements-locations?filtre=attente')->assertOk()
+            ->assertJsonPath('data.0.id', $id)->assertJsonPath('total', 1);
+        DB::table('reservations')->where('id', $id)->update(['date_fin' => now('Africa/Casablanca')->subDay()->toDateString()]);
+        $this->getJson('/api/partenaire/paiements-locations?filtre=attente')->assertOk()->assertJsonPath('total', 0);
+        $this->getJson('/api/partenaire/paiements-locations?filtre=impayes')->assertOk()
+            ->assertJsonPath('data.0.id', $id)->assertJsonPath('total', 1);
+        DB::table('reservations')->where('id', $id)->update(['date_fin' => now()->addDays(4)->toDateString()]);
 
         $paiement = '/api/client/reservations/' . $id . '/paiement';
         Sanctum::actingAs($tiers);

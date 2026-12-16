@@ -232,6 +232,8 @@ class AuthTest extends TestCase
         $this->patchJson('/api/profile/role', ['role' => 'client'])->assertOk()
             ->assertJsonPath('user.role', 'client')
             ->assertJsonPath('user.roles', ['client', 'partenaire']);
+        $autorisation = $this->postJson('/api/client/profile/autoriser')->assertOk();
+        $this->getJson('/api/client/profile', ['X-Profil-Token' => $autorisation->json('profil_token')])->assertOk();
         $this->patchJson('/api/profile/role', ['role' => 'partenaire'])->assertOk()
             ->assertJsonPath('user.role', 'partenaire');
 

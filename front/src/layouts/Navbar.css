@@ -533,3 +533,13 @@ html:not([data-theme="dark"]) .jir-nav--interior .jir-nav__panel .jir-nav__link:
     grid-row: 1;
   }
 }
+
+.jir-nav__notification-menu { position: relative; z-index: 3; }
+.jir-nav__notification-status p { padding-inline: 16px; }
+.jir-nav__notification-error { position: absolute; top: 100%; right: 0; background: var(--surface); color: var(--ink); }
+@media (max-width: 760px) {
+  .jir-nav__notification-menu { position: static; }
+  .jir-nav__notification-menu .notification-popover { top: 100%; right: 12px; }
+  .jir-nav__notification-menu .notification-popover::before,
+  .jir-nav__notification-menu .notification-popover::after { display: none; }
+}
