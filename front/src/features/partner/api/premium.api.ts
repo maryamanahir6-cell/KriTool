@@ -153,3 +153,10 @@ export async function creerSessionPaiementPremium(id: number) {
   }
   return resultat.checkoutUrl;
 }
+
+export function libelleDureePremium(forfait: number): string {
+  if (forfait === 1) return "7 jours";
+  if (forfait === 2) return "15 jours";
+  if (forfait === 4) return "1 mois";
+  return forfait + " semaines";
+}

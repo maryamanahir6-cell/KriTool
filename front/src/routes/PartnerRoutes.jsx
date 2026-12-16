@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import DashboardLayout from "../layouts/DashboardLayout";
 import { workspacePreview } from "../features/workspace/demoConfig";
 
+
 const DevenirClientPage = lazy(() => import("../features/partner/pages/DevenirClientPage"));
 const SuiviPaiementsPage = lazy(() => import("../features/partner/pages/SuiviPaiementsPage"));
 const AjouterAnnonce = lazy(() => import("../features/partner/pages/AjouterAnnonce"));

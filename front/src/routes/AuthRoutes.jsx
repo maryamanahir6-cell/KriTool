@@ -41,7 +41,7 @@ export default function AuthRoutes({ location, background, onClose }) {
     saveSessionToken(token, remember);
     cacheProfile(token, profile);
     const returnPath = typeof background === "string" ? background : background?.pathname;
-    const publicPages = ["/", "/explorer", "/categories", "/faq", "/devenirpartenaire", "/devenirclient"];
+    const publicPages = ["/", "/explorer", "/categories", "/faq", "/commentcamarche", "/devenirpartenaire", "/devenirclient"];
     const equipmentPage = /^\/equipement\/\d+\/?$/i.test(returnPath ?? "");
     const roles = [profile.role, ...(Array.isArray(profile.roles) ? profile.roles : [])];
     const clientReservation = roles.includes("client") && /^\/dashboard\/(?:payments\?reservation=\d+|reservations)$/.test(returnPath ?? "");

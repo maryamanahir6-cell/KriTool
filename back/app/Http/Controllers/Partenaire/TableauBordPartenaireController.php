@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Partenaire;
 
 use App\Http\Controllers\Controller;
+use App\Services\ClotureLocations;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -61,7 +62,7 @@ class TableauBordPartenaireController extends Controller
     }
 
 
-    public function statistiques(Request $request)
+    public function statistiques(Request $request, ClotureLocations $cloture)
     {
         $erreur = $this->verifierPartenaire($request);
 
@@ -70,6 +71,7 @@ class TableauBordPartenaireController extends Controller
         }
 
         $partenaireId = $request->user()->id;
+        $cloture->pourPartenaire($partenaireId);
 
         [$dateDebut, $dateFin] = $this->recupererPeriode($request);
 
@@ -111,7 +113,7 @@ class TableauBordPartenaireController extends Controller
     }
 
 
-    public function activite(Request $request)
+    public function activite(Request $request, ClotureLocations $cloture)
     {
         $erreur = $this->verifierPartenaire($request);
 
@@ -120,6 +122,7 @@ class TableauBordPartenaireController extends Controller
         }
 
         $partenaireId = $request->user()->id;
+        $cloture->pourPartenaire($partenaireId);
 
         [$dateDebut, $dateFin] = $this->recupererPeriode($request);
 

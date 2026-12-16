@@ -18,7 +18,7 @@ import {
   notifierMiseAJourNotificationsPartenaire,
 } from "../features/notifications/partenaireNotifications";
 import Sidebar from "./Sidebar";
-import Topbar from "./Topbar";
+import Navbar from "./Navbar";
 import "../shared/ui/WorkspaceUI.css";
 import PageLoading from "../shared/ui/PageLoading";
 
@@ -305,36 +305,19 @@ function WorkspaceLayout({ role, profile, dashboard, partnerNotifications }) {
       </a>
 
       {showContent && (
-        <Topbar
-          notificationMode={isAdmin ? "hidden" : "popover"}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onOpenMobileMenu={() => setIsMobileMenuOpen((open) => !open)}
-          mobileMenuOpen={isMobileMenuOpen}
-          notifications={notifications}
-          unreadCount={partnerNotifications?.unreadCount
+        <Navbar workspace={{
+          dashboard: base,
+          onOpenMobileMenu: () => setIsMobileMenuOpen(open => !open),
+          mobileMenuOpen: isMobileMenuOpen,
+          notifications: isAdmin ? null : notifications,
+          unreadCount: partnerNotifications?.unreadCount
             ?? (workspacePreview ? undefined : dashboard.data?.notifications?.unreadCount)
-            ?? notifications.filter(item => !item.read).length}
-          onMarkAllNotificationsRead={markAllNotificationsRead}
-          onNotificationSelect={handleNotificationSelect}
-          onViewAllNotifications={() => navigate(`${base}/notifications`)}
-          profileTo={`${base}/settings`}
-          userName={userName}
-          userRole={
-            isAdmin ? "Administration" : isPartner ? "Partenaire" : "Client"
-          }
-          userInitials={
-            user?.initials ||
-            (typeof displayNickname === "string" && displayNickname.trim()
-              ? displayNickname.trim().slice(0, 2).toUpperCase()
-              : userName
-                  .split(" ")
-                  .map((part) => part[0])
-                  .join("")
-                  .slice(0, 2)
-                  .toUpperCase())
-          }
-        />
+            ?? notifications.filter(item => !item.read).length,
+          onMarkAllNotificationsRead: markAllNotificationsRead,
+          onNotificationSelect: handleNotificationSelect,
+          onViewAllNotifications: () => navigate(notificationsPath),
+          profileTo: isAdmin ? null : base + "/settings",
+        }} />
       )}
 
       <Sidebar

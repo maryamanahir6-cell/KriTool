@@ -134,6 +134,10 @@ class AnnonceController extends Controller
                         'public'
                     );
 
+                    if (!$chemin) {
+                        throw new \RuntimeException('Impossible d’enregistrer une photo.');
+                    }
+
                     $fichiersEnregistresPHOTOS[] = $chemin;
                     DB::table('photos_objets')->insert([
                         'objet_id' => $objetId,
@@ -501,6 +505,9 @@ class AnnonceController extends Controller
             'prix_par_jour' => 'prix journalier',
             'caution' => 'caution',
             'frais_livraison' => 'frais de livraison',
+            'date_dispo_debut' => 'début de disponibilité',
+            'date_dispo_fin' => 'fin de disponibilité',
+            'ville' => 'ville',
         ];
         $changementsNotifies = [];
 
@@ -529,7 +536,7 @@ class AnnonceController extends Controller
 
         $messageModification = $changementsNotifies
             ? 'L’annonce "' . $annonce->nom . '" a été mise à jour : '
-                . implode(' ; ', $changementsNotifies) . '.'
+                . implode(', ', $changementsNotifies) . '.'
             : null;
 
 
@@ -773,7 +780,7 @@ class AnnonceController extends Controller
                 'utilisateur_id' => $clientId,
                 'type' => 'annonce',
                 'annonce_id' => $annonceId,
-                'message' => $message,
+                'message' => mb_substr($message, 0, 255),
                 'lu' => 0,
                 'created_at' => now(),
             ])->all()

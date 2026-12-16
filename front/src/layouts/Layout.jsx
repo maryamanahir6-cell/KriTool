@@ -7,7 +7,6 @@ import Footer from "./Footer";
 
 export default function Layout({ authOpen, workspaceOpen, onCloseWorkspace } = {}) {
   const { pathname, hash } = useLocation();
-  const isHomePage = pathname === "/";
   useEffect(() => {
     if (!hash) window.scrollTo({ top: 0 });
   }, [pathname, hash]);
@@ -17,7 +16,6 @@ export default function Layout({ authOpen, workspaceOpen, onCloseWorkspace } = {
       <Navbar authOpen={authOpen} workspaceOpen={workspaceOpen} onCloseWorkspace={onCloseWorkspace} />
       <main
         id="kt-main"
-        className={isHomePage ? undefined : "kt-main--interior"}
         tabIndex={-1}
       >
         <Suspense fallback={<PageLoading />}><Outlet /></Suspense>

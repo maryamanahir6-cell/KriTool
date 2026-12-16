@@ -66,43 +66,11 @@ html[data-theme="dark"] .dashboard-shell {
   background: #fceceb;
   color: #992b29;
 }
-.dashboard-shell .dashboard-topbar {
-  background: var(--ws-surface);
-}
-html:not([data-theme="dark"]) .dashboard-shell .dashboard-topbar {
-  border-color: #e3e9ee;
-  background: #fff;
-}
-html[data-theme="dark"] .dashboard-shell .dashboard-topbar {
-  border-color: #252d3b;
-  background: #101522;
-}
-html[data-theme="dark"] .dashboard-shell .topbar__icon-btn,
-html[data-theme="dark"] .dashboard-shell .topbar__mobile-btn {
-  border-color: var(--dashboard-line);
-  background: var(--ws-surface);
-  color: var(--dashboard-ink);
-}
-html[data-theme="dark"] .dashboard-shell .topbar__home-link {
-  color: var(--link);
-}
-html[data-theme="dark"] .dashboard-shell .topbar__search-input {
-  border-color: var(--dashboard-line);
-  background: var(--ws-surface);
-  color: var(--dashboard-ink);
-}
 .dashboard-shell .sidebar__section {
   border-color: #252d3b;
 }
 .dashboard-shell .sidebar__section-title {
   color: #74839a;
-}
-.dashboard-shell .topbar__search-input {
-  color: var(--dashboard-ink);
-}
-.dashboard-shell .topbar__user,
-.dashboard-shell .topbar__user:hover {
-  text-decoration: none;
 }
 
 .ws-page {

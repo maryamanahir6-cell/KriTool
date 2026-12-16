@@ -174,7 +174,7 @@ class PartenaireAnnonceGestionTest extends TestCase
         ]);
     }
 
-    public function test_abonne_objet_est_notifie_uniquement_pour_prix_caution_et_frais_de_livraison(): void
+    public function test_abonne_objet_est_notifie_pour_la_disponibilite_et_les_tarifs(): void
     {
         $partenaire = $this->creerUtilisateur();
         $client = $this->creerUtilisateur('client');
@@ -196,7 +196,7 @@ class PartenaireAnnonceGestionTest extends TestCase
         ])->assertOk();
 
         $this->assertSame(
-            0,
+            1,
             DB::table('notifications')
                 ->where('utilisateur_id', $client->id)
                 ->where('annonce_id', $annonceId)
@@ -214,7 +214,7 @@ class PartenaireAnnonceGestionTest extends TestCase
             'utilisateur_id' => $client->id,
             'type' => 'annonce',
             'annonce_id' => $annonceId,
-            'message' => 'L’annonce "Nouveau nom" a été mise à jour : prix journalier ; caution ; frais de livraison.',
+            'message' => 'L’annonce "Nouveau nom" a été mise à jour : prix journalier, caution, frais de livraison.',
         ]);
 
         $this->patchJson('/api/partenaire/annonces/' . $annonceId, [
@@ -225,7 +225,7 @@ class PartenaireAnnonceGestionTest extends TestCase
         ])->assertOk();
 
         $this->assertSame(
-            1,
+            2,
             DB::table('notifications')
                 ->where('utilisateur_id', $client->id)
                 ->where('annonce_id', $annonceId)

@@ -1,0 +1,36 @@
+.kt-nav-brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  color: light-dark(#182438, #f0f5f8);
+  font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.jir-nav .kt-nav-brand { color: #fff; }
+
+.kt-nav-brand__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #f47721;
+}
+
+.kt-nav-brand__icon img {
+  display: block;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.kt-nav-brand__name {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+
+.kt-nav-brand__name > span { color: #f47721; }

@@ -449,7 +449,8 @@ CREATE TABLE `reservations` (
   `caution_motif` varchar(255) DEFAULT NULL,
   `date_caution_remise` datetime DEFAULT NULL,
   `evaluation_demandee_at` datetime DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  CONSTRAINT `ck_reservations_terminee` CHECK (`statut` <> 'terminee' OR `date_retour` IS NOT NULL)
 ) ;
 
 --
