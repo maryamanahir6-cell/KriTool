@@ -448,3 +448,15 @@
 @media (max-width: 760px) {
   .jir-nav__sidebar-toggle { display: inline-grid; }
 }
+
+@media (max-width: 1260px) {
+  .jir-nav__panel { background: var(--surface, #fff); border-color: var(--line, #dbe4ed); }
+  .jir-nav__panel .jir-nav__link { min-height: 46px; color: var(--ink, #13263a); }
+}
+@media (max-width: 760px) {
+  .jir-nav--workspace .jir-nav__toggle--public { display: none; }
+  .jir-nav--workspace.jir-nav--session { --jir-bar-height: 58px; }
+  .jir-nav--workspace .jir-nav__bar { display: flex; gap: 8px; padding: 6px 12px; }
+  .jir-nav--workspace .jir-nav__actions { display: flex; margin-inline-start: auto; gap: 5px; }
+  .jir-nav--workspace .jir-nav__icon { width: 36px; height: 36px; }
+}

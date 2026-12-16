@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Utilisateur;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -65,6 +67,53 @@ class PartenaireAnnonceGestionTest extends TestCase
             'statut' => $statut,
             'created_at' => now(),
         ]);
+    }
+
+    public function test_publication_avec_livraison_notifie_les_abonnes_et_refuse_une_date_passee(): void
+    {
+        Storage::fake('public');
+        $partenaire = $this->creerUtilisateur();
+        $client = $this->creerUtilisateur('client');
+        $autreClient = $this->creerUtilisateur('client');
+        DB::table('abonnements_notification')->insert([
+            'client_id' => $client->id,
+            'partenaire_id' => $partenaire->id,
+        ]);
+        Sanctum::actingAs($partenaire);
+        $aujourdhui = now('Africa/Casablanca');
+        $annonce = [
+            'nom' => 'Perceuse',
+            'categorie_id' => DB::table('categories')->value('id'),
+            'etat' => 'bon',
+            'caution' => 100,
+            'prix_par_jour' => 50,
+            'ville' => 'Tanger',
+            'date_dispo_debut' => $aujourdhui->copy()->subDay()->toDateString(),
+            'date_dispo_fin' => $aujourdhui->copy()->addDays(8)->toDateString(),
+            'frais_livraison' => 22,
+            'photos' => [UploadedFile::fake()->image('perceuse.png')],
+        ];
+
+        $this->post('/api/partenaire/annonces', $annonce, ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('date_dispo_debut');
+
+        $annonce['date_dispo_debut'] = $aujourdhui->toDateString();
+        $id = $this->post('/api/partenaire/annonces', $annonce, ['Accept' => 'application/json'])
+            ->assertCreated()->json('annonce.annonce_id');
+        $this->assertDatabaseHas('annonces', [
+            'id' => $id,
+            'livraison_possible' => 1,
+            'frais_livraison' => 22,
+        ]);
+        $this->assertDatabaseHas('notifications', ['utilisateur_id' => $client->id, 'annonce_id' => $id]);
+        $this->assertDatabaseMissing('notifications', ['utilisateur_id' => $autreClient->id, 'annonce_id' => $id]);
+
+        $this->patchJson('/api/partenaire/annonces/'.$id, [
+            'date_dispo_debut' => $aujourdhui->copy()->subDay()->toDateString(),
+        ])->assertUnprocessable()->assertJsonValidationErrors('date_dispo_debut');
+        Sanctum::actingAs($client);
+        $this->getJson('/api/notifications')->assertOk()->assertJsonFragment(['annonce_id' => $id]);
     }
 
     public function test_partenaire_liste_uniquement_ses_annonces(): void
@@ -187,6 +236,10 @@ class PartenaireAnnonceGestionTest extends TestCase
             'client_id' => $client->id,
             'objet_id' => $objetId,
         ]);
+        DB::table('abonnements_notification')->insert([
+            'client_id' => $client->id,
+            'partenaire_id' => $partenaire->id,
+        ]);
         Sanctum::actingAs($partenaire);
 
         $this->patchJson('/api/partenaire/annonces/' . $annonceId, [
@@ -273,7 +326,7 @@ class PartenaireAnnonceGestionTest extends TestCase
             'id' => $annonceId,
             'statut' => 'archivee',
         ]);
-        $this->assertDatabaseMissing('notifications', [
+        $this->assertDatabaseHas('notifications', [
             'utilisateur_id' => $client->id,
             'annonce_id' => $annonceId,
         ]);
@@ -284,7 +337,7 @@ class PartenaireAnnonceGestionTest extends TestCase
             ->assertOk()
             ->assertJsonPath('message', 'Annonce réactivée.')
             ->assertJsonPath('data.statut', 'active');
-        $this->assertDatabaseMissing('notifications', [
+        $this->assertDatabaseHas('notifications', [
             'utilisateur_id' => $client->id,
             'annonce_id' => $annonceId,
         ]);

@@ -399,3 +399,9 @@
   .pv-location-table td { padding: 0; border: 0; }
   .pv-location-table td[data-label]::before { content: attr(data-label) ' '; margin-right: 7px; font-weight: 650; }
 }
+
+@media (max-width: 560px) {
+  .pv-pagination { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .pv-pagination span { grid-column: 1 / -1; font-size: .8rem; }
+  .pv-pagination button { width: 100%; justify-content: center; min-height: 36px; }
+}

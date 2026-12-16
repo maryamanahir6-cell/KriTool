@@ -3,6 +3,7 @@ import { CalendarDays, ClipboardList, Package, RefreshCw, Trophy, CheckCircle2, 
 import { chargerTableau, type Activite, type Periode } from '../api/tableauBord.api';
 import '../../../shared/ui/AdminDashboard.css';
 import '../../../shared/ui/RevenueDashboard.css';
+import './TableauBordPartenairePage.css';
 
 const couleurs = ['#6b3db5', '#c45619', '#2867a9'];
 function dateLocale() {

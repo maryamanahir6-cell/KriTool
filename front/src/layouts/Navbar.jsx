@@ -4,7 +4,6 @@ import {
   Bell,
   LayoutGrid,
   Menu,
-  PanelRightOpen,
   Moon,
   Sun,
   UserRound,
@@ -43,7 +42,7 @@ function usePublicWorkspace(token) {
   return verified?.token === token ? dashboardByRole[verified.role] : null;
 }
 
-const LINKS = [
+export const liensPublics = [
   { to: "/?public=1", label: "Accueil" },
   { to: "/explorer", label: "Explorer" },
   { to: "/categories", label: "Catégories" },
@@ -51,7 +50,7 @@ const LINKS = [
 ];
 
 function NavigationLinks({ onNavigate }) {
-  return LINKS.map(({ to, label }) => (
+  return liensPublics.map(({ to, label }) => (
     <NavLink
       key={to}
       to={to}
@@ -206,17 +205,6 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace, worksp
 
         <div className="jir-nav__actions">
           <div className="jir-nav__tools">
-            {workspace?.onOpenMobileMenu && (
-              <button type="button" className="jir-nav__icon jir-nav__sidebar-toggle"
-                aria-label={workspace.mobileMenuOpen ? "Fermer le menu de mon espace" : "Ouvrir le menu de mon espace"}
-                aria-expanded={workspace.mobileMenuOpen} onClick={() => {
-                  closeMenu();
-                  setNotificationScope(null);
-                  workspace.onOpenMobileMenu();
-                }}>
-                <PanelRightOpen size={18} aria-hidden="true" />
-              </button>
-            )}
             <button
               type="button"
               className="jir-nav__icon"
@@ -233,7 +221,7 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace, worksp
           </div>
 
           <div className="jir-nav__auth">
-            {token || dashboard ? (
+            {dansEspace || token || dashboard ? (
               <>
                 {notificationsPath && (
                   <div className="jir-nav__notification-menu" ref={notificationRef}>
@@ -262,7 +250,7 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace, worksp
                     </div>}
                   </div>
                 )}
-                {dashboard && (workspaceOpen ? (
+                {!dansEspace && dashboard && (workspaceOpen ? (
                   <button type="button" className="jir-nav__signup jir-nav__workspace"
                     aria-expanded="true" aria-controls="workspace-panel"
                     onClick={onCloseWorkspace}>
@@ -273,7 +261,7 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace, worksp
                     <LayoutGrid size={18} aria-hidden="true" /> Mon espace
                   </Link>
                 ))}
-                {token && <button type="button" className="jir-nav__login" disabled={busy} onClick={logout}>
+                {!dansEspace && token && <button type="button" className="jir-nav__login" disabled={busy} onClick={logout}>
                   Déconnexion
                 </button>}
               </>
@@ -290,9 +278,20 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace, worksp
 
           </div>
 
+          {workspace?.onOpenMobileMenu && (
+            <button type="button" className="jir-nav__icon jir-nav__sidebar-toggle"
+              aria-label={workspace.mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+              aria-expanded={workspace.mobileMenuOpen} aria-controls="workspace-sidebar" onClick={() => {
+                closeMenu();
+                setNotificationScope(null);
+                workspace.onOpenMobileMenu();
+              }}>
+              {workspace.mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+            </button>
+          )}
           <button
             type="button"
-            className="jir-nav__icon jir-nav__toggle"
+            className="jir-nav__icon jir-nav__toggle jir-nav__toggle--public"
             onClick={() => {
               if (workspace?.mobileMenuOpen) workspace.onOpenMobileMenu?.();
               setNotificationScope(null);

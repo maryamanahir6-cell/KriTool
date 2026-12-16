@@ -343,3 +343,8 @@
     display: block;
   }
 }
+
+.sidebar__public { display: none; }
+@media (max-width: 760px) {
+  .dashboard-sidebar--mobile-open .sidebar__public { display: block; }
+}
