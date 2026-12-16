@@ -180,6 +180,13 @@ class EvaluationFlowTest extends TestCase
         $this->postJson('/api/evaluations/'.$token, $payload)->assertOk();
     }
 
+    private function mailsPourReservation(array $reservation): \Illuminate\Support\Collection
+    {
+        return Mail::sent(EvaluationMail::class, fn (EvaluationMail $mail) =>
+            $mail->hasTo($reservation['client']->email) || $mail->hasTo($reservation['partenaire']->email)
+        );
+    }
+
     public function test_la_commande_envoie_deux_liens_uniques_et_sert_les_criteres_attendus(): void
     {
         Date::setTestNow('2026-12-20 12:00:00');
@@ -193,11 +200,10 @@ class EvaluationFlowTest extends TestCase
             2,
             DB::table('evaluations')->where('reservation_id', $reservation['reservationId'])->count()
         );
-        Mail::assertSent(EvaluationMail::class, 2);
-        Mail::assertSent(
-            EvaluationMail::class,
-            fn (EvaluationMail $mail) => str_contains($mail->evaluationUrl, '/evaluation/')
-        );
+        $this->assertCount(2, $this->mailsPourReservation($reservation));
+        foreach ($this->mailsPourReservation($reservation) as $mail) {
+            $this->assertStringContainsString('/evaluation/', $mail->evaluationUrl);
+        }
 
         $this->getJson('/api/evaluations/'.$this->formulairePour(
             $reservation['reservationId'],
@@ -216,7 +222,7 @@ class EvaluationFlowTest extends TestCase
             ->assertJsonCount(4, 'evaluation.criteres');
     }
 
-    public function test_les_reponses_sont_valides_et_publiees_ensemble_sans_affichage_public(): void
+    public function test_les_reponses_sont_visibles_apres_les_deux_reponses(): void
     {
         Date::setTestNow('2026-12-20 12:00:00');
         Mail::fake();
@@ -251,16 +257,12 @@ class EvaluationFlowTest extends TestCase
                 ->count()
         );
         $this->assertSame(
-            0,
+            2,
             DB::table('evaluations')
                 ->where('reservation_id', $reservation['reservationId'])
                 ->where('visible', true)
                 ->count()
         );
-        DB::table('evaluations')
-            ->where('reservation_id', $reservation['reservationId'])
-            ->update(['publication_prete' => false]);
-
         Artisan::call('evaluations:traiter-cycle');
 
         $this->assertSame(
@@ -289,7 +291,7 @@ class EvaluationFlowTest extends TestCase
             ->assertStatus(409);
     }
 
-    public function test_une_reponse_seule_devient_prete_apres_sept_jours(): void
+    public function test_une_reponse_seule_devient_visible_sept_jours_apres_le_retour(): void
     {
         Date::setTestNow('2026-12-20 12:00:00');
         Mail::fake();
@@ -302,7 +304,11 @@ class EvaluationFlowTest extends TestCase
         );
         $this->envoyerReponse($clientEvaluation->token);
 
-        Date::setTestNow('2026-12-27 12:00:00');
+        Date::setTestNow('2026-12-26 11:59:59');
+        Artisan::call('evaluations:traiter-cycle');
+        $this->assertSame(0, (int) DB::table('evaluations')->where('id', $clientEvaluation->id)->value('visible'));
+        Date::setTestNow('2026-12-26 12:00:00');
+        Artisan::call('evaluations:traiter-cycle');
         Artisan::call('evaluations:traiter-cycle');
 
         $this->assertSame(
@@ -310,7 +316,7 @@ class EvaluationFlowTest extends TestCase
             (int) DB::table('evaluations')->where('id', $clientEvaluation->id)->value('publication_prete')
         );
         $this->assertSame(
-            0,
+            1,
             (int) DB::table('evaluations')->where('id', $clientEvaluation->id)->value('visible')
         );
     }
@@ -335,7 +341,7 @@ class EvaluationFlowTest extends TestCase
         );
         $this->assertSame(0, (int) $partnerEvaluation->relance_2j_envoyee);
         $this->assertSame(0, (int) $partnerEvaluation->relance_5j_envoyee);
-        $this->assertSame(2, Mail::sent(EvaluationMail::class)->count());
+        $this->assertSame(2, $this->mailsPourReservation($reservation)->count());
 
         Date::setTestNow('2026-12-22 12:00:00');
         Artisan::call('evaluations:traiter-cycle');
@@ -345,10 +351,10 @@ class EvaluationFlowTest extends TestCase
         $this->assertSame(0, (int) DB::table('evaluations')
             ->where('id', $clientEvaluation->id)
             ->value('relance_2j_envoyee'));
-        $this->assertSame(3, Mail::sent(EvaluationMail::class)->count());
+        $this->assertSame(3, $this->mailsPourReservation($reservation)->count());
         $this->assertSame(
             [2],
-            Mail::sent(EvaluationMail::class)
+            $this->mailsPourReservation($reservation)
                 ->pluck('reminderDay')
                 ->filter()
                 ->values()
@@ -359,7 +365,7 @@ class EvaluationFlowTest extends TestCase
         Artisan::call('evaluations:traiter-cycle');
         $partnerEvaluation = $this->formulairePour($reservation['reservationId'], 'partenaire_vers_client');
         $this->assertSame(0, (int) $partnerEvaluation->relance_5j_envoyee);
-        $this->assertSame(3, Mail::sent(EvaluationMail::class)->count());
+        $this->assertSame(3, $this->mailsPourReservation($reservation)->count());
 
         Date::setTestNow('2026-12-25 12:00:00');
         Artisan::call('evaluations:traiter-cycle');
@@ -371,10 +377,10 @@ class EvaluationFlowTest extends TestCase
         $this->assertSame(0, (int) DB::table('evaluations')
             ->where('id', $clientEvaluation->id)
             ->value('relance_5j_envoyee'));
-        $this->assertSame(4, Mail::sent(EvaluationMail::class)->count());
+        $this->assertSame(4, $this->mailsPourReservation($reservation)->count());
         $this->assertSame(
             [2, 5],
-            Mail::sent(EvaluationMail::class)
+            $this->mailsPourReservation($reservation)
                 ->pluck('reminderDay')
                 ->filter()
                 ->values()
@@ -382,19 +388,36 @@ class EvaluationFlowTest extends TestCase
         );
     }
 
-    public function test_aucun_formulaire_n_est_cree_avant_que_la_reservation_soit_terminee(): void
+    public function test_une_reservation_confirmee_se_termine_apres_sa_date_de_fin_et_declenche_les_evaluations(): void
     {
         Date::setTestNow('2026-12-20 12:00:00');
         Mail::fake();
         $reservation = $this->creerReservationTerminee('confirmee');
+        $confirmee = $reservation['reservationId'];
+        $enAttente = $this->creerReservationTerminee('en_attente')['reservationId'];
+        DB::table('reservations')->where('id', $confirmee)->update(['date_fin' => '2026-12-20']);
 
-        Artisan::call('evaluations:traiter-cycle');
+        $this->artisan('evaluations:traiter-cycle')->assertSuccessful();
 
-        $this->assertSame(
-            0,
-            DB::table('evaluations')->where('reservation_id', $reservation['reservationId'])->count()
-        );
-        Mail::assertNothingSent();
+        $this->assertDatabaseHas('reservations', ['id' => $confirmee, 'statut' => 'confirmee']);
+        $this->assertDatabaseMissing('evaluations', ['reservation_id' => $confirmee]);
+        $this->assertCount(0, $this->mailsPourReservation($reservation));
+
+        Date::setTestNow('2026-12-21 12:00:00');
+        $this->artisan('evaluations:traiter-cycle')->assertSuccessful();
+        $this->artisan('evaluations:traiter-cycle')->assertSuccessful();
+
+        $this->assertDatabaseHas('reservations', [
+            'id' => $confirmee,
+            'statut' => 'terminee',
+            'date_retour' => null,
+            'etat_retour' => null,
+            'cloturee_automatiquement_at' => now()->toDateTimeString(),
+        ]);
+        $this->assertSame(2, DB::table('evaluations')->where('reservation_id', $confirmee)->count());
+        $this->assertCount(2, $this->mailsPourReservation($reservation));
+        $this->assertDatabaseHas('reservations', ['id' => $enAttente, 'statut' => 'en_attente']);
+        $this->assertDatabaseMissing('evaluations', ['reservation_id' => $enAttente]);
     }
 
     public function test_une_option_invalide_est_refusee_sans_enregistrer_la_reponse(): void

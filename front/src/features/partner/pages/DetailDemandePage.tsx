@@ -226,7 +226,7 @@ function DetailDemande({ id }: { id: string }) {
                 />
               )}
               {demande.statut === 'refusee' && demande.motif_refus && <div className="dossier-motif"><strong>Motif du refus</strong><p>{demande.motif_refus}</p></div>}
-{demande.statut === 'en_attente' && (
+              {demande.statut === 'en_attente' && (
             <div className="ws-actions">
               <button
                 className="ws-btn ws-btn--primary"

@@ -1,3 +1,4 @@
+import { libelleDureePremium } from "../api/premium.api";
 ﻿import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CalendarDays, CreditCard, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react';
@@ -221,7 +222,7 @@ function FormulairePaiement({ id, photoAnnonce }: { id: number; photoAnnonce: st
             </div>
             <div className="ws-checkout__line">
               <span><CalendarDays size={17} aria-hidden="true" /> Durée de l’offre</span>
-              <strong className="premium-payment-duration">{demande.duree_semaines} semaines</strong>
+              <strong className="premium-payment-duration">{libelleDureePremium(demande.duree_semaines)}</strong>
             </div>
             <div className="ws-checkout__total">
               <span>Prix total</span>

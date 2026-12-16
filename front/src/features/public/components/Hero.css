@@ -796,3 +796,21 @@
   .hero-pagination { flex-wrap: wrap; }
   .hero-result-card__footer { flex-wrap: wrap; }
 }
+
+@media (max-width: 760px) {
+  .hero--home .hero-container {
+    width: calc(100% - 30px);
+    padding-top: clamp(78px, 22vw, 116px);
+    grid-template-areas: "copy" "tools" "search" "error" "benefits";
+    gap: 12px;
+  }
+  .hero--home .hero-title { font-size: clamp(25px, 6.7vw, 39px); margin-block: 8px; }
+  .hero--home .hero-eyebrow { font-size: .63rem; letter-spacing: .08em; gap: 7px; }
+  .hero--home .hero-description { font-size: .88rem; line-height: 1.45; }
+  .hero--home .hero-tools { width: min(100%, 330px); height: clamp(108px, 35vw, 170px); margin: 0 auto; }
+  .hero--home .hero-tool { width: calc(var(--tool-size) * .67); }
+  .hero--home .hero-search { gap: 0; padding: 5px; border-radius: 16px; }
+  .hero--home .search-field { min-height: 42px; padding: 0 10px; }
+  .hero--home .search-field :is(input, select) { font-size: 1rem; }
+  .hero--home .hero-search-button { min-height: 42px; padding: 8px 12px; }
+}

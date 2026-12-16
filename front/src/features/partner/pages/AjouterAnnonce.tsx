@@ -3,7 +3,7 @@ import { ArrowRight, CloudUpload, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cities } from '../../catalogue/catalogue.demo';
 import { clearAnnonceDraft, type AnnonceFields } from '../data/annonceDraft';
-import { chargerCategoriesAnnonce, publierAnnonce, type CategorieAnnonce } from '../../annonces/annonces.api';
+import { chargerCategoriesAnnonce, dateDuJourMaroc, publierAnnonce, type CategorieAnnonce } from '../../annonces/annonces.api';
 import GaleriePhotos from '../../../components/common/GaleriePhotos';
 import NotificationPartenaire from './NotificationPartenaire';
 import styles from './AjouterAnnonce.module.css';
@@ -13,7 +13,6 @@ const MAX_PHOTOS = 8;
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 const formats = ['image/png', 'image/jpeg'];
 const etats = { neuf: 'Comme neuf', bon: 'Bon état', use: 'Usagé' };
-const modes = { retrait: 'Retrait sur place', livraison: 'Retrait ou livraison' };
 const argent = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' });
 
 const initialFields: AnnonceFields = {
@@ -27,7 +26,6 @@ const initialFields: AnnonceFields = {
   ville: 'Tétouan',
   prix: '',
   caution: '',
-  remise: 'retrait',
   debut: '',
   fin: '',
 };
@@ -50,6 +48,7 @@ function photoKey(file: File) {
 
 export default function AjouterAnnonce() {
   const [fields, setFields] = useState(initialFields);
+  const aujourdhui = dateDuJourMaroc();
   const [photos, setPhotos] = useState<File[]>([]);
   const [publicationNotice, setPublicationNotice] = useState('');
   const [photoError, setPhotoError] = useState('');
@@ -315,24 +314,17 @@ export default function AjouterAnnonce() {
                   Caution (MAD)
                   <input type="number" min="0" max="99999999" step="0.01" required value={fields.caution} onChange={(event) => changeField('caution', event.target.value)} placeholder="500" />
                 </label>
-                <label className={styles['pa-delivery']}>
-                  <input type="checkbox" checked={fields.remise === 'livraison'}
-                    onChange={(event) => changeField('remise', event.target.checked ? 'livraison' : 'retrait')} />
-                  Livraison possible
+                <label>
+                  Prix de livraison par trajet (MAD)
+                  <input type="number" min="0" max="99999999" step="0.01" required value={fields.fraisLivraison} onChange={(event) => changeField('fraisLivraison', event.target.value)} />
                 </label>
-                {fields.remise === 'livraison' && (
-                  <label>
-                    Prix de livraison par trajet (MAD)
-                    <input type="number" min="0" max="99999999" step="0.01" required value={fields.fraisLivraison} onChange={(event) => changeField('fraisLivraison', event.target.value)} />
-                  </label>
-                )}
                 <label>
                   Disponible à partir du
-                  <input type="date" required value={fields.debut} onChange={(event) => changeField('debut', event.target.value)} />
+                  <input type="date" required min={aujourdhui} value={fields.debut} onChange={(event) => changeField('debut', event.target.value)} />
                 </label>
                 <label>
                   Disponible jusqu’au
-                  <input type="date" required min={fields.debut || undefined} value={fields.fin} onChange={(event) => changeField('fin', event.target.value)} />
+                  <input type="date" required min={fields.debut || aujourdhui} value={fields.fin} onChange={(event) => changeField('fin', event.target.value)} />
                 </label>
               </div>
             </section>
@@ -367,8 +359,8 @@ export default function AjouterAnnonce() {
           <dl className={styles['pa-summary']}>
             <div><dt>Prix par jour</dt><dd>{argent.format(Number(fields.prix))}</dd></div>
             <div><dt>Caution</dt><dd>{argent.format(Number(fields.caution))}</dd></div>
-            <div><dt>Mode de remise</dt><dd>{modes[fields.remise as keyof typeof modes]}</dd></div>
-            {fields.remise === 'livraison' && <div><dt>Frais de livraison</dt><dd>{argent.format(Number(fields.fraisLivraison))}</dd></div>}
+            <div><dt>Mode de remise</dt><dd>Retrait ou livraison</dd></div>
+            <div><dt>Frais de livraison</dt><dd>{argent.format(Number(fields.fraisLivraison))}</dd></div>
             <div><dt>Disponibilité</dt><dd>{fields.debut} au {fields.fin}</dd></div>
           </dl>
           {publishError && <p role="alert" className={styles["pa-error"]}>{publishError}</p>}

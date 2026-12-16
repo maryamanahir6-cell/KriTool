@@ -3,7 +3,7 @@ import PageLoading from "../../../shared/ui/PageLoading";
 import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../../../layouts/Sidebar';
-import Topbar from '../../../layouts/Topbar';
+import Navbar from '../../../layouts/Navbar';
 import { useLogout } from '../../../shared/hooks/useLogout';
 import '../../../shared/ui/AdminDashboard.css';
 import './AdminLayout.css';
@@ -17,18 +17,12 @@ export default function AdminLayout() {
   return (
     <div className={`dashboard-shell dashboard-shell--with-content k-admin-shell${sidebarCollapsed ? '' : ' dashboard-shell--expanded'}`}>
       <a className="workspace-skip" href="#workspace-main">Aller au contenu</a>
-      <Topbar
-        notificationMode="hidden"
-        onMarkAllNotificationsRead={() => {}}
-        onNotificationSelect={() => {}}
-        onViewAllNotifications={() => {}}
-        onOpenMobileMenu={() => setMobileMenuOpen(open => !open)}
-        mobileMenuOpen={mobileMenuOpen}
-        userName="Administration"
-        userRole="Administration"
-        userInitials="AD"
-        profileTo="/admin/overview"
-      />
+      <Navbar workspace={{
+        dashboard: "/admin",
+        notifications: null,
+        onOpenMobileMenu: () => setMobileMenuOpen(open => !open),
+        mobileMenuOpen,
+      }} />
       <Sidebar
         role="admin"
         profile={{ name: 'Administration', role: 'admin', roles: ['admin'] }}

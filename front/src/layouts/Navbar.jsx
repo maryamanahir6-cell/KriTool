@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
   LayoutGrid,
@@ -11,9 +11,11 @@ import {
 } from "lucide-react";
 import { useLogout } from "../shared/hooks/useLogout";
 import useTheme from "../shared/hooks/useTheme";
-import logoMark from "../assets/logoKritool.webp?no-inline";
+import NavbarBrand from "./NavbarBrand";
 import { clearSessionToken, getSessionToken, subscribeToSessionToken } from "../features/auth/sessionToken";
 import { fetchProfile } from "../features/auth/api/profileApi";
+import NotificationPopover from "../shared/notifications/NotificationPopover";
+import { chargerNotificationsPartenaire, formaterNotificationPourPopover, marquerNotificationPartenaireLue, routeNotificationPartenaire } from "../features/notifications/partenaireNotifications";
 import "./Navbar.css";
 
 const dashboardByRole = { client: "/dashboard", partenaire: "/partner", admin: "/admin", administrateur: "/admin" };
@@ -40,7 +42,7 @@ function usePublicWorkspace(token) {
   return verified?.token === token ? dashboardByRole[verified.role] : null;
 }
 
-const LINKS = [
+export const liensPublics = [
   { to: "/?public=1", label: "Accueil" },
   { to: "/explorer", label: "Explorer" },
   { to: "/categories", label: "Catégories" },
@@ -48,7 +50,7 @@ const LINKS = [
 ];
 
 function NavigationLinks({ onNavigate }) {
-  return LINKS.map(({ to, label }) => (
+  return liensPublics.map(({ to, label }) => (
     <NavLink
       key={to}
       to={to}
@@ -61,7 +63,22 @@ function NavigationLinks({ onNavigate }) {
   ));
 }
 
-export default function Navbar({ workspaceOpen = false, onCloseWorkspace }) {
+/**
+ * @typedef {{ id: number | string, category: string, title: string, message: string, time?: string, read: boolean, href?: string }} NotificationNavbar
+ * @typedef {{
+ *   dashboard?: string,
+ *   profileTo?: string | null,
+ *   notifications: NotificationNavbar[] | null,
+ *   unreadCount?: number,
+ *   mobileMenuOpen?: boolean,
+ *   onOpenMobileMenu?: () => void,
+ *   onMarkAllNotificationsRead?: () => void | Promise<void>,
+ *   onNotificationSelect?: (notification: NotificationNavbar) => void | Promise<void>,
+ *   onViewAllNotifications?: () => void
+ * }} NavigationEspace
+ * @param {{ workspaceOpen?: boolean, onCloseWorkspace?: () => void, workspace?: NavigationEspace | null }} props
+ */
+export default function Navbar({ workspaceOpen = false, onCloseWorkspace, workspace = null }) {
   const [openPath, setOpenPath] = useState(null);
   const { darkMode, toggleTheme } = useTheme();
   const location = useLocation();
@@ -69,9 +86,70 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace }) {
   const menuOpen = openPath === pathname;
   const authState = { authBackground: location };
   const token = useSyncExternalStore(subscribeToSessionToken, getSessionToken);
-  const dashboard = usePublicWorkspace(token);
-  const notificationsPath = dashboard ? notificationsByDashboard[dashboard] : null;
+  const dansEspace = Boolean(workspace);
+  const publicDashboard = usePublicWorkspace(dansEspace ? null : token);
+  const dashboard = workspace ? workspace.dashboard : publicDashboard;
+  const notificationsPath = workspace?.notifications === null ? null : notificationsByDashboard[dashboard];
   const { logout, busy, error } = useLogout();
+  const navigate = useNavigate();
+  const notificationRef = useRef(null);
+  const [notificationScope, setNotificationScope] = useState(null);
+  const [recent, setRecent] = useState(null);
+  const [notificationError, setNotificationError] = useState("");
+  const scope = (token || dansEspace) && notificationsPath ? { token, dashboard, pathname } : null;
+  const notificationsOpen = Boolean(scope && notificationScope?.token === token
+    && notificationScope.dashboard === dashboard && notificationScope.pathname === pathname);
+  const client = dashboard === "/dashboard";
+  const notifications = workspace?.notifications ?? recent?.notifications.map(formaterNotificationPourPopover);
+  const unreadCount = workspace?.unreadCount ?? recent?.nonLues;
+
+  useEffect(() => {
+    if (!notificationsOpen) return;
+    const controller = new AbortController();
+    if (!dansEspace) chargerNotificationsPartenaire(controller.signal, client).then(data => {
+      if (!controller.signal.aborted) setRecent(data);
+    }).catch(() => {
+      if (!controller.signal.aborted) setNotificationError("Impossible de charger les notifications.");
+    });
+    const clickExterieur = event => {
+      if (!notificationRef.current?.contains(event.target)) setNotificationScope(null);
+    };
+    document.addEventListener("pointerdown", clickExterieur);
+    return () => {
+      controller.abort();
+      document.removeEventListener("pointerdown", clickExterieur);
+    };
+  }, [notificationsOpen, client, token, dansEspace]);
+
+  function ouvrirNotifications() {
+    setNotificationScope(null);
+    if (workspace?.onViewAllNotifications) workspace.onViewAllNotifications();
+    else navigate(notificationsPath);
+  }
+
+  async function lireNotification(notification) {
+    if (workspace) {
+      if (notification) {
+        setNotificationScope(null);
+        await workspace.onNotificationSelect?.(notification);
+      } else {
+        await workspace.onMarkAllNotificationsRead?.();
+      }
+      return;
+    }
+    try {
+      if (!notification?.read) await marquerNotificationPartenaireLue(notification?.id, client);
+      if (getSessionToken() !== token) return;
+      if (notification) {
+        setNotificationScope(null);
+        navigate(routeNotificationPartenaire(notification.raw, client));
+      } else {
+        setRecent(data => data && ({ ...data, nonLues: 0, notifications: data.notifications.map(item => ({ ...item, lu: true })) }));
+      }
+    } catch {
+      if (getSessionToken() === token) setNotificationError("Impossible de marquer la notification comme lue.");
+    }
+  }
 
   const closeMenu = () => setOpenPath(null);
   const desktopNavRef = useRef(null);
@@ -97,25 +175,20 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace }) {
     return () => window.removeEventListener("resize", updateIndicator);
   }, [pathname]);
 
-  const isHomePage = pathname === "/";
+  const isHeroHeader = pathname === "/" || /^\/explorer\/?$/i.test(pathname);
 
   return (
     <header
-      className={`jir-nav jir-nav--glass${token ? " jir-nav--session" : ""}${isHomePage ? " jir-nav--home" : " jir-nav--interior"}`}
+      className={`jir-nav jir-nav--glass${dansEspace ? " jir-nav--workspace" : ""}${token ? " jir-nav--session" : ""}${isHeroHeader ? " jir-nav--home" : " jir-nav--interior"}`}
       onKeyDown={(event) => {
-        if (event.key === "Escape") closeMenu();
+        if (event.key === "Escape") {
+          closeMenu();
+          setNotificationScope(null);
+        }
       }}
     >
       <div className="jir-nav__bar">
-        <Link to="/?public=1" className="jir-nav__brand" onClick={closeMenu}>
-          <span className="jir-nav__brand-icon" aria-hidden="true">
-            <img src={logoMark} className="logo__mark" alt="" width={72} height={72} />
-          </span>
-          <span className="jir-nav__brand-text">
-            <strong>Kri<span>Tool</span></strong>
-            <small>LOUEZ · CRÉEZ</small>
-          </span>
-        </Link>
+        <NavbarBrand onClick={closeMenu} />
 
         <nav ref={desktopNavRef} className="jir-nav__desktop" aria-label="Navigation principale">
           <NavigationLinks />
@@ -141,24 +214,43 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace }) {
             >
               {darkMode ? <Sun size={21} /> : <Moon size={21} />}
             </button>
-
+            {workspace?.profileTo && <Link to={workspace.profileTo} className="jir-nav__icon jir-nav__profile"
+              aria-label="Mon profil" title="Mon profil" onClick={closeMenu}>
+              <UserRound size={18} aria-hidden="true" />
+            </Link>}
           </div>
 
           <div className="jir-nav__auth">
-            {token ? (
+            {dansEspace || token || dashboard ? (
               <>
                 {notificationsPath && (
-                  <Link
-                    to={notificationsPath}
-                    className="jir-nav__icon jir-nav__notifications"
-                    aria-label="Notifications"
-                    title="Notifications"
-                    onClick={closeMenu}
-                  >
-                    <Bell size={18} aria-hidden="true" />
-                  </Link>
+                  <div className="jir-nav__notification-menu" ref={notificationRef}>
+                    <button type="button" className="jir-nav__icon jir-nav__notifications"
+                      aria-label={unreadCount ? "Notifications (" + unreadCount + " non lues)" : "Notifications"}
+                      aria-expanded={notificationsOpen} aria-controls="jir-public-notifications" onClick={() => {
+                        closeMenu();
+                        setRecent(null);
+                        setNotificationError("");
+                        setNotificationScope(notificationsOpen ? null : scope);
+                      }}>
+                      <Bell size={18} aria-hidden="true" />
+                      {unreadCount > 0 && <span className="jir-nav__notification-dot" aria-hidden="true" />}
+                    </button>
+                    {notificationsOpen && <div id="jir-public-notifications">
+                      {notifications ? <NotificationPopover
+                        notifications={notifications} unreadCount={unreadCount}
+                        onMarkAllRead={() => void lireNotification()} onSelect={item => void lireNotification(item)}
+                        onViewAll={ouvrirNotifications} /> : (
+                        <div className="notification-popover jir-nav__notification-status">
+                          <p role={notificationError ? "alert" : "status"}>{notificationError || "Chargement des notifications…"}</p>
+                          <button type="button" className="notification-popover__view-all" onClick={ouvrirNotifications}>Voir toutes les notifications</button>
+                        </div>
+                      )}
+                      {recent && notificationError && <p className="jir-nav__notification-error" role="alert">{notificationError}</p>}
+                    </div>}
+                  </div>
                 )}
-                {dashboard && (workspaceOpen ? (
+                {!dansEspace && dashboard && (workspaceOpen ? (
                   <button type="button" className="jir-nav__signup jir-nav__workspace"
                     aria-expanded="true" aria-controls="workspace-panel"
                     onClick={onCloseWorkspace}>
@@ -169,9 +261,9 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace }) {
                     <LayoutGrid size={18} aria-hidden="true" /> Mon espace
                   </Link>
                 ))}
-                <button type="button" className="jir-nav__login" disabled={busy} onClick={logout}>
+                {!dansEspace && token && <button type="button" className="jir-nav__login" disabled={busy} onClick={logout}>
                   Déconnexion
-                </button>
+                </button>}
               </>
             ) : (
               <>
@@ -186,10 +278,25 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace }) {
 
           </div>
 
+          {workspace?.onOpenMobileMenu && (
+            <button type="button" className="jir-nav__icon jir-nav__sidebar-toggle"
+              aria-label={workspace.mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+              aria-expanded={workspace.mobileMenuOpen} aria-controls="workspace-sidebar" onClick={() => {
+                closeMenu();
+                setNotificationScope(null);
+                workspace.onOpenMobileMenu();
+              }}>
+              {workspace.mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+            </button>
+          )}
           <button
             type="button"
-            className="jir-nav__icon jir-nav__toggle"
-            onClick={() => setOpenPath(menuOpen ? null : pathname)}
+            className="jir-nav__icon jir-nav__toggle jir-nav__toggle--public"
+            onClick={() => {
+              if (workspace?.mobileMenuOpen) workspace.onOpenMobileMenu?.();
+              setNotificationScope(null);
+              setOpenPath(menuOpen ? null : pathname);
+            }}
             aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
             aria-expanded={menuOpen}
             aria-controls="jir-mobile-menu"

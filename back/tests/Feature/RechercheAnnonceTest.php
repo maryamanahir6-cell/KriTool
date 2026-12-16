@@ -122,6 +122,19 @@ private function creerReservation(
 
 
 
+    public function test_les_photos_publiques_supportent_les_anciens_et_nouveaux_chemins(): void
+    {
+        $disque = \Illuminate\Support\Facades\Storage::fake('public');
+        $photo = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aPY8AAAAASUVORK5CYII=');
+        $disque->put('objets/ancienne.png', $photo);
+        $disque->put('objets/42/recente.png', $photo);
+
+        $this->get('/storage/objets/ancienne.png')->assertOk()->assertHeader('content-type', 'image/png');
+        $this->get('/storage/objets/42/recente.png')->assertOk()->assertHeader('content-type', 'image/png');
+        $this->get('/storage/objets/42/manquante.png')->assertNotFound();
+        $this->assertContains($this->get('/storage/objets/42/script.php')->status(), [403, 404]);
+    }
+
     public function test_recherche_par_nom(): void
     {
         $categorieId = DB::table('categories')->value('id');

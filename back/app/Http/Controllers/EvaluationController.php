@@ -61,6 +61,7 @@ class EvaluationController extends Controller
         $data = $request->validate($rules);
 
         DB::transaction(function () use ($evaluation, $formCriteria, $data) {
+            DB::table('reservations')->where('id', $evaluation->reservation_id)->lockForUpdate()->first();
             $lockedEvaluation = DB::table('evaluations')
                 ->where('id', $evaluation->id)
                 ->lockForUpdate()
@@ -99,20 +100,7 @@ class EvaluationController extends Controller
                 ]);
             }
 
-            $remaining = DB::table('evaluations')
-                ->where('reservation_id', $evaluation->reservation_id)
-                ->whereNull('date_reponse')
-                ->count();
-
-            if ($remaining === 0) {
-                DB::table('evaluations')
-                    ->where('reservation_id', $evaluation->reservation_id)
-                    ->update(['publication_prete' => true]);
-            } elseif ($lockedEvaluation->date_demande <= now()->subDays(7)->toDateTimeString()) {
-                DB::table('evaluations')
-                    ->where('id', $evaluation->id)
-                    ->update(['publication_prete' => true]);
-            }
+            app(\App\Services\PublicationEvaluations::class)->publier((int) $evaluation->reservation_id);
         });
 
         return response()->json([

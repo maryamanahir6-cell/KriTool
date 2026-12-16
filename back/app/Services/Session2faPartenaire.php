@@ -11,7 +11,7 @@ class Session2faPartenaire
     {
         $user = $request->user();
         $token = $user->currentAccessToken();
-        $tokenId = method_exists($token, 'getKey') ? $token->getKey() : null;
+        $tokenId = $token && method_exists($token, 'getKey') ? $token->getKey() : null;
         $identifiant = $tokenId ?: 'utilisateur_' . $user->id;
 
         return 'partenaire_2fa_session:' . $identifiant;
@@ -19,7 +19,13 @@ class Session2faPartenaire
 
     public function estVerifiee(Request $request): bool
     {
-        return Cache::store('file')->has($this->cle($request));
+        $tokenId = $request->user()->currentAccessToken()?->id ?? null;
+        $cle = $this->cle($request);
+        $autreEspace = strtr($cle, ['client_2fa_session:' => 'partenaire_2fa_session:', 'partenaire_2fa_session:' => 'client_2fa_session:']);
+        $cache = Cache::store('file');
+
+        return $cache->has($cle) || $cache->has($autreEspace)
+            || ($tokenId && $cache->has('connexion_2fa_session:' . $tokenId));
     }
 
     public function verifier(Request $request): void

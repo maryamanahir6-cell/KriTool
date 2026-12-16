@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import Sidebar from "../../layouts/Sidebar";
-import Topbar from "../../layouts/Topbar";
+import Navbar from "../../layouts/Navbar";
 import "../../layouts/DashboardLayout.css";
 import "../../layouts/WorkspaceTheme.css";
 import PageLoading from "../../shared/ui/PageLoading";
@@ -113,16 +113,7 @@ export default function RequireRole({ role, children, render }: Props) {
         role="status"
         aria-label="Vérification du compte"
       >
-        <Topbar
-          onOpenMobileMenu={() => {}}
-          onMarkAllNotificationsRead={() => {}}
-          onNotificationSelect={() => {}}
-          onViewAllNotifications={() => {}}
-          userName={isAdmin ? "Administration" : isPartner ? "Partenaire" : "Client"}
-          userRole={isAdmin ? "Administration" : isPartner ? "Partenaire" : "Client"}
-          userInitials={isAdmin ? "AD" : isPartner ? "PA" : "CL"}
-          profileTo={isAdmin ? "/admin/overview" : isPartner ? "/partner/settings" : "/dashboard/settings"}
-        />
+        <Navbar workspace={{ notifications: null }} />
         <Sidebar
           role={isAdmin ? "admin" : isPartner ? "partner" : "client"}
           profile={undefined}

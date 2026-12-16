@@ -20,9 +20,13 @@ export function resoudreMediaPublic(valeur: unknown): string | undefined {
   try {
     if (/^(https?:)?\/\//i.test(photo)) {
       const url = new URL(photo, origineDuSite);
-      if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-        || !url.pathname.startsWith('/storage/')) return url.href;
-      return new URL(url.pathname + url.search + url.hash, origineMedia()).href;
+      const media = new URL(origineMedia());
+      const locale = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+      const httpSurHoteMedia = url.protocol === 'http:' && media.protocol === 'https:' && url.hostname === media.hostname;
+      if (url.pathname.startsWith('/storage/') && (locale || mediaBase || httpSurHoteMedia)) {
+        return new URL(url.pathname + url.search + url.hash, media).href;
+      }
+      return url.href;
     }
     if (/^[a-z][a-z0-9+.-]*:/i.test(photo)) return;
     if (photo.startsWith('/assets/')) return photo;

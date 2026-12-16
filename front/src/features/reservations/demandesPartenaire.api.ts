@@ -42,6 +42,7 @@ export type DemandeRecue = {
 type DemandeApi = Omit<DemandeRecue, 'equipement_nom' | 'reference'> & {
   equipement_nom?: string;
   objet_nom?: string;
+  photo_objet?: string | null;
   reference?: string;
   total_a_payer?: number | string | null;
 };
@@ -101,7 +102,7 @@ function normaliserDemande(demande: DemandeApi): DemandeRecue {
 
   return {
     ...demande,
-    photo_url: urlPhoto(demande.photo_url),
+    photo_url: urlPhoto(demande.photo_url ?? demande.photo_objet),
     reference: demande.reference ?? `RES-${demande.id}`,
     equipement_nom: demande.equipement_nom ?? demande.objet_nom ?? 'Équipement',
     montant_total: demande.total_a_payer ?? demande.montant_total,

@@ -10,8 +10,9 @@ import {
   CreditCard,
   Handshake,
   LogOut,
-  Settings,
+  Settings, Globe,
 } from "lucide-react";
+import { liensPublics } from "./Navbar";
 import { useLogout } from "../shared/hooks/useLogout";
 import "./Sidebar.css";
 import "./WorkspaceSidebarFix.css";
@@ -153,6 +154,13 @@ export default function Sidebar({
               </div>
             </section>
           ))}
+          <section className="sidebar__section sidebar__public">
+            <h2 className="sidebar__section-title">Site public</h2>
+            <div className="sidebar__section-items">
+              {liensPublics.map(({ to, label }) => <SidebarLink key={to}
+                item={{ to, label, icon: Globe }} isCollapsed={false} onCloseMobile={closeMobile} />)}
+            </div>
+          </section>
         </nav>
         <div className="sidebar__footer">
           {role !== "admin" && <SidebarLink item={{ to: base + "/settings", label: "Profil", icon: Settings }}

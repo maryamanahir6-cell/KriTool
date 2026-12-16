@@ -296,3 +296,13 @@
 :root[data-theme="dark"] .kt-result-card__link:hover {
   background: #e06512;
 }
+
+@media (max-width: 600px) {
+  .kt-result-card { border-radius: 13px; }
+  .kt-result-card__media { height: clamp(72px, 21vw, 90px); min-height: 0; }
+  .kt-result-card__body { padding: 7px 8px; gap: 5px; }
+  .kt-result-card__title { font-size: 1rem; }
+  .kt-result-card__details { padding: 7px; gap: 5px; }
+  .kt-result-card__footer { gap: 8px; margin-top: 0; }
+  .kt-result-card__actions { gap: 5px; }
+}

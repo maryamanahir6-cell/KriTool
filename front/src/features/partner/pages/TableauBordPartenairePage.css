@@ -18,3 +18,11 @@
 .partenaire-activite .k-revenue-table td {
   overflow-wrap: anywhere;
 }
+
+@media (max-width: 600px) {
+  .partenaire-activite { row-gap: 16px; }
+  .partenaire-activite > .k-revenue-panel { min-width: 0; }
+  .partenaire-activite .k-admin-panel-head h2 { font-size: .98rem; }
+  .partenaire-activite .k-revenue-table td { padding: 4px 8px; font-size: .77rem; }
+  .partenaire-activite .k-revenue-table td::before { font-size: .74rem; }
+}

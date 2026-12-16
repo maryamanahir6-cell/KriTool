@@ -72,6 +72,7 @@ Route::middleware('auth:sanctum')->group(function () {
         ->whereNumber('annonceId');
     Route::delete('/annonces/{annonceId}/abonnement', [AbonnementNotificationController::class, 'desabonnerObjet'])
         ->whereNumber('annonceId');
+
     Route::get('/client/dashboard', [DashboardController::class, 'index']);
     Route::get('/client/reservations/{id}/paiement', [PaiementReservationController::class, 'afficher'])->whereNumber('id');
     Route::post('/client/reservations/{id}/paiement', [PaiementReservationController::class, 'payer'])->whereNumber('id')->middleware('throttle:10,1');

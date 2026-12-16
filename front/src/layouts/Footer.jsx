@@ -22,6 +22,7 @@ const COLUMNS = [
   {
     title: "Aide",
     links: [
+      { label: "Comment ça marche", to: "/commentCaMarche" },
       { label: "Nous Contacter", to: "/contact" },
       { label: "Conditions d'utilisation", to: "/Terms" },
       { label: "Questions fréquentes", to: "/faq" },
@@ -32,12 +33,12 @@ const COLUMNS = [
 function FooterBrand() {
   return (
     <div className="footer__brand">
-      <Link to="/" className="jir-nav__brand">
-        <span className="jir-nav__brand-icon" aria-hidden="true">
+      <Link to="/?public=1" className="logo">
+        <span className="logo__icon" aria-hidden="true">
           <img className="logo__mark" src={logoMark} alt="" width={72} height={72} />
         </span>
-        <span className="jir-nav__brand-text">
-          <strong>Kri<span>Tool</span></strong>
+        <span className="logo__text">
+          <strong>KriTool</strong>
           <small>LOUEZ · CRÉEZ</small>
         </span>
       </Link>

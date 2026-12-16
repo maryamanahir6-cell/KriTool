@@ -1,6 +1,8 @@
 import { resoudreMediaPublic } from "../../shared/api/publicMedia";
 import CodeEmailCard from "../auth/components/CodeEmailCard";
 import "../client/pages/PaiementsClient.css";
+import BannierePaiements from "./components/BannierePaiements";
+import workshop from "../../assets/workshop.webp";
 import { getSessionToken } from "../auth/sessionToken";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -12,6 +14,11 @@ import {
 } from "react-router-dom";
 import {
   ArrowRight,
+  Clock3,
+  Eye,
+  LayoutGrid,
+  MapPin,
+  Trash2,
   ArrowUpRight,
   CalendarDays,
   CheckCircle2,
@@ -239,7 +246,9 @@ function clientReservationFromApi(row) {
     id: String(row.id),
     annonceId: String(row.annonce_id),
     objectName: row.objet_nom ?? "Équipement",
-    owner: partenaire || "Partenaire",
+    owner: partenaire || row.partenaire_surnom || "Partenaire",
+    photo: row.objet_photo,
+    dateFin: row.date_fin,
     period: `${dateDemande(row.date_debut)} – ${dateDemande(row.date_fin)}`,
     days: Number.isFinite(jours) && jours > 0 ? jours : undefined,
     status: statutLibelles[row.statut] ?? row.statut,
@@ -277,7 +286,8 @@ function ClientRentalList({
   onCancelReservation,
   annulationEnCours,
 }) {
-  const { snapshot, base, role, matches, update } = workspace;
+  const { snapshot, matches, update } = workspace;
+  const [page, setPage] = useState(1);
   const [motifRefusSelectionne, setMotifRefusSelectionne] = useState(null);
   const rows = rentals
     .map((rental) => ({
@@ -288,9 +298,13 @@ function ClientRentalList({
       matches(`${row.objectName ?? row.equipment?.name ?? ""} ${row.owner} ${row.status}`),
     );
 
+  const dernierePage = Math.max(1, Math.ceil(rows.length / 8));
+  const pageCourante = Math.min(page, dernierePage);
+  const visibles = rows.slice((pageCourante - 1) * 8, pageCourante * 8);
   if (!rows.length) return <Empty>Aucune réservation à afficher.</Empty>;
   return (
-    <div className="ws-table">
+    <>
+    <div className="ws-table ws-booking-list">
       <table className="ws-client-rentals-table ws-bookings-table">
         <thead>
           <tr>
@@ -299,39 +313,28 @@ function ClientRentalList({
             <th>Retrait</th>
             <th>Retour</th>
             <th>Statut</th>
-            <th aria-label="Actions"></th>
+            <th scope="col">Actions</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {visibles.map((row) => (
             <tr key={row.id}>
               <td>
-                <strong>{row.objectName ?? row.equipment?.name ?? "Équipement"}</strong>
-                <small>
-                  {row.owner} · #{row.id}
-                </small>
+                <div className="ws-booking-objet">
+                  <PhotoPaiement photo={row.photo ?? row.equipment?.photo} />
+                  <div>
+                    <strong>{row.objectName ?? row.equipment?.name ?? "Équipement"}</strong>
+                    <small>{row.owner} · #{row.id}</small>
+                  </div>
+                </div>
               </td>
-              <td>
-                {shortPeriod(row.period)}
-                <small>{rentalDays(row)} jour{rentalDays(row) > 1 ? "s" : ""}</small>
+              <td className="ws-booking-periode" data-label="Dates">
+                <span><CalendarDays size={15} aria-hidden="true" /> {shortPeriod(row.period)}</span>
+                <small><Clock3 size={14} aria-hidden="true" /> {rentalDays(row)} jour{rentalDays(row) > 1 ? "s" : ""}</small>
               </td>
-              <td>{rentalLogistics(row, 0)}</td>
-              <td>{rentalLogistics(row, 1)}</td>
-              <td>
-                <Status>{row.status}</Status>
-              </td>
-              <td>
-                <span
-                  className={`ws-payment ws-payment--${row.payment === "Effectué" ? "done" : "pending"}`}
-                >
-                  {row.payment === "Effectué" ? (
-                    <CheckCircle2 size={15} />
-                  ) : (
-                    <Circle size={15} />
-                  )}
-                  {row.payment ?? "À effectuer"}
-                </span>
-              </td>
+              <td data-label="Retrait"><MapPin size={15} aria-hidden="true" /> {rentalLogistics(row, 0)}</td>
+              <td data-label="Retour"><MapPin size={15} aria-hidden="true" /> {rentalLogistics(row, 1)}</td>
+              <td><Status>{row.status}</Status></td>
               <td>
                 {row.live ? (
                   <div className="ws-actions">
@@ -340,14 +343,14 @@ function ClientRentalList({
                         className="ws-inline"
                         to={`/equipement/${row.annonceId}`}
                       >
-                        Voir
+                        <Eye size={15} aria-hidden="true" /> Voir détails
                       </Link>
                     ) : (
                       <span className="ws-muted">—</span>
                     )}
                     {row.status === "Confirmée" && (
                       <Link className="ws-inline" to={`/dashboard/payments?reservation=${encodeURIComponent(row.id)}`}>
-                        Voir le paiement
+                        <CreditCard size={15} aria-hidden="true" /> Voir le paiement
                       </Link>
                     )}
                     {row.status === "Refusée" && (
@@ -373,7 +376,7 @@ function ClientRentalList({
                       >
                         {annulationEnCours === row.id
                           ? "Annulation…"
-                          : "Annuler"}
+                          : <><Trash2 size={15} aria-hidden="true" /> Annuler</>}
                       </button>
                     )}
                   </div>
@@ -419,6 +422,13 @@ function ClientRentalList({
         </FenetreDemande>
       )}
     </div>
+    <nav className="ws-booking-pages" aria-label="Pages des réservations">
+      <span>{rows.length} réservation{rows.length > 1 ? "s" : ""} au total</span>
+      <button type="button" className="ws-btn" disabled={pageCourante <= 1} onClick={() => setPage(pageCourante - 1)}>Précédent</button>
+      <strong aria-current="page">{pageCourante} / {dernierePage}</strong>
+      <button type="button" className="ws-btn" disabled={pageCourante >= dernierePage} onClick={() => setPage(pageCourante + 1)}>Suivant</button>
+    </nav>
+    </>
   );
 }
 
@@ -626,6 +636,7 @@ export function RentalsPage({ section }) {
   const [annulationEnCours, setAnnulationEnCours] = useState(null);
   const [rechargementReservations, setRechargementReservations] = useState(0);
   const [localFilter, setLocalFilter] = useState("Toutes");
+  const [periode, setPeriode] = useState("toutes");
   const [params, setParams] = useSearchParams();
   const historiquePartenaire = partenaire && section === "history";
   const utiliseUrl = partenaire && section === "requests";
@@ -725,17 +736,56 @@ export function RentalsPage({ section }) {
             "En cours",
             "Terminée",
             "Refusée",
+            "Annulée",
             "Expirée",
           ];
-  const filterOptions = partenaire
-    ? options
-    : options.filter((option) => option !== "En cours");
+  const filterOptions = options;
   const reservations = realClient ? reservationsApi ?? [] : snapshot.rentals;
+  const aujourdhui = new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Casablanca" }).format(new Date());
   const rows = reservations.filter(
     (item) =>
       options.includes(item.status) &&
-      (filter === "Toutes" || item.status === filter),
+      (filter === "Toutes" || item.status === filter) &&
+      (periode === "toutes" || (periode === "avenir" ? item.dateFin >= aujourdhui : item.dateFin < aujourdhui)),
   );
+
+  if (!partenaire && section === 'reservations') {
+    const filtresRapides = [
+      ['Toutes', LayoutGrid], ['En attente', Clock3], ['Confirmée', CheckCircle2],
+      ['En cours', CalendarDays], ['Terminée', ClipboardList],
+    ];
+    const autres = filterOptions.filter(statut => !filtresRapides.some(([libelle]) => libelle === statut));
+    return (
+      <div className="ws-bookings-page">
+        <header className="ws-bookings-banner" style={{ '--booking-photo': 'url(' + workshop + ')' }}>
+          <span className="ws-bookings-banner__icon"><CalendarDays size={28} aria-hidden="true" /></span>
+          <div><h1>Mes réservations</h1><p>Suivez vos locations, leurs dates et leur statut.</p></div>
+        </header>
+        <section className="ws-bookings-panel" aria-label="Liste des réservations">
+          <div className="ws-bookings-filters">
+            <div className="ws-bookings-statuses" role="group" aria-label="Statut de la réservation">
+              {filtresRapides.map(([libelle, Icon]) => <button key={libelle} type="button" aria-pressed={filter === libelle} onClick={() => setFilter(libelle)}>
+                <Icon size={16} aria-hidden="true" /> {libelle === 'Confirmée' || libelle === 'Terminée' ? libelle + 's' : libelle}
+              </button>)}
+              {autres.length > 0 && <select aria-label="Autres statuts" value={autres.includes(filter) ? filter : ''} onChange={event => setFilter(event.target.value || 'Toutes')}>
+                <option value="">Autres statuts</option>{autres.map(libelle => <option key={libelle}>{libelle}</option>)}
+              </select>}
+            </div>
+            {realClient && <label className="ws-bookings-date"><CalendarDays size={16} aria-hidden="true" />
+              <select aria-label="Période de réservation" value={periode} onChange={event => setPeriode(event.target.value)}>
+                <option value="toutes">Toutes les dates</option><option value="avenir">En cours et à venir</option><option value="passees">Dates passées</option>
+              </select>
+            </label>}
+          </div>
+          {erreurAnnulation && <p role="alert" className="ws-error">{erreurAnnulation}</p>}
+          {erreurReservations ? <p role="alert" className="ws-error">{erreurReservations}</p>
+            : realClient && reservationsApi === null ? <p className="ws-muted" role="status">Chargement des réservations…</p>
+              : <ClientRentalList key={filter + ':' + periode} rentals={rows} workspace={workspace}
+                onCancelReservation={annulerReservationClient} annulationEnCours={annulationEnCours} />}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <Page
@@ -748,11 +798,7 @@ export function RentalsPage({ section }) {
             : "Retrouvez les dates, le statut et les actions de chaque location."
       }
       actions={
-        realClient ? (
-          <WorkspaceButton onClick={() => setRechargementReservations((value) => value + 1)}>
-            Actualiser
-          </WorkspaceButton>
-        ) : !partenaire ? (
+        !partenaire ? (
           <WorkspaceButton to="/" primary>
             <Search size={17} /> Rechercher un outil
           </WorkspaceButton>
@@ -1794,7 +1840,9 @@ export function PaymentPage() {
   const reservations = (dashboard?.data?.reservations ?? []).filter(reservation =>
     ["confirmee", "en_cours", "terminee"].includes(reservation.statut));
   return (
-    <Page title="Paiements">
+    <section className="pv-page pv-page--client" aria-labelledby="pv-client-title">
+      <BannierePaiements id="pv-client-title" espace="Espace client" destination="/dashboard/overview"
+        titre="Mes paiements" description="Consultez les paiements et les reçus de vos réservations." />
       {reservations.length > 0 ? <TableauPaiementsClient reservations={reservations} /> : (
         <Panel>
           {dashboard?.loading ? <Empty>Chargement des réservations…</Empty>
@@ -1802,7 +1850,7 @@ export function PaymentPage() {
             : <Empty>Vos réservations confirmées apparaîtront ici.</Empty>}
         </Panel>
       )}
-    </Page>
+    </section>
   );
 }
 
@@ -2300,20 +2348,7 @@ function ClientAccountProfilePage() {
             </div>
           </div>
 
-          <dl className="ws-client-profile__facts">
-            <div>
-              <dt>Ville</dt>
-              <dd>{profil?.ville ?? clientProfileMock.city}</dd>
-            </div>
-            <div>
-              <dt>E-mail</dt>
-              <dd>{profil?.email ?? clientProfileMock.email}</dd>
-            </div>
-            <div>
-              <dt>Téléphone</dt>
-              <dd>{profil?.telephone ?? clientProfileMock.phone}</dd>
-            </div>
-          </dl>
+          <p className="ws-client-profile__avis"><Star size={16} fill="currentColor" aria-hidden="true" /> Avis : {evaluation?.nombre_avis ?? avis.length}</p>
         </section>
 
         <Panel
