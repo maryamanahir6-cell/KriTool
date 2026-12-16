@@ -104,6 +104,12 @@ class PartenaireNotificationTest extends TestCase
             ->where('annonce_id', $annonceId)
             ->where('type', 'premium_expiration_proche')
             ->count());
+        Date::setTestNow('2026-12-29 10:00:00');
+        DB::table('annonces')->where('id', $annonceId)->update(['premium_fin' => now()->addDays(3)->toDateString()]);
+        $this->artisan('premium:notifier-expiration')->assertSuccessful();
+        $this->artisan('premium:notifier-expiration')->assertSuccessful();
+        $this->assertSame(2, DB::table('notifications')->where('annonce_id', $annonceId)
+            ->where('utilisateur_id', $partenaire->id)->where('type', 'premium_expiration_proche')->count());
     }
 
     public function test_notification_de_reclamation_est_visible_seulement_auteur_et_admin(): void

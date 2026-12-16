@@ -210,7 +210,6 @@ export async function publierAnnonce(fields: AnnonceFields, photos: File[]): Pro
   const token = getSessionToken();
   if (!token) throw new Error('Connecte-toi avec ton compte partenaire.');
 
-  const livraison = fields.remise === 'livraison';
   const body = new FormData();
   const donnees = {
     nom: fields.nom.trim(),
@@ -224,8 +223,8 @@ export async function publierAnnonce(fields: AnnonceFields, photos: File[]): Pro
     ville: fields.ville.trim(),
     date_dispo_debut: fields.debut,
     date_dispo_fin: fields.fin,
-    livraison_possible: livraison ? '1' : '0',
-    frais_livraison: livraison ? fields.fraisLivraison : '0',
+    livraison_possible: '1',
+    frais_livraison: fields.fraisLivraison,
   };
 
   for (const [field, value] of Object.entries(donnees)) {
@@ -264,4 +263,8 @@ export async function publierAnnonce(fields: AnnonceFields, photos: File[]): Pro
   }
 
   return result.annonce;
+}
+
+export function dateDuJourMaroc() {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Casablanca' }).format(new Date());
 }

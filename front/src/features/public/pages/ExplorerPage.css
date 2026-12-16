@@ -76,7 +76,7 @@
     rgb(250 240 234 / 94%) 90%,
     rgb(251 173 115 / 96%)
   );
-  color: light-dark(#142836, var(--ink));
+  color: #142836;
   box-shadow:
     inset 0 1px 4px rgb(255 255 255 / 65%),
     0 12px 34px rgb(11 13 17 / 23%);
@@ -136,7 +136,7 @@
   border: 0;
   outline: none;
   background: transparent;
-  color: light-dark(#142836, var(--ink));
+  color: #142836;
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -145,6 +145,8 @@
 .kt-explorer-filters__submit {
   display: flex;
 }
+
+/* Harmonise l'apparence des segments sans toucher aux dimensions de la barre. */
 .kt-explorer-filters__grid > .kt-filter-field .kt-filter-input {
   background: transparent !important;
   border-right-color: rgb(20 40 54 / 18%);
@@ -210,15 +212,15 @@
 .kt-price-presets__label {
   font-size: 12px;
   font-weight: 700;
-  color: light-dark(#536573, var(--muted));
+  color: #536573;
 }
 
 .kt-preset-chip {
   padding: 5px 10px;
   border: 1px solid #d5dfe5;
   border-radius: 999px;
-  background: light-dark(#fff, var(--surface));
-  color: light-dark(#142836, var(--ink));
+  background: #fff;
+  color: #142836;
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -244,7 +246,7 @@
   padding: 6px 12px;
   border: 1px solid #d5dfe5;
   border-radius: 9px;
-  background: light-dark(#fff, var(--surface));
+  background: #fff;
   color: #205b91;
   font-family: inherit;
   font-size: 12.5px;
@@ -262,6 +264,8 @@
   font-size: 13.5px;
   font-weight: 600;
 }
+
+/* Zone résultats + carte */
 .kt-explorer-results {
   padding-block: 28px 56px;
   scroll-margin-top: 112px;
@@ -335,7 +339,7 @@
   padding: 8px 14px;
   border: 1px solid #982d19;
   border-radius: 8px;
-  background: light-dark(#fff, var(--surface));
+  background: #fff;
   color: #982d19;
   font-family: inherit;
   font-weight: 700;
@@ -361,7 +365,7 @@
   right: 10px;
   top: 10px;
   margin: 0;
-  color: var(--ink);
+  color: #fff;
   background: transparent;
   font: inherit;
   font-size: 0.86rem;
@@ -378,7 +382,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--ink);
+  color: #fff;
   font: inherit;
   font-size: 0.86rem;
   font-weight: 700;
@@ -391,7 +395,7 @@
 
 .kt-explorer-map-toggle:hover,
 .kt-explorer-map-toggle[aria-expanded="true"] {
-  color: var(--ink);
+  color: #fff;
 }
 
 @media (max-width: 560px) {
@@ -458,9 +462,9 @@
   justify-items: center;
   gap: 10px;
   padding: 40px 20px;
-  border: 1px dashed var(--line, light-dark(#dbe2e5, var(--line)));
+  border: 1px dashed var(--line, #dbe2e5);
   border-radius: 16px;
-  background: light-dark(#fff, var(--surface));
+  background: #fff;
   text-align: center;
 }
 
@@ -489,10 +493,10 @@
 
 .kt-explorer-pagination button {
   padding: 9px 16px;
-  border: 1px solid var(--line, light-dark(#dbe2e5, var(--line)));
+  border: 1px solid var(--line, #dbe2e5);
   border-radius: 10px;
-  background: light-dark(#fff, var(--surface));
-  color: light-dark(#142836, var(--ink));
+  background: #fff;
+  color: #142836;
   font-family: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -507,6 +511,8 @@
   opacity: 0.48;
   cursor: not-allowed;
 }
+
+/* Barre de recherche plus compacte, entièrement arrondie et mieux séparée des résultats. */
 .kt-explorer-hero {
   width: 100%;
   background: transparent;
@@ -661,131 +667,4 @@ body:has(.kt-explorer--map-expanded) footer {
   .kt-explorer-hero {
     background-size: 100% 380px;
   }
-}
-
-:root[data-theme="dark"] .kt-explorer {
-  min-height: calc(100vh - var(--header-height));
-  background: #000;
-}
-
-:root[data-theme="dark"] .kt-explorer-hero {
-  background: #000;
-}
-
-:root[data-theme="dark"] .kt-explorer-filters {
-  border-color: #354956;
-  background: #172732;
-  color: #f0f5f8;
-  color-scheme: dark;
-  box-shadow: 0 12px 34px rgb(0 0 0 / 45%);
-}
-
-:root[data-theme="dark"] .kt-explorer-filters__grid > .kt-filter-field .kt-filter-input {
-  border-right-color: #354956;
-}
-
-:root[data-theme="dark"] .kt-filter-input :is(input, select) {
-  color: #f0f5f8;
-}
-
-:root[data-theme="dark"] .kt-filter-input input::placeholder {
-  color: #b4c4cb;
-}
-
-:root[data-theme="dark"] .kt-explorer-filters__extras {
-  border-color: #354956;
-}
-
-:root[data-theme="dark"] .kt-price-presets__label {
-  color: #b4c4cb;
-}
-
-:root[data-theme="dark"] .kt-preset-chip,
-:root[data-theme="dark"] .kt-reset-filters-btn {
-  border-color: #354956;
-  background: #111d25;
-  color: #f0f5f8;
-}
-
-:root[data-theme="dark"] .kt-preset-chip.is-active {
-  border-color: #f47721;
-  background: #49301f;
-  color: #ffd09b;
-}
-
-:root[data-theme="dark"] .kt-preset-chip:hover,
-:root[data-theme="dark"] .kt-reset-filters-btn:hover {
-  background: #203746;
-  color: #f0f5f8;
-}
-
-:root[data-theme="dark"] .kt-active-chip {
-  border-color: #79513a;
-  background: #34291f;
-  color: #ffd09b;
-}
-
-:root[data-theme="dark"] .kt-explorer-error {
-  border-color: #70413e;
-  background: #2b2023;
-  color: #ffc0b8;
-}
-
-:root[data-theme="dark"] .kt-explorer-error button {
-  border-color: #9e625e;
-  background: #172732;
-  color: #ffc0b8;
-}
-
-:root[data-theme="dark"] .kt-skeleton-card {
-  background: linear-gradient(90deg, #172732 25%, #223744 50%, #172732 75%);
-  background-size: 200% 100%;
-}
-
-:root[data-theme="dark"] .kt-explorer-empty {
-  border-color: #354956;
-  background: #172732;
-  color: #f0f5f8;
-}
-
-:root[data-theme="dark"] .kt-explorer-pagination button {
-  border-color: #354956;
-  background: #172732;
-  color: #f0f5f8;
-}
-
-:root[data-theme="dark"] .kt-explorer-pagination button:hover:not(:disabled) {
-  border-color: #8fcafa;
-  color: #8fcafa;
-}
-
-html:not([data-theme="dark"]) .kt-explorer {
-  background: #fff;
-}
-
-html:not([data-theme="dark"]) .kt-explorer-hero {
-  background: #fff;
-  color: var(--ink);
-}
-
-html:not([data-theme="dark"]) .kt-explorer-hero__eyebrow {
-  color: var(--terracotta);
-}
-
-html:not([data-theme="dark"]) .kt-explorer-hero__copy h1 {
-  color: var(--ink);
-}
-
-html:not([data-theme="dark"]) .kt-explorer-hero__copy p {
-  color: var(--muted);
-}
-
-html:not([data-theme="dark"]) .kt-explorer-filters {
-  border-color: var(--line);
-  background: #fff;
-  box-shadow: 0 8px 24px rgb(16 44 67 / 8%);
-}
-
-html:not([data-theme="dark"]) .kt-explorer-filters__grid > .kt-filter-field .kt-filter-input {
-  border-right-color: var(--line);
 }

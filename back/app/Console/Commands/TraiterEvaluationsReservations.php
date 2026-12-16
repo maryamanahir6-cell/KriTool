@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Mail\EvaluationMail;
+use App\Services\ClotureLocations;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -13,15 +14,17 @@ class TraiterEvaluationsReservations extends Command
 {
     protected $signature = 'evaluations:traiter-cycle';
 
-    protected $description = 'Envoie et traite les formulaires des réservations terminées';
+    protected $description = 'Clôture les locations arrivées à échéance et traite leurs évaluations';
 
-    public function handle(): int
+    public function handle(ClotureLocations $cloture): int
     {
+        $cloture->terminer(DB::table('reservations'));
+
         $this->preparerEvaluations();
         $this->envoyerDemandes();
         $this->envoyerRelances(2);
         $this->envoyerRelances(5);
-        $this->marquerPublicationsPretes();
+        app(\App\Services\PublicationEvaluations::class)->publier();
 
         return self::SUCCESS;
     }
@@ -156,55 +159,41 @@ class TraiterEvaluationsReservations extends Command
 
     private function envoyerEmail(object $evaluation, ?int $reminderDay): void
     {
-        $frontendUrl = rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/');
+        DB::transaction(function () use ($evaluation, $reminderDay) {
+            $courant = DB::table('evaluations')->where('id', $evaluation->id)->lockForUpdate()->first();
+            $flag = match ($reminderDay) {
+                2 => 'relance_2j_envoyee',
+                5 => 'relance_5j_envoyee',
+                default => 'email_envoye',
+            };
+            if (!$courant || $courant->{$flag} || $courant->date_reponse !== null) {
+                return;
+            }
+            $frontendUrl = rtrim((string) config('app.frontend_url', 'http://localhost:5173'), '/');
 
-        try {
-            Mail::to($evaluation->email)->send(new EvaluationMail(
-                (string) $evaluation->objet,
-                $frontendUrl.'/evaluation/'.$evaluation->token,
-                $reminderDay,
-            ));
-        } catch (TransportExceptionInterface $exception) {
-            Log::error('Échec d’envoi d’un email d’évaluation.', [
-                'evaluation_id' => $evaluation->id,
-                'reminder_day' => $reminderDay,
-                'error' => $exception->getMessage(),
-            ]);
+            try {
+                Mail::to($evaluation->email)->send(new EvaluationMail(
+                    (string) $evaluation->objet,
+                    $frontendUrl.'/evaluation/'.$evaluation->token,
+                    $reminderDay,
+                ));
+            } catch (TransportExceptionInterface $exception) {
+                Log::error('Échec d’envoi d’un email d’évaluation.', [
+                    'evaluation_id' => $evaluation->id,
+                    'reminder_day' => $reminderDay,
+                    'error' => $exception->getMessage(),
+                ]);
 
-            return;
-        }
+                return;
+            }
 
-        $changes = $reminderDay === null
-            ? ['email_envoye' => true, 'date_demande' => now()]
-            : [$reminderDay === 2 ? 'relance_2j_envoyee' : 'relance_5j_envoyee' => true];
+            $changes = $reminderDay === null
+                ? ['email_envoye' => true, 'date_demande' => now()]
+                : [$flag => true];
 
-        DB::table('evaluations')
-            ->where('id', $evaluation->id)
-            ->update($changes);
-    }
-
-    private function marquerPublicationsPretes(): void
-    {
-        DB::table('evaluations')
-            ->where('publication_prete', false)
-            ->whereNotNull('date_reponse')
-            ->where('date_demande', '<=', now()->subDays(7))
-            ->update(['publication_prete' => true]);
-
-        $reservationsCompletees = DB::table('evaluations')
-            ->select('reservation_id')
-            ->groupBy('reservation_id')
-            ->havingRaw('COUNT(*) = SUM(date_reponse IS NOT NULL)')
-            ->pluck('reservation_id');
-
-        if ($reservationsCompletees->isEmpty()) {
-            return;
-        }
-
-        DB::table('evaluations')
-            ->where('publication_prete', false)
-            ->whereNotNull('date_reponse')
-            ->whereIn('reservation_id', $reservationsCompletees)
-            ->update(['publication_prete' => true]);
+            DB::table('evaluations')
+                ->where('id', $evaluation->id)
+                ->update($changes);
+        });
     }
 }

@@ -46,12 +46,12 @@ class AnnonceController extends Controller
             'ville' => 'required|string|max:80',
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
-            'date_dispo_debut' => 'required|date',
+            'date_dispo_debut' => ['required', 'date', 'after_or_equal:'.now('Africa/Casablanca')->toDateString()],
             'date_dispo_fin' => [
                 'required',
                 'date',
                 'after_or_equal:date_dispo_debut',
-                'after_or_equal:today'
+                'after_or_equal:'.now('Africa/Casablanca')->toDateString()
             ],
 
 
@@ -68,7 +68,6 @@ class AnnonceController extends Controller
             'photos.*.max' => 'Chaque photo doit faire 5 Mo maximum.',
         ]);
 
-        $livraison = $request->boolean('livraison_possible');
         $fichiersEnregistresPHOTOS = [];
 
         try {
@@ -76,7 +75,6 @@ class AnnonceController extends Controller
                 $d,
                 $request,
                 $user,
-                $livraison,
                 &$fichiersEnregistresPHOTOS
             ) {
 
@@ -103,10 +101,8 @@ class AnnonceController extends Controller
                     'longitude' => $d['longitude'] ?? null,
                     'date_dispo_debut' => $d['date_dispo_debut'],
                     'date_dispo_fin' => $d['date_dispo_fin'],
-                    'livraison_possible' => $livraison ? 1 : 0,
-                    'frais_livraison' => $livraison
-                        ? ($d['frais_livraison'] ?? 0)
-                        : 0,
+                    'livraison_possible' => 1,
+                    'frais_livraison' => $d['frais_livraison'] ?? 0,
                     'statut' => 'active',
                     'created_at' => now(),
                 ]);
@@ -133,6 +129,10 @@ class AnnonceController extends Controller
                         "objets/{$objetId}",
                         'public'
                     );
+
+                    if (!$chemin) {
+                        throw new \RuntimeException('Impossible d’enregistrer une photo.');
+                    }
 
                     $fichiersEnregistresPHOTOS[] = $chemin;
                     DB::table('photos_objets')->insert([
@@ -449,6 +449,14 @@ class AnnonceController extends Controller
         $debut = $d['date_dispo_debut']
             ?? $annonce->date_dispo_debut;
 
+        if (isset($d['date_dispo_debut'])
+            && $debut !== $annonce->date_dispo_debut
+            && \Illuminate\Support\Carbon::parse($debut)->toDateString() < now('Africa/Casablanca')->toDateString()) {
+            throw ValidationException::withMessages([
+                'date_dispo_debut' => ['La date de début doit être aujourd’hui ou plus tard.'],
+            ]);
+        }
+
         $fin = $d['date_dispo_fin']
             ?? $annonce->date_dispo_fin;
 
@@ -464,18 +472,17 @@ class AnnonceController extends Controller
         }
 
 
-        $livraison = array_key_exists('livraison_possible', $d)
-            ? (bool) $d['livraison_possible']
-            : (bool) $annonce->livraison_possible;
+        if (array_key_exists('frais_livraison', $d)) {
+            if ($d['frais_livraison'] === null) {
+                throw ValidationException::withMessages([
+                    'frais_livraison' => ['Indiquez le prix de livraison par trajet.'],
+                ]);
+            }
 
-        if (!$livraison) {
-            $d['frais_livraison'] = 0;
-        } elseif (array_key_exists('frais_livraison', $d) && $d['frais_livraison'] === null) {
-            throw ValidationException::withMessages([
-                'frais_livraison' => ['Indiquez le prix de livraison par trajet.'],
-            ]);
+            $d['livraison_possible'] = true;
+        } elseif (array_key_exists('livraison_possible', $d)) {
+            $d['livraison_possible'] = true;
         }
-
 
         $champsObjet = [
             'nom',
@@ -494,13 +501,26 @@ class AnnonceController extends Controller
             'longitude',
             'date_dispo_debut',
             'date_dispo_fin',
+            'livraison_possible',
             'frais_livraison'
         ];
 
         $libellesChamps = [
+            'nom' => 'nom',
+            'categorie_id' => 'catégorie',
+            'description' => 'description',
+            'marque' => 'marque',
+            'modele' => 'modèle',
+            'etat' => 'état',
+            'latitude' => 'localisation',
+            'longitude' => 'localisation',
+            'livraison_possible' => 'mode de remise',
             'prix_par_jour' => 'prix journalier',
             'caution' => 'caution',
             'frais_livraison' => 'frais de livraison',
+            'date_dispo_debut' => 'début de disponibilité',
+            'date_dispo_fin' => 'fin de disponibilité',
+            'ville' => 'ville',
         ];
         $changementsNotifies = [];
 
@@ -525,11 +545,15 @@ class AnnonceController extends Controller
             }
         }
 
+        if (!empty($d['photos_a_supprimer']) || $request->hasFile('photos')) {
+            $changementsNotifies[] = 'photos';
+        }
+
         $changementsNotifies = array_values(array_unique($changementsNotifies));
 
         $messageModification = $changementsNotifies
             ? 'L’annonce "' . $annonce->nom . '" a été mise à jour : '
-                . implode(' ; ', $changementsNotifies) . '.'
+                . implode(', ', $changementsNotifies) . '.'
             : null;
 
 
@@ -570,7 +594,6 @@ class AnnonceController extends Controller
                 $annonce,
                 $champsObjet,
                 $champsAnnonce,
-                $livraison,
                 $galerieModifiee,
                 $idsASupprimer,
                 $fichiersEnregistres,
@@ -590,9 +613,6 @@ class AnnonceController extends Controller
                     array_flip($champsAnnonce)
                 );
 
-                if (array_key_exists('livraison_possible', $d)) {
-                    $ann['livraison_possible'] = $livraison ? 1 : 0;
-                }
 
                 if ($objet !== []) {
                     DB::table('objets')
@@ -609,6 +629,7 @@ class AnnonceController extends Controller
                 if ($messageModification !== null) {
                     $this->notifierAbonnesObjet(
                         (int) $annonce->objet_id,
+                        (int) $annonce->partenaire_id,
                         (int) $annonce->annonce_id,
                         $messageModification
                     );
@@ -757,11 +778,14 @@ class AnnonceController extends Controller
 
     private function notifierAbonnesObjet(
         int $objetId,
+        int $partenaireId,
         int $annonceId,
         string $message
     ): void {
         $clients = DB::table('abonnements_notification')
             ->where('objet_id', $objetId)
+            ->orWhere('partenaire_id', $partenaireId)
+            ->distinct()
             ->pluck('client_id');
 
         if ($clients->isEmpty()) {
@@ -773,7 +797,7 @@ class AnnonceController extends Controller
                 'utilisateur_id' => $clientId,
                 'type' => 'annonce',
                 'annonce_id' => $annonceId,
-                'message' => $message,
+                'message' => mb_substr($message, 0, 255),
                 'lu' => 0,
                 'created_at' => now(),
             ])->all()
@@ -788,17 +812,27 @@ class AnnonceController extends Controller
     {
         $user = $this->partenaireConnecte($request);
 
-        $this->annonceDuPartenaire($id, $user->id);
+        $annonce = $this->annonceDuPartenaire($id, $user->id);
 
         $d = $request->validate([
             'statut' => 'required|in:active,archivee',
         ]);
 
-        DB::table('annonces')
-            ->where('id', $id)
-            ->update([
-                'statut' => $d['statut']
-            ]);
+        DB::transaction(function () use ($id, $annonce, $d) {
+            $modifiee = DB::table('annonces')->where('id', $id)
+                ->where('statut', '!=', $d['statut'])
+                ->update(['statut' => $d['statut']]);
+
+            if ($modifiee) {
+                $statut = $d['statut'] === 'archivee' ? 'archivée' : 'réactivée';
+                $this->notifierAbonnesObjet(
+                    (int) $annonce->objet_id,
+                    (int) $annonce->partenaire_id,
+                    $id,
+                    'L’annonce « '.$annonce->nom.' » a été '.$statut.'.'
+                );
+            }
+        });
 
         $maj = $this->requeteAnnonces()
             ->where('a.id', $id)

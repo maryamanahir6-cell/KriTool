@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Partenaire;
 use App\Http\Controllers\Controller;
+use App\Services\ClotureLocations;
 use App\Services\Session2faPartenaire;
 use App\Services\ConfirmationReservation;
 use App\Services\CodeParEmail;
@@ -128,11 +129,12 @@ class DemandeController extends Controller
 
 
 
-    public function listerDemandes(Request $request)
+    public function listerDemandes(Request $request, ClotureLocations $cloture)
     {
         $user = $this->partenaireConnecte($request);
 
 
+        $cloture->pourPartenaire($user->id);
         $this->expirerDemandesEnRetard((int) $user->id);
 
         $demandes = DB::table('reservations as r')
@@ -183,9 +185,10 @@ class DemandeController extends Controller
 
 
 
-    public function afficherDossier(Request $request, int $id)
+    public function afficherDossier(Request $request, int $id, ClotureLocations $cloture)
     {
         $user = $this->partenaireConnecte($request);
+        $cloture->pourPartenaire($user->id);
 
         $reservation = $this->reservationDuPartenaire($id, $user->id);
 
@@ -711,10 +714,11 @@ class DemandeController extends Controller
 
 
 
-public function historiqueDemandes(Request $request)
+public function historiqueDemandes(Request $request, ClotureLocations $cloture)
 {
 
     $partenaire = $this->partenaireConnecte($request);
+    $cloture->pourPartenaire($partenaire->id);
 
 
     $demandes = DB::table('reservations as r')

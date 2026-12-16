@@ -1,3 +1,4 @@
+import { libelleDureePremium } from "../../partner/api/premium.api";
 import { getSessionToken } from '../../auth/sessionToken';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -24,7 +25,7 @@ function date(valeur?: string) {
 
 function duree(semaines?: number) {
   if (semaines == null) return '—';
-  return `${semaines} ${semaines === 1 ? 'semaine' : 'semaines'}`;
+  return libelleDureePremium(semaines);
 }
 
 function message(cause: unknown) {

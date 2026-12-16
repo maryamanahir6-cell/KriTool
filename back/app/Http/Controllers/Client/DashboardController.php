@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Services\ClotureLocations;
 use App\Services\NotificationsEspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -10,13 +11,15 @@ use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, ClotureLocations $cloture)
     {
         $user = $request->user();
 
         if (!$user->hasActiveRole('client')) {
             return response()->json(['message' => 'Réservé aux clients.'], 403);
         }
+
+        $cloture->terminer(DB::table('reservations')->where('client_id', $user->id));
 
         $maintenant = now();
         $today = $maintenant->toDateString();

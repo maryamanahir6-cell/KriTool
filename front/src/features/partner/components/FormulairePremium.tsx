@@ -1,3 +1,4 @@
+import { libelleDureePremium } from "../api/premium.api";
 import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, CheckCircle2, Sparkles, X } from 'lucide-react';
@@ -7,7 +8,6 @@ import styles from './FormulairePremium.module.css';
 type Props = { annonceId: number; nomAnnonce: string; photoAnnonce?: string | null; onClose: () => void };
 
 const argent = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' });
-const duree = (semaines: number) => `${semaines} semaine${semaines === 1 ? '' : 's'}`;
 const messageErreur = (erreur: unknown) => erreur instanceof Error ? erreur.message : 'Une erreur est survenue.';
 
 export default function FormulairePremium({ annonceId, nomAnnonce, photoAnnonce, onClose }: Props) {
@@ -116,7 +116,7 @@ export default function FormulairePremium({ annonceId, nomAnnonce, photoAnnonce,
         <div className={styles['premium-body']}>
           <h3 ref={titreEtape} tabIndex={-1}><CheckCircle2 size={20} aria-hidden="true" /> {demande.statut_demande === 'acceptee' ? 'Demande Premium acceptée' : 'Demande Premium en attente'}</h3>
           <p>Référence {demande.reference}</p>
-          <p>{duree(demande.duree_semaines)} · {argent.format(demande.montant)}</p>
+          <p>{libelleDureePremium(demande.duree_semaines)} · {argent.format(demande.montant)}</p>
           {erreur && <p role="alert">{erreur}</p>}
           <div className={styles['premium-actions']}>
             <button className="ws-btn" type="button" onClick={fermer} disabled={envoi}>Retour à mes annonces</button>
@@ -137,7 +137,7 @@ export default function FormulairePremium({ annonceId, nomAnnonce, photoAnnonce,
         <div className={styles['premium-body']}>
           <h3 ref={titreEtape} tabIndex={-1}>Vérifier le forfait</h3>
           <dl className={styles['premium-recap']}>
-            <div><dt>Durée</dt><dd>{duree(forfait.duree_semaines)}</dd></div>
+            <div><dt>Durée</dt><dd>{libelleDureePremium(forfait.duree_semaines)}</dd></div>
             <div><dt>Prix total</dt><dd>{argent.format(forfait.prix)}</dd></div>
           </dl>
           {erreur && <p role="alert">{erreur}</p>}
@@ -160,7 +160,7 @@ export default function FormulairePremium({ annonceId, nomAnnonce, photoAnnonce,
                 <label className={styles['premium-plan']} key={option.id}>
                   <input type="radio" name="premium-duree" value={option.id}
                     checked={forfaitId === option.id} onChange={() => setForfaitId(option.id)} />
-                  <span className={styles['premium-plan-label']}>{duree(option.duree_semaines)}</span>
+                  <span className={styles['premium-plan-label']}>{libelleDureePremium(option.duree_semaines)}</span>
                   <strong>{argent.format(option.prix)}</strong>
                   <span className={styles['premium-plan-check']} aria-hidden="true"><Check size={15} /></span>
                 </label>

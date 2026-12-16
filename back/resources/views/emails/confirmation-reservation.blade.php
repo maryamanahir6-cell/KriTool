@@ -18,6 +18,9 @@
 <ul>
     <li>Nom : {{ $coordonnees['nom'] }}</li>
     <li>E-mail : {{ $coordonnees['email'] }}</li>
+    @if ($coordonnees['adresse'])
+        <li>{{ $coordonnees['libelle_adresse'] }} : {{ $coordonnees['adresse'] }}</li>
+    @endif
     @if ($coordonnees['telephone'])
         <li>Téléphone : {{ $coordonnees['telephone'] }}</li>
     @endif

@@ -410,3 +410,10 @@
 @media (prefers-reduced-motion: reduce) {
   .demande-carte-premium { transition: none; }
 }
+
+@media (max-width: 560px) {
+  .demandes-partenaire .demandes-filtres { padding: 9px 10px; gap: 6px; }
+  .demandes-filtres-choix { gap: 4px; }
+  .demandes-filtres-choix :is(button, summary) { min-height: 34px; padding: 5px 9px; font-size: .76rem; }
+  .demandes-resultat { font-size: .75rem; }
+}

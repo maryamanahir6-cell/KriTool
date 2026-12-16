@@ -90,7 +90,7 @@ class PartenaireDemandesTest extends TestCase
         $tiers = $this->creerUtilisateur('client');
         $autrePartenaire = $this->creerUtilisateur('partenaire');
         $id = $this->creerReservationPour($partenaire, $client);
-        DB::table('reservations')->where('id', $id)->update(['frais_livraison' => 40, 'mode_paiement' => 'en_ligne']);
+        DB::table('reservations')->where('id', $id)->update(['frais_livraison' => 40, 'mode_paiement' => 'en_ligne', 'livraison_aller' => true, 'adresse_livraison' => 'Adresse de remise convenue']);
 
         config(['app.frontend_url' => 'https://kritool.example']);
         $mails = \Illuminate\Support\Facades\Mail::mailer('array')->getSymfonyTransport();
@@ -123,12 +123,21 @@ class PartenaireDemandesTest extends TestCase
         $this->assertStringNotContainsString($client->email, $message->getHtmlBody());
         $confirmationPartenaire = $mails->messages()->last()->getOriginalMessage();
         $this->assertSame($partenaire->email, $confirmationPartenaire->getTo()[0]->getAddress());
+        $this->assertStringContainsString('Adresse de remise convenue', $confirmationPartenaire->getHtmlBody());
+        $this->assertStringNotContainsString('Adresse de remise convenue', $message->getHtmlBody());
         $this->assertStringContainsString('https://kritool.example/partner/demandes/' . $id, $confirmationPartenaire->getHtmlBody());
         $this->assertStringContainsString($client->email, $confirmationPartenaire->getHtmlBody());
         $this->assertStringNotContainsString($partenaire->email, $confirmationPartenaire->getHtmlBody());
         app(ConfirmationReservation::class)->envoyer($id);
         $this->assertCount(2, $mails->messages());
-        $this->getJson('/api/partenaire/paiements-locations')->assertOk()->assertJsonPath('impayes.0.id', $id);
+        $this->getJson('/api/partenaire/paiements-locations')->assertOk()->assertJsonPath('attente.0.id', $id)->assertJsonCount(0, 'impayes');
+        $this->getJson('/api/partenaire/paiements-locations?filtre=attente')->assertOk()
+            ->assertJsonPath('data.0.id', $id)->assertJsonPath('total', 1);
+        DB::table('reservations')->where('id', $id)->update(['date_fin' => now('Africa/Casablanca')->subDay()->toDateString()]);
+        $this->getJson('/api/partenaire/paiements-locations?filtre=attente')->assertOk()->assertJsonPath('total', 0);
+        $this->getJson('/api/partenaire/paiements-locations?filtre=impayes')->assertOk()
+            ->assertJsonPath('data.0.id', $id)->assertJsonPath('total', 1);
+        DB::table('reservations')->where('id', $id)->update(['date_fin' => now()->addDays(4)->toDateString()]);
 
         $paiement = '/api/client/reservations/' . $id . '/paiement';
         Sanctum::actingAs($tiers);
@@ -209,6 +218,7 @@ class PartenaireDemandesTest extends TestCase
         $this->assertSame($partenaire->email, $emailPartenaire->getTo()[0]->getAddress());
         $this->assertStringContainsString($client->email, $emailPartenaire->getHtmlBody());
         $this->assertStringContainsString('En main propre', $emailPartenaire->getHtmlBody());
+        $this->assertStringContainsString($client->adresse, $emailPartenaire->getHtmlBody());
         $this->assertStringContainsString('/partner/demandes/' . $id, $emailPartenaire->getHtmlBody());
         $this->assertDatabaseHas('emails_confirmation_reservation', [
             'reservation_id' => $id, 'partenaire_en_attente' => false,
@@ -242,6 +252,44 @@ class PartenaireDemandesTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1)
             ->assertJsonPath('0.id', $reservationId);
+    }
+
+    public function test_les_espaces_cloturent_les_locations_echues_du_compte_sans_planificateur(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $autrePartenaire = $this->creerUtilisateur('partenaire');
+        $client = $this->creerUtilisateur('client');
+        $echue = $this->creerReservationPour($partenaire, $client);
+        $dernierJour = $this->creerReservationPour($partenaire, $client);
+        $autre = $this->creerReservationPour($autrePartenaire, $client);
+        $aujourdhui = now('Africa/Casablanca');
+        DB::table('reservations')->whereIn('id', [$echue, $autre])->update([
+            'date_debut' => $aujourdhui->copy()->subDays(2)->toDateString(),
+            'date_fin' => $aujourdhui->copy()->subDay()->toDateString(),
+            'statut' => 'confirmee',
+        ]);
+        DB::table('reservations')->where('id', $dernierJour)->update([
+            'date_debut' => $aujourdhui->toDateString(),
+            'date_fin' => $aujourdhui->toDateString(),
+            'statut' => 'confirmee',
+        ]);
+
+        Mail::fake();
+        Sanctum::actingAs($partenaire);
+        $demandes = collect($this->getJson('/api/partenaire/demandes')->assertOk()->json())->keyBy('id');
+        $this->assertSame('terminee', $demandes[$echue]['statut']);
+        $this->assertSame('confirmee', $demandes[$dernierJour]['statut']);
+        $this->assertDatabaseHas('reservations', ['id' => $echue, 'statut' => 'terminee']);
+        $this->assertDatabaseHas('reservations', ['id' => $autre, 'statut' => 'confirmee']);
+        $this->getJson('/api/partenaire/demandes/historique')
+            ->assertOk()
+            ->assertJsonPath('demandes.0.id', $echue);
+
+        Sanctum::actingAs($client);
+        $this->getJson('/api/client/dashboard')->assertOk();
+        $this->assertDatabaseHas('reservations', ['id' => $autre, 'statut' => 'terminee']);
+        $this->assertDatabaseHas('reservations', ['id' => $dernierJour, 'statut' => 'confirmee']);
+        Mail::assertNothingSent();
     }
 
     public function test_partenaire_affiche_le_detail_de_sa_demande(): void

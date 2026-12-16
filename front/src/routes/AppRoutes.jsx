@@ -26,6 +26,7 @@ const returnablePaths = new Set([
   "/explorer",
   "/categories",
   "/faq",
+  "/commentcamarche",
   "/devenirpartenaire",
 ]);
 

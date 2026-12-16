@@ -9,7 +9,6 @@ export type AnnonceFields = {
   ville: string;
   prix: string;
   caution: string;
-  remise: string;
   debut: string;
   fin: string;
 };

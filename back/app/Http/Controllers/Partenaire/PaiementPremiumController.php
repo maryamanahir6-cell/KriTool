@@ -182,12 +182,10 @@ class PaiementPremiumController extends Controller
                 ? Carbon::parse($annonce->premium_fin)
                 : null;
 
-            $prolonger = $fin && $fin->gt($date);
+            $prolonger = $fin && $fin->toDateString() >= $date->toDateString();
 
-            $nouvelleFin = ($prolonger
-                ? $fin->copy()
-                : $date->copy()
-            )->addWeeks($semaines);
+            $debut = $prolonger ? $fin->copy() : $date->copy();
+            $nouvelleFin = \App\Services\DureePremium::expiration($debut, $semaines);
 
 
             DB::table('annonces')
