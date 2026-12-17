@@ -829,6 +829,9 @@ ALTER TABLE `reclamations`
 ALTER TABLE `reservations`
   ADD CONSTRAINT `fk_reservations_annonce` FOREIGN KEY (`annonce_id`) REFERENCES `annonces` (`id`) ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_reservations_client` FOREIGN KEY (`client_id`) REFERENCES `utilisateurs` (`id`) ON UPDATE CASCADE;
+  ALTER TABLE `reservations` ADD COLUMN `mode_paiement` varchar(20) DEFAULT NULL;
+
+ALTER TABLE `notifications` MODIFY `type` enum('annonce','demande_reservation','reservation','annulation','retour','caution','evaluation','reclamation','compte','paiement','email_evaluation','email_confirmation','premium','demande_recue','reservation_annulee','retour_prevu','avis_client_publie','email_evaluation_envoye','email_confirmation_envoye','paiement_en_ligne_recu','premium_accepte','premium_refuse','premium_expiration_proche') NOT NULL;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
