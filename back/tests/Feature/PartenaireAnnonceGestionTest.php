@@ -91,7 +91,7 @@ class PartenaireAnnonceGestionTest extends TestCase
             'date_dispo_debut' => $aujourdhui->copy()->subDay()->toDateString(),
             'date_dispo_fin' => $aujourdhui->copy()->addDays(8)->toDateString(),
             'frais_livraison' => 22,
-            'photos' => [UploadedFile::fake()->image('perceuse.png')],
+            'photos' => [UploadedFile::fake()->create('perceuse.png', 1, 'image/png')],
         ];
 
         $this->post('/api/partenaire/annonces', $annonce, ['Accept' => 'application/json'])
