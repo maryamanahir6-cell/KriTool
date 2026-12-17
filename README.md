@@ -54,31 +54,16 @@ Sur une nouvelle installation, générez la clé de l’application.
 php artisan key:generate
 ```
 
-### 2. Importer le schéma et appliquer les migrations
+### 2. Importer le schéma de démonstration
 
-Depuis `back/`, créez une base locale vide, puis importez [le schéma de démonstration](back/database/testing/location_objets_test.sql). L’import est aussi possible depuis phpMyAdmin en sélectionnant cette base. Les commandes utilisent le compte `root` de l’exemple. Ajoutez `-p` si votre compte a un mot de passe.
+Depuis `back/`, créez une base locale vide, puis importez [la fixture SQL complète](back/database/testing/location_objets_test.sql). Elle contient le schéma de test à jour ainsi que les six migrations appliquées et enregistrées. L’import est aussi possible depuis phpMyAdmin en sélectionnant cette base. Les commandes utilisent le compte `root` de l’exemple. Ajoutez `-p` si votre compte a un mot de passe.
 
 ```powershell
 mysql -h 127.0.0.1 -u root -e "CREATE DATABASE kritool_local CHARACTER SET utf8mb4"
 mysql -h 127.0.0.1 -u root kritool_local -e "source database/testing/location_objets_test.sql"
 ```
 
-Le fichier SQL contient déjà les tables métier. Appliquez les migrations suivantes à cette base importée. L’exécution de toutes les migrations historiques après l’import provoque notamment un conflit sur `personal_access_tokens`.
-
-```powershell
-$migrationsKriTool = @(
-    '2026_12_15_020000_prepare_location_payments.php'
-    '2026_12_15_030000_add_premium_expiration_notification_type.php'
-    '2026_12_15_030000_un_equipement_par_annonce.php'
-    '2026_12_15_040000_add_reservation_payment_preference.php'
-    '2026_12_15_050000_track_partner_confirmation_email.php'
-    '2026_12_16_020000_allow_automatic_reservation_closure.php'
-)
-foreach ($migration in $migrationsKriTool) {
-    php artisan migrate --path="database/migrations/$migration"
-    if ($LASTEXITCODE -ne 0) { throw "La migration $migration a échoué." }
-}
-```
+N’exécutez pas `php artisan migrate` sur cette base importée : la fixture est déjà préparée pour les tests et l’historique des migrations anciennes n’est pas complet.
 
 ### 3. Lancer KriTool
 
@@ -112,7 +97,7 @@ Une réservation confirmée passe à « Terminée » après la fin de son dernie
 
 ## Lancer les tests
 
-Créez une base MySQL locale vide dédiée, par exemple `location_objets_test`. Importez-y le même fichier SQL et appliquez les six migrations de la section d’installation. Dans un terminal de test, définissez les variables avant de lancer les migrations et PHPUnit. Adaptez l’utilisateur et le mot de passe à votre MySQL local. `DB_URL` doit être vide pour éviter d’hériter d’une URL de connexion distante.
+Créez une base MySQL locale vide dédiée, par exemple `location_objets_test`, puis importez-y la fixture complète. Aucune migration supplémentaire n’est nécessaire. Dans un terminal de test, définissez les variables avant de lancer PHPUnit. Adaptez l’utilisateur et le mot de passe à votre MySQL local. `DB_URL` doit être vide pour éviter d’hériter d’une URL de connexion distante.
 
 ```powershell
 $env:APP_ENV = 'testing'
