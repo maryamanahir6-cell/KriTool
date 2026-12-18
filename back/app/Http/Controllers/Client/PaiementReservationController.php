@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class PaiementReservationController extends Controller
-{
+{//recupere reserv
     private function reservation(int $id, Request $request, bool $verrouiller = false): object
     {
         $user = $request->user();
