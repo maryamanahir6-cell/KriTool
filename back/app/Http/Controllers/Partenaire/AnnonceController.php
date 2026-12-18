@@ -13,8 +13,6 @@ class AnnonceController extends Controller
 {
 
 
-
-
     public function creer(Request $request)
     {
         $user = $request->user();
@@ -214,11 +212,6 @@ class AnnonceController extends Controller
         return $user;
     }
 
-
-
-
-
-
     private function requeteAnnonces()
     {
         return DB::table('annonces as a')
@@ -248,10 +241,6 @@ class AnnonceController extends Controller
                 'a.statut',
             ]);
     }
-
-
-
-
 
 
     private function formaterAnnonce(object $a): array
@@ -296,11 +285,6 @@ class AnnonceController extends Controller
         ];
     }
 
-
-
-
-
-
     private function photosObjet(int $objetId): array
     {
         return DB::table('photos_objets')
@@ -316,11 +300,6 @@ class AnnonceController extends Controller
             ->values()
             ->all();
     }
-
-
-
-
-
 
     private function annonceDuPartenaire(
         int $id,
@@ -341,11 +320,6 @@ class AnnonceController extends Controller
 
         return $annonce;
     }
-
-
-
-
-
 
     public function lister(Request $request)
     {
@@ -369,11 +343,6 @@ class AnnonceController extends Controller
         ]);
     }
 
-
-
-
-
-
     public function afficherId(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -396,10 +365,6 @@ class AnnonceController extends Controller
     }
 
 
-
-
-
-
     public function modifier(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -411,7 +376,6 @@ class AnnonceController extends Controller
 
 
         $d = $request->validate([
-
 
             'nom' => 'sometimes|required|string|max:120',
             'categorie_id' => 'sometimes|required|integer|exists:categories,id',
@@ -803,9 +767,6 @@ class AnnonceController extends Controller
             ])->all()
         );
     }
-
-
-
 
 
     public function changerStatut(Request $request, int $id)

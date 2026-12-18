@@ -222,9 +222,6 @@ class DemandeController extends Controller
     }
 
 
-
-
-
     public function envoyerCodeAcceptation(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -421,8 +418,6 @@ class DemandeController extends Controller
             'statut' => 'confirmee',
         ]);
     }
-
-
 
     public function refuserDemande(Request $request, int $id)
     {

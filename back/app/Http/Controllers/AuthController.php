@@ -92,7 +92,7 @@ public function verifierCode(Request $request)
     if ($user->statut_compte === 'suspendu') {
         return response()->json(['message' => 'Votre compte est suspendu.'], 403);
     }
-
+    
     $token = $user->createToken('auth');
     Cache::store('file')->put('connexion_2fa_session:' . $token->accessToken->id, true, now()->addHours(24));
 
