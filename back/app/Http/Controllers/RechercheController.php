@@ -16,7 +16,7 @@ private function requeteAnnoncesDisponibles()
         ->where('o.archive', 0)
         ->whereDate('a.date_dispo_debut', '<=', now()->toDateString())
         ->whereDate('a.date_dispo_fin', '>=', now()->toDateString())
-        ->whereNotExists(function ($query) {
+        ->whereNotExists(function ($query) { // verif  pas réservation qui rend l'objet indisponible.
             $query->selectRaw('1')
                 ->from('reservations as r')
                 ->join(
