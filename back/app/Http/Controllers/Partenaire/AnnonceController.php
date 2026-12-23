@@ -8,9 +8,98 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
+use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 
 class AnnonceController extends Controller
 {
+
+    private const DOSSIER_CLOUDINARY = 'kritool/objets';
+
+    private function envoyerPhotoVersCloudinary(\Illuminate\Http\UploadedFile $fichier): array
+    {
+        try {
+            $resultat = Cloudinary::uploadApi()->upload(
+                $fichier->getRealPath(),
+                [
+                    'folder' => self::DOSSIER_CLOUDINARY,
+                    'resource_type' => 'image',
+                ]
+            );
+        } catch (\Cloudinary\Api\Exception\ApiError) {
+            throw new \RuntimeException('Échec de l’envoi de la photo vers Cloudinary.');
+        }
+
+        $url = $resultat['secure_url'] ?? null;
+        $publicId = $resultat['public_id'] ?? null;
+
+        if (!is_string($url) || !str_starts_with(strtolower($url), 'https://')
+            || !is_string($publicId) || $publicId === '') {
+            throw new \RuntimeException('Cloudinary n’a pas retourné les informations de la photo.');
+        }
+
+        return [
+            'url' => $url,
+            'public_id' => $publicId,
+        ];
+    }
+
+    private function urlPhoto(?string $chemin): ?string
+    {
+        if ($chemin === null || $chemin === '') {
+            return null;
+        }
+
+        if (preg_match('/^https?:\/\//i', $chemin)) {
+            return $chemin;
+        }
+
+        $cheminLocal = preg_replace('#^(?:storage/)+#i', '', ltrim($chemin, '/'));
+
+        return '/storage/' . $cheminLocal;
+    }
+
+    private function supprimerPhoto(string $chemin, ?string $cloudinaryPublicId = null): void
+    {
+        if ($cloudinaryPublicId !== null && $cloudinaryPublicId !== '') {
+            try {
+                $resultat = Cloudinary::uploadApi()->destroy(
+                    $cloudinaryPublicId,
+                    ['resource_type' => 'image']
+                );
+            } catch (\Cloudinary\Api\Exception\ApiError) {
+                throw new \RuntimeException('Échec de la suppression de la photo sur Cloudinary.');
+            }
+
+            if (($resultat['result'] ?? null) !== 'ok') {
+                throw new \RuntimeException('Cloudinary n’a pas confirmé la suppression de la photo.');
+            }
+
+            return;
+        }
+
+        if (preg_match('/^https?:\/\//i', $chemin)) {
+            return;
+        }
+
+        $cheminLocal = preg_replace('#^/?storage/#i', '', $chemin);
+        if (!Storage::disk('public')->delete(ltrim($cheminLocal, '/'))) {
+            throw new \RuntimeException('Le fichier photo local n’a pas pu être supprimé.');
+        }
+    }
+
+    private function nettoyerNouvellesPhotos(array $photos, ?int $objetId = null): void
+    {
+        foreach ($photos as $photo) {
+            try {
+                $this->supprimerPhoto($photo['url'], $photo['public_id']);
+            } catch (\Throwable $e) {
+                Log::error('Échec du nettoyage d’une nouvelle photo Cloudinary', [
+                    'exception' => get_class($e),
+                    'objet_id' => $objetId,
+                ]);
+            }
+        }
+    }
 
     public function creer(Request $request)
     {
@@ -122,19 +211,12 @@ class AnnonceController extends Controller
 
 
                 foreach ($request->file('photos', []) as $ordre => $fichier) {
-                    $chemin = $fichier->store(
-                        "objets/{$objetId}",
-                        'public'
-                    );
-
-                    if (!$chemin) {
-                        throw new \RuntimeException('Impossible d’enregistrer une photo.');
-                    }
-
-                    $fichiersEnregistresPHOTOS[] = $chemin;
+                    $photo = $this->envoyerPhotoVersCloudinary($fichier);
+                    $fichiersEnregistresPHOTOS[] = $photo;
                     DB::table('photos_objets')->insert([
                         'objet_id' => $objetId,
-                        'chemin' => $chemin,
+                        'chemin' => $photo['url'],
+                        'cloudinary_public_id' => $photo['public_id'],
                         'ordre' => $ordre,
                         'created_at' => now(),
                     ]);
@@ -144,7 +226,7 @@ class AnnonceController extends Controller
                     DB::table('objets')
                         ->where('id', $objetId)
                         ->update([
-                            'photo' => $fichiersEnregistresPHOTOS[0]
+                            'photo' => $fichiersEnregistresPHOTOS[0]['url']
                         ]);
                 }
 
@@ -153,17 +235,13 @@ class AnnonceController extends Controller
 
         } catch (\Throwable $e) {
 
-            foreach ($fichiersEnregistresPHOTOS as $chemin) {
-                Storage::disk('public')->delete($chemin);
-            }
+            $this->nettoyerNouvellesPhotos($fichiersEnregistresPHOTOS, $objetId ?? null);
 
             Log::error('Erreur création annonce partenaire', [
                 'exception' => get_class($e),
-                'message' => $e->getMessage(),
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
                 'user_id' => optional($user)->id,
-                'trace' => $e->getTraceAsString(),
             ]);
 
             throw $e;
@@ -179,7 +257,7 @@ class AnnonceController extends Controller
                 'ville' => $d['ville'],
                 'statut' => 'active',
                 'photos' => array_map(
-                    fn ($c) => '/storage/' . ltrim($c, '/'),
+                    fn ($photo) => $this->urlPhoto($photo['url']),
                     $fichiersEnregistresPHOTOS
                 ),
             ],
@@ -271,9 +349,7 @@ class AnnonceController extends Controller
                 0,
                 10
             ),
-            'photo_url' => $a->photo
-                ? '/storage/' . ltrim($a->photo, '/')
-                : null,
+            'photo_url' => $this->urlPhoto($a->photo),
             'photos' => $this->photosObjet($a->objet_id),
             'statut' => $a->statut,
         ];
@@ -288,7 +364,7 @@ class AnnonceController extends Controller
             ->map(function ($photo) {
                 return [
                     'id' => (int) $photo->id,
-                    'url' => '/storage/' . ltrim($photo->chemin, '/'),
+                    'url' => $this->urlPhoto($photo->chemin),
                 ];
             })
             ->values()
@@ -527,23 +603,12 @@ class AnnonceController extends Controller
             || $request->hasFile('photos');
 
         $fichiersEnregistres = [];
-        $anciensCheminsASupprimer = [];
+        $anciennesPhotosASupprimer = [];
 
         try {
 
             foreach ($nouvellesPhotos as $fichier) {
-                $chemin = $fichier->store(
-                    "objets/{$annonce->objet_id}",
-                    'public'
-                );
-
-                if (!$chemin) {
-                    throw new \RuntimeException(
-                        'Impossible d’enregistrer une photo.'
-                    );
-                }
-
-                $fichiersEnregistres[] = $chemin;
+                $fichiersEnregistres[] = $this->envoyerPhotoVersCloudinary($fichier);
             }
 
             DB::transaction(function () use (
@@ -555,7 +620,7 @@ class AnnonceController extends Controller
                 $idsASupprimer,
                 $fichiersEnregistres,
                 $messageModification,
-                &$anciensCheminsASupprimer
+                &$anciennesPhotosASupprimer
             ) {
 
 
@@ -617,8 +682,7 @@ class AnnonceController extends Controller
                         ]);
                     }
 
-                    $anciensCheminsASupprimer = $photosAutorisees
-                        ->pluck('chemin')
+                    $anciennesPhotosASupprimer = $photosAutorisees
                         ->all();
                 }
 
@@ -652,7 +716,8 @@ class AnnonceController extends Controller
                 foreach ($fichiersEnregistres as $chemin) {
                     DB::table('photos_objets')->insert([
                         'objet_id' => $annonce->objet_id,
-                        'chemin' => $chemin,
+                        'chemin' => $chemin['url'],
+                        'cloudinary_public_id' => $chemin['public_id'],
                         'ordre' => $ordre++,
                         'created_at' => now(),
                     ]);
@@ -688,18 +753,14 @@ class AnnonceController extends Controller
         } catch (\Throwable $e) {
 
 
-            foreach ($fichiersEnregistres as $chemin) {
-                Storage::disk('public')->delete($chemin);
-            }
+            $this->nettoyerNouvellesPhotos($fichiersEnregistres, (int) $annonce->objet_id);
 
             Log::error('Erreur modification annonce partenaire', [
                 'exception' => get_class($e),
-                'message' => $e->getMessage(),
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
                 'user_id' => $user->id,
                 'annonce_id' => $id,
-                'trace' => $e->getTraceAsString(),
             ]);
 
             throw $e;
@@ -707,8 +768,26 @@ class AnnonceController extends Controller
 
 
 
-        foreach ($anciensCheminsASupprimer as $chemin) {
-            Storage::disk('public')->delete($chemin);
+        $erreursSuppression = [];
+        foreach ($anciennesPhotosASupprimer as $photo) {
+            try {
+                $this->supprimerPhoto($photo->chemin, $photo->cloudinary_public_id ?? null);
+            } catch (\Throwable $e) {
+                $erreursSuppression[] = $e;
+                Log::error('Échec de suppression d’une ancienne photo après modification de l’annonce', [
+                    'exception' => get_class($e),
+                    'objet_id' => (int) $annonce->objet_id,
+                    'photo_id' => (int) $photo->id,
+                ]);
+            }
+        }
+
+        if ($erreursSuppression !== []) {
+            throw new \RuntimeException(
+                'L’annonce a été modifiée, mais une ou plusieurs anciennes photos n’ont pas pu être supprimées.',
+                0,
+                $erreursSuppression[0]
+            );
         }
 
 
