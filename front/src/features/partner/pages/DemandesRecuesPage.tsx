@@ -35,7 +35,7 @@ const filtresPrincipaux: { value: 'toutes' | StatutDemande; label: string }[] = 
 ];
 
 const statutsSupplementaires = Object.entries(statutLibelles).filter(
-  ([value]) => !filtresPrincipaux.some((filter) => filter.value === value),
+  ([value]) => value !== 'terminee' && !filtresPrincipaux.some((filter) => filter.value === value),
 );
 
 type ModeAffichage = 'cartes' | 'tableau';
@@ -59,7 +59,9 @@ export default function DemandesRecuesPage() {
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
   const statutParam = params.get('statut') ?? '';
-  const filtre = Object.hasOwn(statutLibelles, statutParam) ? statutParam : 'toutes';
+  const filtre = statutParam !== 'terminee' && Object.hasOwn(statutLibelles, statutParam)
+    ? statutParam
+    : 'toutes';
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');

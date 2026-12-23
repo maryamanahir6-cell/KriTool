@@ -139,7 +139,7 @@ class DemandeController extends Controller
             ->join('objets as o', 'a.objet_id', '=', 'o.id')
             ->join('utilisateurs as c', 'r.client_id', '=', 'c.id')
             ->where('o.partenaire_id', $user->id)
-            ->whereNotIn('r.statut', ['annulee', 'expiree'])//pour ne pas aaficher les demde expire
+            ->whereNotIn('r.statut', ['annulee', 'expiree', 'terminee'])
             ->select(
                 'r.id',
                 'r.annonce_id',
