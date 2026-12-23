@@ -10,25 +10,25 @@ use Illuminate\Support\Facades\DB;
 class VersementController extends Controller
 {
     private function partPartenaire(string $montantPaye): string
-    {
+    {//la part de partenaire sur chque location
         return "GREATEST(
             LEAST(($montantPaye), r.total_a_payer)
             - ROUND(LEAST(($montantPaye), r.prix_total) * 0.06, 2),
             0
         )";
     }
-
+     // verifier le partenire
     private function partenaire(Request $request): int
     {
         abort_unless($request->user()->role === 'partenaire', 403);
         return (int) $request->user()->id;
     }
-
+    //les demandes de versement appartinet a un partenaire donnee
     private function versements(int $id)
     {
         return DB::table('versements_partenaires')->where('partenaire_id', $id);
     }
-
+    //calcule la tatale gane par le partenaire
     private function bilan(int $id): array
     {
 
@@ -45,7 +45,7 @@ class VersementController extends Controller
         $reserve = (int) $this->versements($id)->whereIn('statut', ['paye', 'en_attente'])->sum('montant_centimes');
         return ['total_gagne' => $gagne, 'disponible' => max(0, $gagne - $reserve)];
     }
-
+    //le bilan finacier et historique de ces demande
     public function index(Request $request)
     {
         $id = $this->partenaire($request);
@@ -60,7 +60,7 @@ class VersementController extends Controller
             return response()->json($this->bilan($id) + ['versements' => $lignes]);
         });
     }
-
+    //afficher paiment de location
     public function paiementsLocations(Request $request)
     {
         $id = $this->partenaire($request);
@@ -135,7 +135,7 @@ class VersementController extends Controller
             'impayes' => $impayes->get(),
         ]);
     }
-
+    //demnder une partie de son solde
     public function demander(Request $request)
     {
         $id = $this->partenaire($request);
@@ -155,7 +155,7 @@ class VersementController extends Controller
             return response()->json(['id' => $nouveau], 201);
         }, 3);
     }
-
+     //cette fonctionnalite n'est pas utile
     public function traiter(Request $request, int $id)
     {
         abort_unless($request->user()->role === 'admin', 403);

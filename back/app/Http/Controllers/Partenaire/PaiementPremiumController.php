@@ -25,8 +25,7 @@ class PaiementPremiumController extends Controller
 
         return (int) $user->id;
     }
-
-
+    //recupere tout les demande de premium   annonce, forfait, montant et statuts
     private function resume(int $id, int $partenaire)
     {
         $ligne = DB::table('demandes_premium as d')
@@ -57,7 +56,7 @@ class PaiementPremiumController extends Controller
         return $ligne;
     }
 
-
+     //pour consulter les detaille d'une demande premium
     public function afficher(Request $request, int $id)
     {
         $partenaire = $this->partenaire($request);
@@ -69,15 +68,16 @@ class PaiementPremiumController extends Controller
     }
 
     public function payer(Request $request, int $id)
-    {
+    { 
+        //on zredirige vers confirme
         if (config('services.premium.simulation') === true) {
             return $this->confirmer($request, $id);
         }
-
+        //on n'utilse plus cette 
         return $this->creerSession($request, $id);
     }
 
-
+     //enregister le paiment dans la base de donner
     private function confirmer(Request $request, int $id)
     {
         $partenaire = $this->partenaire($request);
@@ -85,7 +85,7 @@ class PaiementPremiumController extends Controller
         $request->validate([
             'scenario' => [
                 'required',
-                'in:carte_test_acceptee'
+                'in:carte_test_acceptee'   //num de la carte
             ]
         ]);
 
@@ -100,7 +100,6 @@ class PaiementPremiumController extends Controller
 
             abort_unless($demande, 404);
 
-
             $annonce = DB::table('annonces as a')
                 ->join('objets as o', 'o.id', '=', 'a.objet_id')
                 ->where('a.id', $demande->annonce_id)
@@ -111,7 +110,7 @@ class PaiementPremiumController extends Controller
 
             abort_unless($annonce, 404);
 
-
+            //on confirme de paiment
             if ($demande->statut_paiement === 'confirme') {
                 return $this->resume($id, $partenaire);
             }
@@ -127,7 +126,7 @@ class PaiementPremiumController extends Controller
                 ),
                 409
             );
-
+            //on l'utilse plus
             abort_if($demande->charipay_session_id ?? null, 409, 'Une session ChariPay est déjà associée à cette demande.');
 
 
@@ -142,10 +141,10 @@ class PaiementPremiumController extends Controller
 
 
             $date = now();
-
+           
             $reference = 'SIM-' . Str::upper(Str::random(12));
 
-
+            //on enregistre dans le table de paiment
             $paiementExistant = DB::table('paiements')
                 ->where('demande_premium_id', $id)
                 ->lockForUpdate()
@@ -173,7 +172,7 @@ class PaiementPremiumController extends Controller
 
 
                 $donneesPaiement['created_at'] = $date;
-
+                //inserer les donnees
                 DB::table('paiements')->insert($donneesPaiement);
             }
 
@@ -186,7 +185,7 @@ class PaiementPremiumController extends Controller
 
             $debut = $prolonger ? $fin->copy() : $date->copy();
             $nouvelleFin = \App\Services\DureePremium::expiration($debut, $semaines);
-
+            //prolegnet de premium    on active dans table de annoc
 
             DB::table('annonces')
                 ->where('id', $annonce->id)
@@ -224,7 +223,7 @@ class PaiementPremiumController extends Controller
         ]);
     }
 
-
+    //a partire ici on utilse plus  
     private function telephonePourChariPay(?string $valeur): string
     {
         $telephone = trim((string) $valeur);

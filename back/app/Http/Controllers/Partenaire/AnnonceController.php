@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Log;
 class AnnonceController extends Controller
 {
 
-
     public function creer(Request $request)
     {
         $user = $request->user();
@@ -141,7 +140,6 @@ class AnnonceController extends Controller
                     ]);
                 }
 
-
                 if (!empty($fichiersEnregistresPHOTOS)) {
                     DB::table('objets')
                         ->where('id', $objetId)
@@ -187,10 +185,6 @@ class AnnonceController extends Controller
             ],
         ], 201);
     }
-
-
-
-
 
 
     private function partenaireConnecte(Request $request)
@@ -537,7 +531,6 @@ class AnnonceController extends Controller
 
         try {
 
-
             foreach ($nouvellesPhotos as $fichier) {
                 $chemin = $fichier->store(
                     "objets/{$annonce->objet_id}",
@@ -571,7 +564,6 @@ class AnnonceController extends Controller
                     array_flip($champsObjet)
                 );
 
-
                 $ann = array_intersect_key(
                     $d,
                     array_flip($champsAnnonce)
@@ -598,7 +590,6 @@ class AnnonceController extends Controller
                         $messageModification
                     );
                 }
-
 
                 if (!$galerieModifiee) {
                     return;
@@ -645,14 +636,12 @@ class AnnonceController extends Controller
                     ]);
                 }
 
-
                 if (!empty($idsASupprimer)) {
                     DB::table('photos_objets')
                         ->where('objet_id', $annonce->objet_id)
                         ->whereIn('id', $idsASupprimer)
                         ->delete();
                 }
-
 
                 $ordre = (int) (
                     DB::table('photos_objets')

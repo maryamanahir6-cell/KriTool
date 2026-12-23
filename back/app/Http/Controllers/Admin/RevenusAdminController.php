@@ -7,7 +7,7 @@ use Carbon\Carbon;
 
 class RevenusAdminController extends Controller
 {
-
+    //on verifier compte connecte
     private function adminConnecte(Request $request)
     {
         $user = $request->user();
@@ -21,11 +21,10 @@ class RevenusAdminController extends Controller
         return $user;
     }
 
-
     private function requeteRevenus(Request $request)
     {
         $this->adminConnecte($request);
-
+        //aujourd'huit ou bien date personliser
         $request->validate([
             'filtre' => 'sometimes|in:aujourd_hui,personnalise',
             'date_debut' => 'required_if:filtre,personnalise|nullable|date',
@@ -68,7 +67,7 @@ class RevenusAdminController extends Controller
         ";
     }
 
-
+    //statistique des revenu
     public function statistiquesRevenus(Request $request)
     {
         $montant = $this->montantReference();
@@ -125,7 +124,7 @@ class RevenusAdminController extends Controller
         ]);
     }
 
-
+    //evolution de revenu 
     public function evolutionRevenus(Request $request)
     {
         $montant = $this->montantReference();
@@ -170,7 +169,7 @@ class RevenusAdminController extends Controller
         ]);
     }
 
-
+    //histrique de transaction
     public function listerTransactions(Request $request)
     {
         $transactions = $this->requeteRevenus($request)
@@ -193,7 +192,7 @@ class RevenusAdminController extends Controller
                     ELSE 0
                 END as revenu_plateforme
             ")
-            ->orderByDesc('p.date_paiement')
+            ->orderByDesc('p.date_paiement')  //ordonner de date de paiment
             ->paginate(10);
 
         return response()->json([

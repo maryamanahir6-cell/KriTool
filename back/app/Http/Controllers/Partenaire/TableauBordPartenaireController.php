@@ -10,7 +10,7 @@ use Carbon\CarbonPeriod;
 
 class TableauBordPartenaireController extends Controller
 {
-
+    //on verifier le partenaire
     private function verifierPartenaire(Request $request)
     {
         $utilisateur = $request->user();
@@ -23,8 +23,7 @@ class TableauBordPartenaireController extends Controller
 
         return null;
     }
-
-
+    //pour filtarge  soit aujoudhui soit personnaliser
     private function recupererPeriode(Request $request): array
     {
         $filtre = $request->query('filtre', 'aujourd_hui');
@@ -32,13 +31,13 @@ class TableauBordPartenaireController extends Controller
         if (!in_array($filtre, ['aujourd_hui', 'personnalise'], true)) {
             abort(422, 'Filtre invalide.');
         }
-
+        //on recupere la date de aujoud'hui 
         if ($filtre === 'aujourd_hui') {
             $date = Carbon::today('Africa/Casablanca')->toDateString();
 
-            return [$date, $date];
+            return [$date, $date];//si aujourdhui on retourne la date aujourd'hui
         }
-
+        //on  valide les date chosi pour le champs personliser
         $dates = $request->validate([
             'date_debut' => ['required', 'date_format:Y-m-d'],
             'date_fin' => [
@@ -48,10 +47,10 @@ class TableauBordPartenaireController extends Controller
             ],
         ]);
 
-        return [$dates['date_debut'], $dates['date_fin']];
+        return [$dates['date_debut'], $dates['date_fin']];//sinon la date personnaliser
     }
 
-
+    //filter selon la date 
     private function appliquerFiltreDates($query, string $dateDebut, string $dateFin)
     {
         return $query
@@ -60,8 +59,7 @@ class TableauBordPartenaireController extends Controller
                 [$dateDebut, $dateFin]
             );
     }
-
-
+    
     public function statistiques(Request $request, ClotureLocations $cloture)
     {
         $erreur = $this->verifierPartenaire($request);
@@ -75,14 +73,14 @@ class TableauBordPartenaireController extends Controller
 
         [$dateDebut, $dateFin] = $this->recupererPeriode($request);
 
-
+        //on recupere les annoces active
         $annoncesActives = DB::table('annonces as a')
             ->join('objets as o', 'o.id', '=', 'a.objet_id')
             ->where('o.partenaire_id', $partenaireId)
             ->where('a.statut', 'active')
             ->count('a.id');
 
-
+        //on recupere les demande en attente
         $demandesEnAttente = DB::table('reservations as r')
             ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
             ->join('objets as o', 'o.id', '=', 'a.objet_id')
@@ -90,7 +88,7 @@ class TableauBordPartenaireController extends Controller
             ->where('r.statut', 'en_attente')
             ->count('r.id');
 
-
+        //pour location
         $queryLocations = DB::table('reservations as r')
             ->join('annonces as a', 'a.id', '=', 'r.annonce_id')
             ->join('objets as o', 'o.id', '=', 'a.objet_id')
@@ -102,7 +100,7 @@ class TableauBordPartenaireController extends Controller
             $dateDebut,
             $dateFin
         );
-
+        //pour les location terminer
         $locationsTerminees = $queryLocations->count('r.id');
 
         return response()->json([
@@ -112,7 +110,7 @@ class TableauBordPartenaireController extends Controller
         ]);
     }
 
-
+   //les activite classement, jours et series
     public function activite(Request $request, ClotureLocations $cloture)
     {
         $erreur = $this->verifierPartenaire($request);
@@ -167,7 +165,7 @@ class TableauBordPartenaireController extends Controller
             return $date->format('Y-m-d');
         })->values();
 
-
+-       //pour trois annonces
         $topAnnonces = $classement->take(3)->values();
 
         $series = [];

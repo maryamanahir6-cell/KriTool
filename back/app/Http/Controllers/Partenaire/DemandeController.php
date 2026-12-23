@@ -27,7 +27,6 @@ class DemandeController extends Controller
         return $user;
     }
 
-
     private function reservationDuPartenaire(int $id, int $partenaireId)
     {
         $reservation = DB::table('reservations as r')
@@ -97,7 +96,7 @@ class DemandeController extends Controller
         });
     }
 
-
+    //expirer la demande retart  recupere seleument la reservation statut en attent
     private function expirerDemandesEnRetard(int $partenaireId): void
     {
         $ids = DB::table('reservations as r')
@@ -112,9 +111,7 @@ class DemandeController extends Controller
             $this->verifierEtExpirerDemande((int) $id);
         }
     }
-
-
-
+    //envoyer le code de la demande
     private function envoyerCodeDemande($user, int $reservationId, string $usage): array
     {
         [$code, $expiration] = CodeParEmail::generer($user->id, $reservationId, $usage);
@@ -142,7 +139,7 @@ class DemandeController extends Controller
             ->join('objets as o', 'a.objet_id', '=', 'o.id')
             ->join('utilisateurs as c', 'r.client_id', '=', 'c.id')
             ->where('o.partenaire_id', $user->id)
-            ->whereNotIn('r.statut', ['annulee', 'expiree'])
+            ->whereNotIn('r.statut', ['annulee', 'expiree'])//pour ne pas aaficher les demde expire
             ->select(
                 'r.id',
                 'r.annonce_id',
@@ -158,6 +155,7 @@ class DemandeController extends Controller
             ->orderByDesc('r.created_at')
             ->get()
             ->map(function ($demande) {
+                //le temps restant 
                 $dateLimite = Carbon::parse($demande->created_at)->addHours(24);
                 $demande->date_limite_reponse = $dateLimite->toDateTimeString();
                 $demande->temps_restant_secondes = max(0, now()->diffInSeconds($dateLimite, false));
@@ -167,7 +165,7 @@ class DemandeController extends Controller
         return response()->json($demandes);
     }
 
-
+    //pour verifier la session si on a une session en cours on va pas 
     public function verification2faStatut(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -178,13 +176,11 @@ class DemandeController extends Controller
 
         return response()->json([
             'verifie' => $verifie,
-            'reservation_id' => $id
+            'reservation_id' => $id   //true or false et id de reservation 
         ]);
     }
 
-
-
-
+    //pour voir les detaille de la demnde
     public function afficherDossier(Request $request, int $id, ClotureLocations $cloture)
     {
         $user = $this->partenaireConnecte($request);
@@ -221,7 +217,7 @@ class DemandeController extends Controller
         ]);
     }
 
-
+   //pour envoyer le code 
     public function envoyerCodeAcceptation(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -275,9 +271,7 @@ class DemandeController extends Controller
             'verifie' => true,
         ]);
     }
-
-
-
+    //accepter la demande
     public function accepterDemande(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -329,19 +323,19 @@ class DemandeController extends Controller
                 ]);
                 return ['success' => false, 'code' => 'DEMANDE_EXPIREE'];
             }
-
+            //exisatnce de l'annoce
             $annonce = DB::table('annonces')
                 ->where('id', $r->annonce_id)
                 ->lockForUpdate()
                 ->first();
-
+            //on verifier l'anonce 
             if (!$annonce) {
                 return [
                     'success' => false,
                     'message' => 'Annonce introuvable.'
                 ];
             }
-
+             //on verifier existance de l'objet
             $objet = DB::table('objets')
                 ->where('id', $annonce->objet_id)
                 ->lockForUpdate()
@@ -374,8 +368,7 @@ class DemandeController extends Controller
                     'code' => 'OBJET_DEJA_RESERVE',
                 ];
             }
-
-
+            //on chnage le staut
             DB::table('reservations')
                 ->where('id', $id)
                 ->update([
@@ -383,7 +376,7 @@ class DemandeController extends Controller
                     'date_confirmation' => now(),
                 ]);
 
-
+            //votre reservation ete conf
             DB::table('notifications')->insert([
                 'utilisateur_id' => $r->client_id,
                 'type' => 'reservation',
@@ -401,24 +394,25 @@ class DemandeController extends Controller
                 'reservation_id' => $id,
                 'partenaire_en_attente' => true,
             ]);
+                //apres la commit en envoi email
             DB::afterCommit(fn () => app(ConfirmationReservation::class)->envoyer($id));
 
             return ['success' => true];
         }, 3);
-
+        
         if (!$confirmation['success']) {
             return response()->json([
                 'code' => $confirmation['code'] ?? 'DEMANDE_DEJA_TRAITEE',
             ], 422);
         }
-
+        //resrvation confirme 
         return response()->json([
             'message' => 'Réservation confirmée avec succès.',
             'reference' => 'RES-' . $id,
             'statut' => 'confirmee',
         ]);
     }
-
+    //si en refuse en envoi le motif
     public function refuserDemande(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -434,17 +428,17 @@ class DemandeController extends Controller
         }
 
         $reservation = $this->reservationDuPartenaire($id, $user->id);
-
+        //si la demnde expire 
         if ($this->verifierEtExpirerDemande($id)) {
             return response()->json(['code' => 'DEMANDE_EXPIREE'], 422);
         }
-
+        //si le stut est differnte de en_attnete don c deja traiter
         if ($reservation->statut !== 'en_attente') {
             return response()->json([
                 'code' => 'DEMANDE_DEJA_TRAITEE',
             ], 422);
         }
-
+        //en veifier le session
         if (!app(Session2faPartenaire::class)->estVerifiee($request)) {
             return response()->json([
                 'code' => 'VERIFICATION_NECESSAIRE',
@@ -461,7 +455,7 @@ class DemandeController extends Controller
             if (!$r || $r->statut !== 'en_attente') {
                 return false;
             }
-
+             //on envoi emeil si la demande expirer
             if (now()->gte(Carbon::parse($r->created_at)->addHours(24))) {
                 DB::table('reservations')->where('id', $id)->update(['statut' => 'expiree']);
                 DB::table('notifications')->insert([
@@ -475,14 +469,14 @@ class DemandeController extends Controller
                 ]);
                 return false;
             }
-
+            //on change dans la bd  en rend le statut refus
             DB::table('reservations')
                 ->where('id', $id)
                 ->update([
                     'statut' => 'refusee',
                     'motif_refus' => trim($data['motif_refus']),
                 ]);
-
+            //en envoi notification 
             DB::table('notifications')->insert([
                 'utilisateur_id' => $reservation->client_id,
                 'type' => 'reservation',
@@ -501,14 +495,12 @@ class DemandeController extends Controller
                 'code' => 'DEMANDE_DEJA_TRAITEE',
             ], 422);
         }
-
+        //le demande a eter refuse
         return response()->json([
             'message' => 'Demande refusée avec succès.'
         ]);
     }
-
-
-
+    //pour envoyer le code 2FA
     public function envoyerCodeFicheClient(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -519,8 +511,6 @@ class DemandeController extends Controller
 
         return response()->json(['message' => 'Un code a été envoyé à votre adresse e-mail.'] + $horloge);
     }
-
-
 
 
     public function verifierCodeFicheClient(Request $request, int $id)
@@ -553,7 +543,7 @@ class DemandeController extends Controller
                 'partenaire_id' => $user->id,
                 'reservation_id' => $reservation->id,
             ],
-            now()->addMinutes(2)
+            now()->addMinutes(2) //deux minutes avant expiration de la demande
         );
 
         return response()->json([
@@ -592,8 +582,6 @@ class DemandeController extends Controller
     }
 
 
-
-
     private function verifierAccesFicheClient(Request $request, int $id, int $partenaireId)
     {
         $token = $request->header('X-Fiche-Client-Token');
@@ -620,10 +608,7 @@ class DemandeController extends Controller
 
         return $autorisation;
     }
-
-
-
-
+    //pour afficher affiche de client
     public function afficherFicheClient(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -636,7 +621,7 @@ class DemandeController extends Controller
             ->where('id', $reservation->client_id)
             ->select('id', 'surnom')
             ->first();
-
+        //avis  et commentaire
         $evaluations = DB::table('evaluations')
             ->where('cible_id', $client->id)
             ->where('type_evaluation', 'partenaire_vers_client')
@@ -667,10 +652,7 @@ class DemandeController extends Controller
         ]);
     }
 
-
-
-
-
+     //historique de location
     public function historiqueLocationsClient(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -706,8 +688,7 @@ class DemandeController extends Controller
             'nombre_locations' => $historique->count(),
         ]);
     }
-
-
+    //historique de demnde
 
 public function historiqueDemandes(Request $request, ClotureLocations $cloture)
 {
