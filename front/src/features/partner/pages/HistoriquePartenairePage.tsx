@@ -1,14 +1,13 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { History, CalendarDays, Clock3, Wrench, UserRound, Coins, CircleCheck, Ellipsis, Eye, Package } from 'lucide-react';
-import { listerDemandes } from '../../reservations/demandesPartenaire.api';
+import { listerHistoriqueDemandes } from '../../reservations/demandesPartenaire.api';
 import { dateDemande, EtatChargement, montantDemande, useChargement } from '../../reservations/InterfaceDemandes';
 import './HistoriquePartenairePage.css';
 
 async function chargerHistorique(_id: string, signal: AbortSignal) {
-  const demandes = await listerDemandes(signal);
-  return demandes.filter(d => d.statut === 'terminee')
-    .sort((a, b) => b.date_fin.localeCompare(a.date_fin) || b.id - a.id);
+  const demandes = await listerHistoriqueDemandes(signal);
+  return demandes.sort((a, b) => b.date_fin.localeCompare(a.date_fin) || b.id - a.id);
 }
 
 function Miniature({ url }: { url?: string | null }) {

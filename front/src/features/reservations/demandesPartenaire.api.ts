@@ -47,6 +47,17 @@ type DemandeApi = Omit<DemandeRecue, 'equipement_nom' | 'reference'> & {
   total_a_payer?: number | string | null;
 };
 
+type DemandeHistoriqueApi = {
+  id: number;
+  date_debut: string;
+  date_fin: string;
+  statut: StatutDemande;
+  prix_total: number | string | null;
+  nom_objet: string;
+  photo_objet?: string | null;
+  surnom_client: string | null;
+};
+
 type AvisClient = {
   note_personne: number | string;
   commentaire: string | null;
@@ -141,6 +152,25 @@ export async function listerDemandes(signal: AbortSignal) {
   return liste.map(d => ({
     ...d,
     photo_url: d.photo_url ?? parAnnonce.get(String(d.annonce_id)) ?? parObjet.get(String(d.objet_id)) ?? null,
+  }));
+}
+
+export async function listerHistoriqueDemandes(signal: AbortSignal) {
+  const reponse = await lire<{ demandes: DemandeHistoriqueApi[] }>(
+    `${collection}/historique`,
+    { signal },
+  );
+
+  if (!Array.isArray(reponse?.demandes)) {
+    throw new Error('La liste de l’historique reçue est invalide.');
+  }
+
+  return reponse.demandes.map(demande => normaliserDemande({
+    ...demande,
+    reference: `RES-${demande.id}`,
+    equipement_nom: demande.nom_objet,
+    client_surnom: demande.surnom_client ?? 'Client',
+    montant_total: demande.prix_total,
   }));
 }
 
