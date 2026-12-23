@@ -23,8 +23,7 @@ class ProfilPartenaireController extends Controller
         return $user;
 
     }
-
-
+    //pour avoir acces au profil on doit verifier son identite
     public function envoyerCode(Request $request)
     {
         $partenaire = $this->partenaireConnecte($request);
@@ -38,7 +37,7 @@ class ProfilPartenaireController extends Controller
         [$code, $expiration, $idCode] = CodeParEmail::generer($partenaire->id, null, 'session_demande');
         $secondes = CodeParEmail::DUREE_SECONDES;
 
-
+        //envoyer le code 
         try {
             Mail::raw(
                 "Votre code de vérification pour consulter votre profil partenaire est : $code\nCe code expire dans $secondes secondes.",
@@ -56,7 +55,7 @@ class ProfilPartenaireController extends Controller
                 'user_id' => optional($partenaire)->id,
                 'trace' => $e->getTraceAsString(),
             ]);
-
+            //on modifeir la table que ce code est deja utiliser
             DB::table('codes_2fa')->where('id', $idCode)->update(['utilise' => 1]);
 
             return response()->json([
@@ -69,7 +68,7 @@ class ProfilPartenaireController extends Controller
             'email' => $partenaire->email,
         ] + CodeParEmail::horloge($expiration), 200);
     }
-
+    //pour verifier le code de verification
     public function verifierCode(Request $request)
     {
         $partenaire = $this->partenaireConnecte($request);
@@ -133,11 +132,10 @@ class ProfilPartenaireController extends Controller
             'duree_acces_minutes' => 2,
         ]);
     }
-
+    //pour afficher l'affiche de CLIENT
      public function afficherProfil(Request $request)
     {
         $partenaire = $this->partenaireConnecte($request);
-
 
         $token = $request->header('X-Profil-Token');
 
@@ -154,8 +152,7 @@ class ProfilPartenaireController extends Controller
                 'code' => 'PROFIL_ACCES_EXPIRE',
             ], 403);
         }
-
-
+        //on select les inf de profil
         $profil = DB::table('utilisateurs')
             ->where('id', $partenaire->id)
             ->select(
@@ -172,7 +169,7 @@ class ProfilPartenaireController extends Controller
             )
             ->first();
 
-
+        //pour les avis
         $avis = DB::table('evaluations as e')
             ->join('utilisateurs as u', 'e.auteur_id', '=', 'u.id')
             ->where('e.cible_id', $partenaire->id)
@@ -188,7 +185,7 @@ class ProfilPartenaireController extends Controller
             ->orderByDesc('e.date_reponse')
             ->get();
 
-
+        //moyenne des note
         $statistiques = DB::table('evaluations')
             ->where('cible_id', $partenaire->id)
             ->where('type_evaluation', 'client_vers_partenaire')

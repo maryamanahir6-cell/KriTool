@@ -92,7 +92,7 @@ public function verifierCode(Request $request)
     if ($user->statut_compte === 'suspendu') {
         return response()->json(['message' => 'Votre compte est suspendu.'], 403);
     }
-
+    
     $token = $user->createToken('auth');
     Cache::store('file')->put('connexion_2fa_session:' . $token->accessToken->id, true, now()->addHours(24));
 
@@ -260,14 +260,14 @@ private function profilClientPayload(Utilisateur $user): array
         ],
     ];
 }
-
+//pour activer son deuxie espace 
 public function activerPartenaire(Request $request)
 {
     return $this->activerSecondEspace($request, 'partenaire');
 }
-
+//pemet d'activer son deuxime espace
 public function activerClient(Request $request)
-{
+{  //gerer activation de deuxieme espace
     return $this->activerSecondEspace($request, 'client');
 }
 
@@ -293,7 +293,7 @@ private function activerSecondEspace(Request $request, string $roleCible)
             409,
             'Cet espace est déjà activé ou ne correspond pas à votre espace actuel.'
         );
-
+        //verifier la session pour 2FA
         $this->verifierSessionChangementEspace($request, $user->role);
 
         $roles[] = 'client';
@@ -329,7 +329,7 @@ private function verifierSessionChangementEspace(Request $request, string $roleA
         'role_verification' => $roleActuel,
     ], 403));
 }
-
+//permet de changer entre deux espace 
 public function changerEspace(Request $request)
 {
     $data = $request->validate(['role' => 'required|in:client,partenaire']);

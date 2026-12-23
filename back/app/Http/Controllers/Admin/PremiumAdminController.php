@@ -19,11 +19,11 @@ class PremiumAdminController extends Controller
 
         return $admin;
     }
-
+     //afficher les demnde premium 
      public function listerDemandesPremium(Request $request)
     {
         $this->adminConnecte($request);
-
+        //filtrer par le statut de paiment et de la demande 
         $request->validate([
             'statut_demande' => [
                 'nullable',
@@ -34,6 +34,7 @@ class PremiumAdminController extends Controller
                 Rule::in(['en_attente', 'autorise', 'confirme', 'echoue', 'annule'])
             ]
         ]);
+        //dans la table demande premium
         $query = DB::table('demandes_premium as d')
             ->join('utilisateurs as u', 'u.id', '=', 'd.partenaire_id')
             ->join('annonces as a', 'a.id', '=', 'd.annonce_id')
@@ -68,12 +69,13 @@ class PremiumAdminController extends Controller
         }
 
         $demandes = $query
-            ->orderByDesc('d.date_demande')
-            ->paginate(15);
+            ->orderByDesc('d.date_demande')//ordere par ladte la plus recent au plus ancien
+            ->paginate(15);  //on met 15 PAR PAGE
 
-        return response()->json($demandes);
+        return response()->json($demandes);  //ON RETPURNE LA DEMANDE 
     }
-
+     //afficher les detailles d'un demandes precise
+     //les informations  de partenaire 
      public function afficherDemandePremium(Request $request, $id)
     {
         $this->adminConnecte($request);
@@ -113,22 +115,22 @@ class PremiumAdminController extends Controller
         ]);
     }
 
-
+//pour accepter une demande 
 public function accepterDemandePremium(Request $request, $id)
 {
     $this->adminConnecte($request);
 
     $resultat = DB::transaction(function () use ($id) {
-
+        //on met le verrou sur cette table 
         $demande = DB::table('demandes_premium')
             ->where('id', $id)
             ->lockForUpdate()
             ->first();
-
+        //si on trouve pas la demande
         if (!$demande) {
             return ['erreur' => 'Demande Premium introuvable.', 'code' => 404];
         }
-
+        //le statut differente de en_attente   donc traiter
         if ($demande->statut_demande !== 'en_attente') {
             return [
                 'erreur' => 'Cette demande a déjà été traitée.',
@@ -136,7 +138,7 @@ public function accepterDemandePremium(Request $request, $id)
             ];
         }
 
-
+        //on modifier la statut en accepeter
         DB::table('demandes_premium')
             ->where('id', $id)
             ->update([
@@ -145,7 +147,7 @@ public function accepterDemandePremium(Request $request, $id)
                 'updated_at' => now()
             ]);
 
-
+        //notication au partenaire comme quoi votre demander accepter pour paye
         DB::table('notifications')->insert([
             'utilisateur_id' => $demande->partenaire_id,
             'type' => 'premium',
@@ -169,15 +171,15 @@ public function accepterDemandePremium(Request $request, $id)
     return response()->json([
         'message' => 'La demande Premium a été acceptée.',
         'statut_demande' => 'acceptee',
-        'statut_paiement' => 'en_attente'
+        'statut_paiement' => 'en_attente' //le statut de paiment est en attente
     ]);
 }
 
-
+//refuse la demande
 public function refuserDemandePremium(Request $request, $id)
 {
     $this->adminConnecte($request);
-
+     //
     $data = $request->validate([
         'motif_refus' => 'required|string|max:500'
     ]);
@@ -200,7 +202,7 @@ public function refuserDemandePremium(Request $request, $id)
             ];
         }
 
-
+     //modifier le statut en refus 
         DB::table('demandes_premium')
             ->where('id', $id)
             ->update([

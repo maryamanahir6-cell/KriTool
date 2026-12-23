@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Partenaire;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-
+//archiver les annoces dans la date de disponibilte atteint
 class ArchiverAnnoncesExpirees extends Command
 {
     protected $signature = 'annonces:archiver-expirees';
