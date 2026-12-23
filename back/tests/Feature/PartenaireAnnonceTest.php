@@ -11,10 +11,32 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Cloudinary\Cloudinary as CloudinaryClient;
+use Cloudinary\Api\Upload\UploadApi;
 
 class PartenaireAnnonceTest extends TestCase
 {
     use DatabaseTransactions;
+
+    private function simulerCloudinary(): void
+    {
+        $uploadApi = \Mockery::mock(UploadApi::class);
+        $compteur = 0;
+        $uploadApi->shouldReceive('upload')
+            ->andReturnUsing(function ($chemin, $options) use (&$compteur) {
+                $this->assertSame('kritool/objets', $options['folder']);
+                $compteur++;
+
+                return new \Cloudinary\Api\ApiResponse([
+                    'secure_url' => "https://res.cloudinary.com/test/image/upload/photo{$compteur}.jpg",
+                    'public_id' => "kritool/objets/photo{$compteur}",
+                ], ['x-featureratelimit-reset' => ['0']]);
+            });
+
+        $cloudinary = \Mockery::mock(CloudinaryClient::class);
+        $cloudinary->shouldReceive('uploadApi')->andReturn($uploadApi);
+        $this->app->instance(CloudinaryClient::class, $cloudinary);
+    }
 
     private function creerUtilisateur(string $role): Utilisateur
     {
@@ -106,6 +128,7 @@ class PartenaireAnnonceTest extends TestCase
     public function test_creation_annonce_reussie(): void
     {
         Storage::fake('public');
+        $this->simulerCloudinary();
 
         $partenaire = $this->creerUtilisateur('partenaire');
         $abonne = $this->creerUtilisateur('client');
@@ -120,6 +143,11 @@ class PartenaireAnnonceTest extends TestCase
         Sanctum::actingAs($partenaire);
 
         $donnees = $this->donneesAnnonce();
+        $donnees['photos'][] = UploadedFile::fake()->create(
+            'photo-secondaire.jpg',
+            100,
+            'image/jpeg'
+        );
 
         $response = $this->postJson(
             '/api/partenaire/annonces',
@@ -159,8 +187,26 @@ class PartenaireAnnonceTest extends TestCase
             ->where('objet_id', $objetId)
             ->value('chemin');
 
-        $response->assertJsonPath('annonce.photos.0', '/storage/' . $chemin);
-        Storage::disk('public')->assertExists($chemin);
+        $this->assertSame('https://res.cloudinary.com/test/image/upload/photo1.jpg', $chemin);
+        $response->assertJsonPath('annonce.photos.0', $chemin);
+        $response->assertJsonPath(
+            'annonce.photos.1',
+            'https://res.cloudinary.com/test/image/upload/photo2.jpg'
+        );
+        $this->assertDatabaseHas('photos_objets', [
+            'objet_id' => $objetId,
+            'cloudinary_public_id' => 'kritool/objets/photo1',
+            'ordre' => 0,
+        ]);
+        $this->assertDatabaseHas('photos_objets', [
+            'objet_id' => $objetId,
+            'cloudinary_public_id' => 'kritool/objets/photo2',
+            'ordre' => 1,
+        ]);
+        $this->assertDatabaseHas('objets', [
+            'id' => $objetId,
+            'photo' => $chemin,
+        ]);
 
         $abonneObjet = $this->creerUtilisateur('client');
         DB::table('abonnements_notification')->insert([

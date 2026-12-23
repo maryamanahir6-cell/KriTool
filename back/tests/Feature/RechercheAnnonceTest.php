@@ -158,6 +158,52 @@ private function creerReservation(
         $this->assertContains($nom, $noms);
     }
 
+    public function test_recherche_formate_les_photos_locales_et_cloudinary(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+        $annonceId = $this->creerAnnonce(
+            'AnnoncePhotosCompatibles',
+            'Tanger',
+            $categorieId
+        );
+        $objetId = DB::table('annonces')
+            ->where('id', $annonceId)
+            ->value('objet_id');
+        $urlCloudinary = 'https://res.cloudinary.com/test/image/upload/kritool/objets/photo';
+
+        DB::table('objets')->where('id', $objetId)->update([
+            'photo' => $urlCloudinary,
+        ]);
+        DB::table('photos_objets')->insert([
+            [
+                'objet_id' => $objetId,
+                'chemin' => 'objets/ancienne.jpg',
+                'cloudinary_public_id' => null,
+                'ordre' => 0,
+                'created_at' => now(),
+            ],
+            [
+                'objet_id' => $objetId,
+                'chemin' => $urlCloudinary,
+                'cloudinary_public_id' => 'kritool/objets/photo',
+                'ordre' => 1,
+                'created_at' => now(),
+            ],
+        ]);
+
+        $this->getJson('/api/recherche?q=AnnoncePhotosCompatibles')
+            ->assertOk()
+            ->assertJsonPath('data.0.photo', $urlCloudinary)
+            ->assertJsonPath('data.0.photos.0', '/storage/objets/ancienne.jpg')
+            ->assertJsonPath('data.0.photos.1', $urlCloudinary);
+
+        $this->getJson('/api/recherche/' . $annonceId)
+            ->assertOk()
+            ->assertJsonPath('photo', $urlCloudinary)
+            ->assertJsonPath('photos.0', '/storage/objets/ancienne.jpg')
+            ->assertJsonPath('photos.1', $urlCloudinary);
+    }
+
 
     public function test_filtre_premium_exclut_les_annonces_standard_expirees_et_futures(): void
     {
@@ -410,6 +456,17 @@ private function creerReservation(
     {
         $categorie = DB::table('categories')->value('id');
         \Illuminate\Support\Facades\Storage::fake('public');
+        $uploadApi = \Mockery::mock(\Cloudinary\Api\Upload\UploadApi::class);
+        $uploadApi->shouldReceive('upload')
+            ->once()
+            ->andReturn(new \Cloudinary\Api\ApiResponse([
+                'secure_url' => 'https://res.cloudinary.com/test/image/upload/livraison',
+                'public_id' => 'kritool/objets/livraison',
+            ], ['x-featureratelimit-reset' => ['0']]));
+        $cloudinary = \Mockery::mock(\Cloudinary\Cloudinary::class);
+        $cloudinary->shouldReceive('uploadApi')->andReturn($uploadApi);
+        $this->app->instance(\Cloudinary\Cloudinary::class, $cloudinary);
+
         Sanctum::actingAs($this->partenaire);
         $publication = $this->postJson('/api/partenaire/annonces', [
             'nom' => 'Livraison à 20 MAD',
