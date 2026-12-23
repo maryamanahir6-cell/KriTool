@@ -331,7 +331,8 @@ function Edition({ listingId }: { listingId?: string }) {
                     value={champs.frais_livraison} onChange={(event) => modifierChamp('frais_livraison', event.target.value)} />
                 </label>
                 <label>Caution (MAD)
-                <input name="caution" type="number" min="0" step="0.01" value={champs.caution} onChange={(event) => modifierChamp('caution', event.target.value)} required />
+                — maximum 50 % du prix par jour
+                <input name="caution" type="number" min="0" max={Number(champs.prix_par_jour) / 2} step="0.01" value={champs.caution} onChange={(event) => modifierChamp('caution', event.target.value)} required />
               </label>
               </div></div>
             </fieldset>

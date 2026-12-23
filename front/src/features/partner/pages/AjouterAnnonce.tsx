@@ -311,8 +311,8 @@ export default function AjouterAnnonce() {
                   <input type="number" min="0.01" max="99999999" step="0.01" required value={fields.prix} onChange={(event) => changeField('prix', event.target.value)} placeholder="120" />
                 </label>
                 <label>
-                  Caution (MAD)
-                  <input type="number" min="0" max="99999999" step="0.01" required value={fields.caution} onChange={(event) => changeField('caution', event.target.value)} placeholder="500" />
+                  Caution (MAD) — maximum 50 % du prix par jour
+                  <input type="number" min="0" max={fields.prix ? Number(fields.prix) / 2 : undefined} step="0.01" required value={fields.caution} onChange={(event) => changeField('caution', event.target.value)} placeholder="500" />
                 </label>
                 <label>
                   Prix de livraison par trajet (MAD)

@@ -72,7 +72,7 @@ class PartenaireAnnonceGestionTest extends TestCase
             'nom' => 'Annonce gestion ' . Str::random(6),
             'description' => 'Objet créé pour les tests de gestion.',
             'etat' => 'bon',
-            'caution' => 100,
+            'caution' => 20,
             'archive' => 0,
             'created_at' => now(),
         ]);
@@ -110,7 +110,7 @@ class PartenaireAnnonceGestionTest extends TestCase
             'nom' => 'Perceuse',
             'categorie_id' => DB::table('categories')->value('id'),
             'etat' => 'bon',
-            'caution' => 100,
+            'caution' => 20,
             'prix_par_jour' => 50,
             'ville' => 'Tanger',
             'date_dispo_debut' => $aujourdhui->copy()->subDay()->toDateString(),
@@ -375,6 +375,26 @@ class PartenaireAnnonceGestionTest extends TestCase
         ]);
     }
 
+    public function test_modification_refuse_une_caution_superieure_a_la_moitie_du_prix_journalier(): void
+    {
+        $partenaire = $this->creerUtilisateur();
+        $annonceId = $this->creerAnnonce($partenaire);
+        Sanctum::actingAs($partenaire);
+
+        $this->patchJson('/api/partenaire/annonces/' . $annonceId, [
+            'caution' => 26,
+        ])->assertUnprocessable()->assertJsonValidationErrors('caution');
+
+        $this->patchJson('/api/partenaire/annonces/' . $annonceId, [
+            'prix_par_jour' => 30,
+        ])->assertUnprocessable()->assertJsonValidationErrors('caution');
+
+        $this->patchJson('/api/partenaire/annonces/' . $annonceId, [
+            'caution' => 15,
+            'prix_par_jour' => 30,
+        ])->assertOk();
+    }
+
     public function test_abonne_objet_est_notifie_pour_la_disponibilite_et_les_tarifs(): void
     {
         $partenaire = $this->creerUtilisateur();
@@ -410,7 +430,7 @@ class PartenaireAnnonceGestionTest extends TestCase
 
         $this->patchJson('/api/partenaire/annonces/' . $annonceId, [
             'prix_par_jour' => 75,
-            'caution' => 125,
+            'caution' => 30,
             'frais_livraison' => 15,
             'livraison_possible' => true,
         ])->assertOk();
@@ -424,7 +444,7 @@ class PartenaireAnnonceGestionTest extends TestCase
 
         $this->patchJson('/api/partenaire/annonces/' . $annonceId, [
             'prix_par_jour' => 75,
-            'caution' => 125,
+            'caution' => 30,
             'frais_livraison' => 15,
             'livraison_possible' => true,
         ])->assertOk();

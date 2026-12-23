@@ -67,7 +67,7 @@ class PartenaireAnnonceTest extends TestCase
             'marque' => 'Bosch',
             'modele' => 'Modele test',
             'etat' => 'bon',
-            'caution' => 100,
+            'caution' => 25,
             'prix_par_jour' => 50,
             'ville' => 'Tanger',
             'latitude' => 35.7595,
@@ -251,5 +251,17 @@ class PartenaireAnnonceTest extends TestCase
                 'date_dispo_fin',
                 'photos',
             ]);
+    }
+
+    public function test_creation_refuse_une_caution_superieure_a_la_moitie_du_prix_journalier(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        Sanctum::actingAs($partenaire);
+        $donnees = $this->donneesAnnonce();
+        $donnees['caution'] = 25.01;
+
+        $this->postJson('/api/partenaire/annonces', $donnees)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('caution');
     }
 }
