@@ -154,6 +154,12 @@ class AnnonceController extends Controller
             'photos.*.max' => 'Chaque photo doit faire 5 Mo maximum.',
         ]);
 
+        if ((float) $d['caution'] * 2 > (float) $d['prix_par_jour']) {
+            throw ValidationException::withMessages([
+                'caution' => ['La caution ne peut pas dépasser 50 % du prix par jour.'],
+            ]);
+        }
+
         $fichiersEnregistresPHOTOS = [];
 
         try {
@@ -478,6 +484,17 @@ class AnnonceController extends Controller
             'photos.*.mimes' => 'Les photos doivent être au format PNG ou JPG.',
             'photos.*.max' => 'Chaque photo doit faire 5 Mo maximum.',
         ]);
+
+        if (array_key_exists('caution', $d) || array_key_exists('prix_par_jour', $d)) {
+            $caution = (float) ($d['caution'] ?? $annonce->caution);
+            $prixParJour = (float) ($d['prix_par_jour'] ?? $annonce->prix_par_jour);
+
+            if ($caution * 2 > $prixParJour) {
+                throw ValidationException::withMessages([
+                    'caution' => ['La caution ne peut pas dépasser 50 % du prix par jour.'],
+                ]);
+            }
+        }
 
 
         $debut = $d['date_dispo_debut']
