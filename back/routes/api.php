@@ -85,14 +85,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/annonces/{id}', [AnnonceController::class, 'afficherId'])->whereNumber('id');
         Route::patch('/annonces/{id}', [AnnonceController::class, 'modifier'])->whereNumber('id');
         Route::patch('/annonces/{id}/statut', [AnnonceController::class, 'changerStatut'])->whereNumber('id');
-
+        //les demandes premium
         Route::get('/annonces/{id}/premium', [PremiumController::class, 'listerForfaitsPremium']);
         Route::post('/annonces/{id}/premium', [PremiumController::class, 'creerDemandePremium']);
 
-
+        //afficher la demande payer
         Route::get('/demandes-premium/{id}/paiement', [PaiementPremiumController::class, 'afficher'])->whereNumber('id');
         Route::post('/demandes-premium/{id}/paiement', [PaiementPremiumController::class, 'payer'])->whereNumber('id');
-
+         
         Route::prefix('demandes')->group(function () {
             Route::get('/', [DemandeController::class, 'listerDemandes']);
             Route::get('/historique', [DemandeController::class, 'historiqueDemandes']);
@@ -120,12 +120,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/tableau-bord/statistiques', [TableauBordPartenaireController::class, 'statistiques']);
         Route::get('/tableau-bord/activite', [TableauBordPartenaireController::class, 'activite']);
 
-        Route::get('/versements', [VersementController::class, 'index']);
+        Route::get('/versements', [VersementController::class, 'index']);//bilanc finacier
         Route::post('/versements', [VersementController::class, 'demander'])
             ->middleware('throttle:20,1');
-        Route::get('/paiements-locations', [VersementController::class, 'paiementsLocations']);
+        Route::get('/paiements-locations', [VersementController::class, 'paiementsLocations']);//afficher les paiment de location
     });
-
+    //notification selon espace
     foreach (['notifications' => 'client', 'partenaire/notifications' => 'partenaire'] as $prefix => $espace) {
         Route::prefix($prefix)->group(function () use ($espace) {
             Route::get('/', [NotificationController::class, 'index'])->defaults('espace', $espace);

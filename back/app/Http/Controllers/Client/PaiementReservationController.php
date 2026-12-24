@@ -8,7 +8,23 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class PaiementReservationController extends Controller
-{//recupere reserv
+{
+    private function urlPhoto(?string $chemin): ?string
+    {
+        if ($chemin === null || $chemin === '') {
+            return null;
+        }
+
+        if (preg_match('/^https?:\/\//i', $chemin)) {
+            return $chemin;
+        }
+
+        $cheminLocal = preg_replace('#^(?:storage/)+#i', '', ltrim($chemin, '/'));
+
+        return '/storage/' . $cheminLocal;
+    }
+
+    //recupere reserv
     private function reservation(int $id, Request $request, bool $verrouiller = false): object
     {
         $user = $request->user();
@@ -69,7 +85,7 @@ class PaiementReservationController extends Controller
             'statut' => $reservation->statut,
             'mode_paiement' => $reservation->mode_paiement ?? null,
             'equipement' => $objet->nom,
-            'photo' => $objet->photo ? '/storage/' . ltrim($objet->photo, '/') : null,
+            'photo' => $this->urlPhoto($objet->photo),
             'partenaire' => $objet->partenaire,
             'date_debut' => $reservation->date_debut,
             'date_fin' => $reservation->date_fin,

@@ -35,13 +35,13 @@ class NotificationController extends Controller
             'premium_expiration_proche',
         ]
     ];
-
+    //changement entre les epaces notification envoi au bonne personne
     private function notificationsVisiblesPour(Request $request)
     {
         return NotificationsEspace::pour($request->user(), $request->route('espace'));
     }
 
-
+   //filtre  pour le recupere sleon  categories ,perode lecture
     public function index(Request $request)
     {
 
@@ -63,7 +63,7 @@ class NotificationController extends Controller
             );
         }
 
-
+       //les notifation lu ou non 
         $lecture = $request->input('lecture', 'toutes');
 
         if ($lecture === 'non_lues') {
@@ -72,7 +72,7 @@ class NotificationController extends Controller
             $query->where('lu', 1);
         }
 
-
+        //les notifiaction d'une periode
         $periode = $request->input('periode', 'toutes');
 
         if ($periode === 'aujourd_hui') {
@@ -84,7 +84,7 @@ class NotificationController extends Controller
                 now()->subDays(7)
             );
         }
-
+        //tri plus ancienne a la plus recent
         $notifications = $query
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -93,7 +93,7 @@ class NotificationController extends Controller
                 ->whereColumn('reservations.id', 'notifications.reservation_id')->select('statut')])
             ->paginate(15);
 
-
+        //preparer notification selon la categorie
         $notifications->getCollection()->transform(
             function ($notification) use ($request) {
                 $notification->categorie = $this->trouverCategorie($notification->type);
@@ -113,8 +113,7 @@ class NotificationController extends Controller
             'notifications' => $notifications
         ], 200);
     }
-
-
+   //cherch a quelle categorie appartient
     private function trouverCategorie($type)
     {
         foreach ($this->categories as $categorie => $types) {
@@ -126,7 +125,7 @@ class NotificationController extends Controller
         return 'autres';
     }
 
-
+    //comptage des notification non lu
     public function compterNonLues(Request $request)
     {
         $total = $this->notificationsVisiblesPour($request)
@@ -138,7 +137,7 @@ class NotificationController extends Controller
         ], 200);
     }
 
-
+   //  etat lu a 1 changer par parteneiare
     public function marquerCommeLue(Request $request, int $id)
     {
         $notification = $this->notificationsVisiblesPour($request)
@@ -172,7 +171,7 @@ class NotificationController extends Controller
         ], 200);
     }
 
-
+    //si ens supprime
     public function supprimer(Request $request, int $id)
     {
         $deleted = $this->notificationsVisiblesPour($request)
@@ -190,7 +189,7 @@ class NotificationController extends Controller
         ], 200);
     }
 
-
+//insertion dans la base de donner
 private function creerNotification(
     int $utilisateurId,
     string $type,

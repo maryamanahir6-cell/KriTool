@@ -37,7 +37,7 @@ class TableauBordAdminController extends Controller
             $points[$cle] = ['date' => $cle, 'clients' => 0, 'partenaires' => 0];
             $curseur = $mensuel ? $curseur->addMonth() : $curseur->addDay();
         }
-
+        //les utilsateur inscrits 
         $inscriptions = DB::table('utilisateurs')
             ->whereIn('role', ['client', 'partenaire'])
             ->whereBetween('created_at', [$debut, $maintenant])

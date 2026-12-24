@@ -6,6 +6,21 @@ use Illuminate\Support\Facades\DB;
 class RechercheController extends Controller{
 private const PREMIUM_ACTIF = '(a.premium_fin >= CURDATE() AND (a.premium_debut IS NULL OR a.premium_debut <= CURDATE()))';
 
+private function urlPhoto(?string $chemin): ?string
+{
+    if ($chemin === null || $chemin === '') {
+        return null;
+    }
+
+    if (preg_match('/^https?:\/\//i', $chemin)) {
+        return $chemin;
+    }
+
+    $cheminLocal = preg_replace('#^(?:storage/)+#i', '', ltrim($chemin, '/'));
+
+    return '/storage/' . $cheminLocal;
+}
+
 private function requeteAnnoncesDisponibles()
 {
     return DB::table('annonces as a')
@@ -128,12 +143,13 @@ $photosParObjet = $objetIds->isEmpty()
 
 $annonces->getCollection()->transform(function ($item) use ($photosParObjet) {
     $photos = ($photosParObjet->get($item->objet_id) ?? collect())
-        ->map(fn ($p) => '/storage/' . ltrim($p->chemin, '/'))
+        ->map(fn ($p) => $this->urlPhoto($p->chemin))
         ->values()
         ->all();
     if (empty($photos) && !empty($item->photo)) {
-        $photos = ['/storage/' . ltrim($item->photo, '/')];
+        $photos = [$this->urlPhoto($item->photo)];
     }
+    $item->photo = $this->urlPhoto($item->photo);
     $item->photos = $photos;
     return $item;
 });
@@ -177,15 +193,13 @@ public function afficher(int $id)
         ? round((float) $evaluationPartenaire->moyenne, 2)
         : null;
     $annonce->nombre_avis_partenaire = (int) $evaluationPartenaire->nombre;
-    $annonce->photo = $annonce->photo
-        ? '/storage/' . ltrim($annonce->photo, '/')
-        : null;
+    $annonce->photo = $this->urlPhoto($annonce->photo);
     $annonce->photos = DB::table('photos_objets')
         ->where('objet_id', $annonce->objet_id)
         ->orderBy('ordre')
         ->orderBy('id')
         ->pluck('chemin')
-        ->map(fn ($chemin) => '/storage/' . ltrim($chemin, '/'))
+        ->map(fn ($chemin) => $this->urlPhoto($chemin))
         ->all();
 
     return response()->json($annonce);

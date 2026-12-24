@@ -276,9 +276,10 @@ class PartenaireDemandesTest extends TestCase
 
         Mail::fake();
         Sanctum::actingAs($partenaire);
-        $demandes = collect($this->getJson('/api/partenaire/demandes')->assertOk()->json())->keyBy('id');
-        $this->assertSame('terminee', $demandes[$echue]['statut']);
-        $this->assertSame('confirmee', $demandes[$dernierJour]['statut']);
+        $this->getJson('/api/partenaire/demandes')
+            ->assertOk()
+            ->assertJsonMissing(['id' => $echue])
+            ->assertJsonFragment(['id' => $dernierJour, 'statut' => 'confirmee']);
         $this->assertDatabaseHas('reservations', ['id' => $echue, 'statut' => 'terminee']);
         $this->assertDatabaseHas('reservations', ['id' => $autre, 'statut' => 'confirmee']);
         $this->getJson('/api/partenaire/demandes/historique')

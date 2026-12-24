@@ -23,7 +23,7 @@ class PremiumController extends Controller
         return $user;
     }
 
-
+    //recupere les annonces de partenaire
     private function annonceDuPartenaire(
         int $id,
         int $partenaireId,
@@ -63,16 +63,14 @@ class PremiumController extends Controller
     {
         return $date ? substr((string) $date, 0, 10) : null;
     }
-
-
+    //verifier est ce le premium actif
     private function premiumActif(object $annonce): bool
     {
         return $annonce->premium_fin !== null
             && $this->dateOuNull($annonce->premium_fin)
                 >= now()->toDateString();
     }
-
-
+    //recupere les forfais actif 
     private function forfaitsActifs()
     {
         return DB::table('forfaits_premium')
@@ -85,8 +83,7 @@ class PremiumController extends Controller
                 'prix' => (float) $f->prix,
             ]);
     }
-
-
+    //recupere les demnde premium
     private function requeteDemandes()
     {
         return DB::table('demandes_premium as d')
@@ -131,9 +128,7 @@ class PremiumController extends Controller
             'reference_paiement' => $d->reference_paiement,
         ];
     }
-
-
-
+    //lister les forfaits
     public function listerForfaitsPremium(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -176,9 +171,7 @@ class PremiumController extends Controller
             ]
         ]);
     }
-
-
-
+    //creer demnade premium
     public function creerDemandePremium(Request $request, int $id)
     {
         $user = $this->partenaireConnecte($request);
@@ -213,7 +206,6 @@ class PremiumController extends Controller
                 return ['error' => 'DEMANDE_DEJA_EN_COURS'];
             }
 
-
             $requeteForfait = DB::table('forfaits_premium')
                 ->where('actif', 1);
 
@@ -231,8 +223,7 @@ class PremiumController extends Controller
             if (!$forfait) {
                 return ['error' => 'FORFAIT_INDISPONIBLE'];
             }
-
-
+           //on insere dans la demnede de premium
             return DB::table('demandes_premium')->insertGetId([
                 'reference' => 'PREM-' . now()->format('Ymd')
                     . '-' . strtoupper(Str::random(6)),
@@ -266,7 +257,7 @@ class PremiumController extends Controller
         $demande = $this->requeteDemandes()
             ->where('d.id', $demandeId)
             ->first();
-
+         //votre demande a ete envoyer
         return response()->json([
             'message' => 'Demande Premium envoyée.',
             'data' => $this->formaterDemande($demande),
