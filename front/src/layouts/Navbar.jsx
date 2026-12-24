@@ -68,6 +68,7 @@ function NavigationLinks({ onNavigate }) {
  * @typedef {{
  *   dashboard?: string,
  *   profileTo?: string | null,
+ *   identity?: { role: string, nickname: string } | null,
  *   notifications: NotificationNavbar[] | null,
  *   unreadCount?: number,
  *   mobileMenuOpen?: boolean,
@@ -204,91 +205,101 @@ export default function Navbar({ workspaceOpen = false, onCloseWorkspace, worksp
         </nav>
 
         <div className="jir-nav__actions">
-          <div className="jir-nav__tools">
-            <button
-              type="button"
-              className="jir-nav__icon"
-              onClick={toggleTheme}
-              aria-label={darkMode ? "Activer le mode clair" : "Activer le mode sombre"}
-              title={darkMode ? "Activer le mode clair" : "Activer le mode sombre"}
-            >
-              {darkMode ? <Sun size={21} /> : <Moon size={21} />}
-            </button>
-            {workspace?.profileTo && <Link to={workspace.profileTo} className="jir-nav__icon jir-nav__profile"
-              aria-label="Mon profil" title="Mon profil" onClick={closeMenu}>
-              <UserRound size={18} aria-hidden="true" />
-            </Link>}
-          </div>
-
-          <div className="jir-nav__auth">
-            {dansEspace || token || dashboard ? (
-              <>
-                {notificationsPath && (
-                  <div className="jir-nav__notification-menu" ref={notificationRef}>
-                    <button type="button" className="jir-nav__icon jir-nav__notifications"
-                      aria-label={unreadCount ? "Notifications (" + unreadCount + " non lues)" : "Notifications"}
-                      aria-expanded={notificationsOpen} aria-controls="jir-public-notifications" onClick={() => {
-                        closeMenu();
-                        setRecent(null);
-                        setNotificationError("");
-                        setNotificationScope(notificationsOpen ? null : scope);
-                      }}>
-                      <Bell size={18} aria-hidden="true" />
-                      {unreadCount > 0 && <span className="jir-nav__notification-dot" aria-hidden="true" />}
-                    </button>
-                    {notificationsOpen && <div id="jir-public-notifications">
-                      {notifications ? <NotificationPopover
-                        notifications={notifications} unreadCount={unreadCount}
-                        onMarkAllRead={() => void lireNotification()} onSelect={item => void lireNotification(item)}
-                        onViewAll={ouvrirNotifications} /> : (
-                        <div className="notification-popover jir-nav__notification-status">
-                          <p role={notificationError ? "alert" : "status"}>{notificationError || "Chargement des notifications…"}</p>
-                          <button type="button" className="notification-popover__view-all" onClick={ouvrirNotifications}>Voir toutes les notifications</button>
-                        </div>
-                      )}
-                      {recent && notificationError && <p className="jir-nav__notification-error" role="alert">{notificationError}</p>}
-                    </div>}
-                  </div>
-                )}
-                {!dansEspace && dashboard && (workspaceOpen ? (
-                  <button type="button" className="jir-nav__signup jir-nav__workspace"
-                    aria-expanded="true" aria-controls="workspace-panel"
-                    onClick={onCloseWorkspace}>
-                    <LayoutGrid size={18} aria-hidden="true" /> Mon espace
-                  </button>
-                ) : (
-                  <Link to={dashboard} className="jir-nav__signup jir-nav__workspace" onClick={closeMenu}>
-                    <LayoutGrid size={18} aria-hidden="true" /> Mon espace
-                  </Link>
-                ))}
-                {!dansEspace && token && <button type="button" className="jir-nav__login" disabled={busy} onClick={logout}>
-                  Déconnexion
-                </button>}
-              </>
-            ) : (
-              <>
-                <Link to="/connexion" state={authState} className="jir-nav__login" onClick={closeMenu}>
-                  Connexion
-                </Link>
-                <Link to="/inscription" state={authState} className="jir-nav__signup" onClick={closeMenu}>
-                  <UserRound size={17} aria-hidden="true" /> S’inscrire
-                </Link>
-              </>
-            )}
-
-          </div>
-
-          {workspace?.onOpenMobileMenu && (
-            <button type="button" className="jir-nav__icon jir-nav__sidebar-toggle"
-              aria-label={workspace.mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
-              aria-expanded={workspace.mobileMenuOpen} aria-controls="workspace-sidebar" onClick={() => {
-                closeMenu();
-                setNotificationScope(null);
-                workspace.onOpenMobileMenu();
-              }}>
-              {workspace.mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
-            </button>
+          {workspace?.identity && (
+            <div className="jir-nav__identity">
+              <span>Espace {workspace.identity.role}</span>
+              <strong>{workspace.identity.nickname}</strong>
+            </div>
           )}
+          <div className="jir-nav__control-group">
+            <div className="jir-nav__tools">
+              {workspace?.profileTo && <Link to={workspace.profileTo} className="jir-nav__icon jir-nav__profile"
+                aria-label="Mon profil" title="Mon profil" onClick={closeMenu}>
+                <span className="jir-nav__profile-initial" aria-hidden="true">
+                  {workspace.identity?.nickname?.trim().charAt(0).toLocaleUpperCase() || "?"}
+                </span>
+              </Link>}
+              <button
+                type="button"
+                className="jir-nav__icon"
+                onClick={toggleTheme}
+                aria-label={darkMode ? "Activer le mode clair" : "Activer le mode sombre"}
+                title={darkMode ? "Activer le mode clair" : "Activer le mode sombre"}
+              >
+                {darkMode ? <Sun size={21} /> : <Moon size={21} />}
+              </button>
+            </div>
+
+            <div className="jir-nav__auth">
+              {dansEspace || token || dashboard ? (
+                <>
+                  {notificationsPath && (
+                    <div className="jir-nav__notification-menu" ref={notificationRef}>
+                      <button type="button" className="jir-nav__icon jir-nav__notifications"
+                        aria-label={unreadCount ? "Notifications (" + unreadCount + " non lues)" : "Notifications"}
+                        aria-expanded={notificationsOpen} aria-controls="jir-public-notifications" onClick={() => {
+                          closeMenu();
+                          setRecent(null);
+                          setNotificationError("");
+                          setNotificationScope(notificationsOpen ? null : scope);
+                        }}>
+                        <Bell size={18} aria-hidden="true" />
+                        {unreadCount > 0 && <span className="jir-nav__notification-dot" aria-hidden="true" />}
+                      </button>
+                      {notificationsOpen && <div id="jir-public-notifications">
+                        {notifications ? <NotificationPopover
+                          notifications={notifications} unreadCount={unreadCount}
+                          onMarkAllRead={() => void lireNotification()} onSelect={item => void lireNotification(item)}
+                          onViewAll={ouvrirNotifications} /> : (
+                          <div className="notification-popover jir-nav__notification-status">
+                            <p role={notificationError ? "alert" : "status"}>{notificationError || "Chargement des notifications…"}</p>
+                            <button type="button" className="notification-popover__view-all" onClick={ouvrirNotifications}>Voir toutes les notifications</button>
+                          </div>
+                        )}
+                        {recent && notificationError && <p className="jir-nav__notification-error" role="alert">{notificationError}</p>}
+                      </div>}
+                    </div>
+                  )}
+                  {!dansEspace && dashboard && (workspaceOpen ? (
+                    <button type="button" className="jir-nav__signup jir-nav__workspace"
+                      aria-expanded="true" aria-controls="workspace-panel"
+                      onClick={onCloseWorkspace}>
+                      <LayoutGrid size={18} aria-hidden="true" /> Mon espace
+                    </button>
+                  ) : (
+                    <Link to={dashboard} className="jir-nav__signup jir-nav__workspace" onClick={closeMenu}>
+                      <LayoutGrid size={18} aria-hidden="true" /> Mon espace
+                    </Link>
+                  ))}
+                  {!dansEspace && token && <button type="button" className="jir-nav__login" disabled={busy} onClick={logout}>
+                    Déconnexion
+                  </button>}
+                </>
+              ) : (
+                <>
+                  <Link to="/connexion" state={authState} className="jir-nav__login" onClick={closeMenu}>
+                    Connexion
+                  </Link>
+                  <Link to="/inscription" state={authState} className="jir-nav__signup" onClick={closeMenu}>
+                    <UserRound size={17} aria-hidden="true" /> S’inscrire
+                  </Link>
+                </>
+              )}
+            </div>
+
+            {workspace?.onOpenMobileMenu && (
+              <button type="button" className="jir-nav__icon jir-nav__sidebar-toggle"
+                aria-label={workspace.mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+                aria-expanded={workspace.mobileMenuOpen} aria-controls="workspace-sidebar" onClick={() => {
+                  closeMenu();
+                  setNotificationScope(null);
+                  workspace.onOpenMobileMenu();
+                }}>
+                {workspace.mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+              </button>
+            )}
+          </div>
+
           <button
             type="button"
             className="jir-nav__icon jir-nav__toggle jir-nav__toggle--public"

@@ -24,6 +24,7 @@ class PaiementReservationController extends Controller
         return '/storage/' . $cheminLocal;
     }
 
+    //recupere reserv
     private function reservation(int $id, Request $request, bool $verrouiller = false): object
     {
         $user = $request->user();

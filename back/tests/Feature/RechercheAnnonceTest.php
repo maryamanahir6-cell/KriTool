@@ -627,11 +627,76 @@ private function creerReservation(
     }
 
 
-    public function test_liste_des_villes(): void
+    public function test_liste_des_villes_propose_des_villes_marocaines_canonisees(): void
     {
-        $response = $this->getJson('/api/recherche/villes');
+        $villes = $this->getJson('/api/recherche/villes')
+            ->assertOk()
+            ->json();
 
-        $response->assertStatus(200);
+        $this->assertContains('Casablanca', $villes);
+        $this->assertContains('Rabat', $villes);
+        $this->assertContains('Tanger', $villes);
+        $this->assertContains('Tétouan', $villes);
+        $this->assertNotContains('Tétuan', $villes);
+        $this->assertNotContains('Tetouan', $villes);
+    }
+
+    public function test_recherche_tetouan_inclut_les_anciennes_variantes_du_nom(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+        $this->assertNotNull($categorieId);
+        $annonceId = $this->creerAnnonce('ObjetVilleAlias', 'Tétuan', $categorieId);
+
+        $this->getJson('/api/recherche?q=ObjetVilleAlias&ville=Tétouan')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.annonce_id', $annonceId);
+    }
+
+    public function test_fiche_annonce_affiche_seulement_les_avis_publies_sur_l_objet(): void
+    {
+        $categorieId = DB::table('categories')->value('id');
+        $this->assertNotNull($categorieId);
+        $annonceId = $this->creerAnnonce('ObjetAvecAvis', 'Tanger', $categorieId);
+        $clients = [$this->creerClient(), $this->creerClient(), $this->creerClient()];
+
+        foreach ([
+            [$clients[0], 5, 'Très bon état.', true, now()->subDay()],
+            [$clients[1], 3, 'Quelques traces, mais fonctionne bien.', true, now()],
+            [$clients[2], 1, 'Avis non publié.', false, now()->addDay()],
+        ] as [$client, $note, $commentaire, $visible, $dateReponse]) {
+            $reservationId = $this->creerReservation(
+                $annonceId,
+                $client->id,
+                'terminee',
+                now()->subDays(5)->toDateString(),
+                now()->subDays(2)->toDateString()
+            );
+
+            DB::table('evaluations')->insert([
+                'reservation_id' => $reservationId,
+                'auteur_id' => $client->id,
+                'cible_id' => $this->partenaire->id,
+                'type_evaluation' => 'client_vers_partenaire',
+                'note_objet' => $note,
+                'note_personne' => 5,
+                'commentaire' => 'Avis sur le partenaire.',
+                'commentaire_objet' => $commentaire,
+                'token' => Str::random(32),
+                'date_demande' => now(),
+                'date_reponse' => $dateReponse,
+                'visible' => $visible,
+            ]);
+        }
+
+        $this->getJson("/api/recherche/{$annonceId}")
+            ->assertOk()
+            ->assertJsonCount(2, 'avis_objet')
+            ->assertJsonPath('avis_objet.0.note', 3)
+            ->assertJsonPath('avis_objet.0.commentaire', 'Quelques traces, mais fonctionne bien.')
+            ->assertJsonPath('avis_objet.0.auteur', $clients[1]->surnom)
+            ->assertJsonPath('avis_objet.1.note', 5)
+            ->assertJsonPath('avis_objet.1.auteur', $clients[0]->surnom);
     }
 
 

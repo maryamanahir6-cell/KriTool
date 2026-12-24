@@ -123,7 +123,7 @@ class ReservationController extends Controller
             $reservationId = DB::table('reservations')->insertGetId($champs);
 
             DB::table('notifications')->insert([
-                'utilisateur_id' => $objet->partenaire_id,
+                'utilisateur_id' => $objet->partenaire_id,//dest de notif
                 'type' => 'demande_reservation',
                 'annonce_id' => $annonce->id,
                 'reservation_id' => $reservationId,
@@ -145,6 +145,7 @@ class ReservationController extends Controller
                 'message' => 'Cet objet a déjà une demande en attente ou une réservation en cours.',
             ], 409);
         }
+        //fin trabasact
 
         return response()->json([
             'message' => 'Votre demande de réservation a bien été envoyée.',

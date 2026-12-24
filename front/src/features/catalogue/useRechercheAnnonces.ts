@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import type {
   AnnonceRecherche,
+  AvisObjet,
   PaginationRecherche,
   RechercheFiltres,
   TriAnnonce,
@@ -97,6 +98,21 @@ function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === 'string';
 }
 
+function isAvisObjet(value: unknown): value is AvisObjet {
+  if (!value || typeof value !== 'object') return false;
+  const avis = value as Record<string, unknown>;
+
+  return typeof avis.id === 'number'
+    && Number.isSafeInteger(avis.id)
+    && typeof avis.auteur === 'string'
+    && typeof avis.note === 'number'
+    && Number.isInteger(avis.note)
+    && avis.note >= 1
+    && avis.note <= 5
+    && typeof avis.commentaire === 'string'
+    && isNullableString(avis.date_publication);
+}
+
 function isAnnonceRecherche(value: unknown): value is AnnonceRecherche {
   if (!value || typeof value !== 'object') return false;
   const annonce = value as Record<string, unknown>;
@@ -130,7 +146,9 @@ function isAnnonceRecherche(value: unknown): value is AnnonceRecherche {
     && Number.isSafeInteger(annonce.partenaire_id)
     && isNullableString(annonce.partenaire)
     && (typeof annonce.premium === 'boolean' || isNumberOrNumericString(annonce.premium))
-    && isNullableNumberOrNumericString(annonce.note_moyenne);
+    && isNullableNumberOrNumericString(annonce.note_moyenne)
+    && (annonce.avis_objet === undefined
+      || (Array.isArray(annonce.avis_objet) && annonce.avis_objet.every(isAvisObjet)));
 }
 
 export async function rechercherAnnonces(params: URLSearchParams, signal: AbortSignal): Promise<PaginationRecherche & { data: AnnonceRecherche[] }> {

@@ -307,6 +307,10 @@ function WorkspaceLayout({ role, profile, dashboard, partnerNotifications }) {
       {showContent && (
         <Navbar workspace={{
           dashboard: base,
+          identity: !isAdmin ? {
+            role: isPartner ? "Partenaire" : "Client",
+            nickname: profile?.surnom || user?.surnom || "Non renseigné",
+          } : null,
           onOpenMobileMenu: () => setIsMobileMenuOpen(open => !open),
           mobileMenuOpen: isMobileMenuOpen,
           notifications: isAdmin ? null : notifications,

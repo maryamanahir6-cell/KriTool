@@ -181,22 +181,20 @@ function FenetreProfilPartenaire({
                   (chargement ? "Chargement du profil…" : "Profil partenaire")}
               </h2>
               <div className="kt-partner-dialog__summary">
-                <div
-                  className="kt-partner-dialog__stars"
-                  aria-label={
-                    notePartenaire !== null
-                      ? `Note ${notePartenaire.toFixed(1)} sur 5`
-                      : "Aucune note"
-                  }
-                >
-                  {Array.from({ length: 5 }, (_, index) => (
-                    <Star
-                      key={index}
-                      size={18}
-                      fill={index < noteEtoiles ? "currentColor" : "none"}
-                    />
-                  ))}
-                </div>
+                {notePartenaire !== null && (
+                  <div
+                    className="kt-partner-dialog__stars"
+                    aria-label={`Note ${notePartenaire.toFixed(1)} sur 5`}
+                  >
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <Star
+                        key={index}
+                        size={18}
+                        fill={index < noteEtoiles ? "currentColor" : "none"}
+                      />
+                    ))}
+                  </div>
+                )}
                 <strong>
                   {notePartenaire !== null
                     ? `${notePartenaire.toFixed(1)} / 5`
@@ -331,6 +329,7 @@ export default function FicheObjetPage() {
   const [profilOuvert, setProfilOuvert] = useState(false);
   const [preuveAcceptee, setPreuveAcceptee] = useState(false);
   const [propositions, setPropositions] = useState<AnnonceRecherche[]>([]);
+  const [tousAvisVisibles, setTousAvisVisibles] = useState(false);
 
   const token = useSyncExternalStore(subscribeToSessionToken, getSessionToken);
   const [identite, setIdentite] = useState<{ token: string; id: number | null } | null>(null);
@@ -376,6 +375,7 @@ export default function FicheObjetPage() {
 
   useEffect(() => {
     setDemandeEnvoyee(null);
+    setTousAvisVisibles(false);
     if (matchingState) {
       setAnnonce(matchingState);
     } else if (!Number.isInteger(numericId) || numericId <= 0) {
@@ -592,6 +592,8 @@ export default function FicheObjetPage() {
     proprietaireId > 0 &&
     !estProprietaire
   );
+  const avisObjet = annonce.avis_objet ?? [];
+  const avisAffiches = tousAvisVisibles ? avisObjet : avisObjet.slice(0, 3);
 
   const ouvrirConnexion = () => {
     navigate("/connexion", { state: { authBackground: location } });
@@ -805,22 +807,22 @@ export default function FicheObjetPage() {
               </h2>
               <p>Partenaire vérifié · équipement entretenu</p>
             </div>
-            <div
-              className={`kt-partner-rating kt-partner-rating--${notePartenaireTone}`}
-              aria-label={
-                notePartenaire !== null
-                  ? `Note ${notePartenaire.toFixed(1)} sur 5`
-                  : "Aucune note"
-              }
-            >
-              {Array.from({ length: 5 }, (_, index) => (
-                <Star
-                  key={index}
-                  size={16}
-                  fill={index < notePartenaireEtoiles ? "currentColor" : "none"}
-                />
-              ))}
-            </div>
+            {notePartenaire === null || !Number.isFinite(notePartenaire) ? (
+              <span className="kt-partner-rating__empty">Aucune note</span>
+            ) : (
+              <div
+                className={`kt-partner-rating kt-partner-rating--${notePartenaireTone}`}
+                aria-label={`Note ${notePartenaire.toFixed(1)} sur 5`}
+              >
+                {Array.from({ length: 5 }, (_, index) => (
+                  <Star
+                    key={index}
+                    size={16}
+                    fill={index < notePartenaireEtoiles ? "currentColor" : "none"}
+                  />
+                ))}
+              </div>
+            )}
             <button
               type="button"
               className="kt-partner-card__profile"
@@ -856,6 +858,66 @@ export default function FicheObjetPage() {
               </span>
             </div>
           </div>
+          <section
+            className="kt-object-reviews"
+            aria-labelledby="object-reviews-title"
+          >
+            <div className="kt-object-reviews__heading">
+              <span className="kt-eyebrow">Avis des clients</span>
+              <h2 id="object-reviews-title">
+                Retours sur cet objet ({avisObjet.length})
+              </h2>
+            </div>
+            {avisObjet.length ? (
+              <>
+                <div className="kt-object-reviews__list">
+                  {avisAffiches.map((avis) => (
+                    <article className="kt-object-review" key={avis.id}>
+                      <div className="kt-object-review__avatar" aria-hidden="true">
+                        {avis.auteur.slice(0, 1).toLocaleUpperCase() || "C"}
+                      </div>
+                      <div className="kt-object-review__bubble">
+                        <div
+                          className="kt-object-review__stars"
+                          aria-label={`Note ${avis.note} sur 5`}
+                        >
+                          {Array.from({ length: 5 }, (_, index) => (
+                            <Star
+                              key={index}
+                              size={14}
+                              fill={index < avis.note ? "currentColor" : "none"}
+                              aria-hidden="true"
+                            />
+                          ))}
+                        </div>
+                        <p>{avis.commentaire}</p>
+                        <small>
+                          {avis.auteur}
+                          {avis.date_publication
+                            ? ` · ${formatDateFR(avis.date_publication)}`
+                            : ""}
+                        </small>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                {avisObjet.length > 3 && (
+                  <button
+                    type="button"
+                    className="kt-object-reviews__toggle"
+                    aria-expanded={tousAvisVisibles}
+                    onClick={() => setTousAvisVisibles((visible) => !visible)}
+                  >
+                    {tousAvisVisibles ? "Réduire les avis" : "Voir tous les avis"}
+                  </button>
+                )}
+              </>
+            ) : (
+              <p className="kt-object-reviews__empty">
+                Aucun avis publié pour cet objet.
+              </p>
+            )}
+          </section>
         </div>
 
         {!reservationAutorisee ? (

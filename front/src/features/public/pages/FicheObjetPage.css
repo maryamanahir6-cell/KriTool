@@ -810,6 +810,12 @@
   gap: 2px;
   margin-left: auto;
 }
+.kt-partner-rating__empty {
+  margin-left: auto;
+  color: light-dark(#64788a, var(--muted));
+  font-size: 11px;
+  white-space: nowrap;
+}
 .kt-partner-rating--yellow {
   color: #ed6c2c;
 }
@@ -1418,4 +1424,107 @@
 
 :root[data-theme="dark"] .kt-fiche__feedback {
   color: #a7e5c4;
+}
+
+.kt-object-reviews {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 16px;
+  border: 1px solid var(--line, #dbe2e5);
+  border-radius: 14px;
+  background: light-dark(#fff, var(--surface));
+}
+
+.kt-object-reviews__heading h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.kt-object-reviews__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kt-object-review {
+  display: flex;
+  align-items: flex-end;
+  align-self: flex-start;
+  gap: 8px;
+  width: min(94%, 360px);
+}
+
+.kt-object-review__avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: light-dark(#e8eff6, #203746);
+  color: light-dark(#205b91, #b7dcfa);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.kt-object-review__bubble {
+  min-width: 0;
+  padding: 11px 13px;
+  border-radius: 18px;
+  background: light-dark(#fff0e8, #392a2b);
+  color: light-dark(#142836, var(--ink));
+  overflow-wrap: anywhere;
+}
+
+.kt-object-review__stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #e96c32;
+}
+
+.kt-object-review__bubble p {
+  margin: 3px 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.kt-object-review__bubble small {
+  color: var(--muted, #64788a);
+  font-size: 10px;
+}
+
+.kt-object-reviews__toggle {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid #205b91;
+  border-radius: 9px;
+  background: light-dark(#fff, var(--surface));
+  color: light-dark(#205b91, var(--link));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kt-object-reviews__toggle:hover {
+  background: light-dark(#f0f6fb, var(--muted-surface));
+}
+
+.kt-object-reviews__empty {
+  margin: 0;
+  color: var(--muted, #64788a);
+}
+
+@media (max-width: 540px) {
+  .kt-object-reviews {
+    padding: 13px;
+  }
+
+  .kt-object-review {
+    width: 100%;
+  }
 }
