@@ -1878,7 +1878,8 @@ function TableauPaiementsClient({ reservations }) {
           {reservations.map(reservation => {
             const reference = "RES-" + reservation.id;
             const total = Math.round(Number(reservation.prix_total ?? 0) * 100)
-              + Math.round(Number(reservation.frais_livraison ?? 0) * 100);
+              + Math.round(Number(reservation.frais_livraison ?? 0) * 100)
+              + Math.round(Number(reservation.caution_montant ?? 0) * 100);
             const montantRegle = reservation.montant_regle == null
               ? null
               : Math.round(Number(reservation.montant_regle) * 100);
@@ -2028,6 +2029,8 @@ function PaiementLocation({ id, token }) {
                 <p>{dateDemande(reservation.paiement.date_paiement)}</p>
               </div>
             </div>
+          ) : reservation.paiement_partiel ? (
+            <Empty>Un paiement partiel est déjà enregistré. Le paiement par carte doit couvrir le montant total en une seule fois. Contactez le support pour régulariser cette réservation.</Empty>
           ) : reservation.peut_payer ? (
             <form className="ws-checkout__section" onSubmit={payer} autoComplete="off">
               <div className="ws-checkout__heading">
@@ -2063,7 +2066,7 @@ function PaiementLocation({ id, token }) {
               </div>
               {erreur && <p role="alert" className="ws-error">{erreur}</p>}
               <button className="ws-btn ws-btn--primary ws-checkout__submit" type="submit" disabled={envoi}>
-                {envoi ? "Paiement en cours…" : "Payer " + money.format(reservation.reste_a_payer)}
+                {envoi ? "Paiement en cours…" : "Payer " + money.format(reservation.total_a_payer)}
               </button>
             </form>
           ) : <Empty>{paymentAccessMessage(reservation.statut)}</Empty>}

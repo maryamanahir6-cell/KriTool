@@ -147,7 +147,7 @@ class DemandeController extends Controller
                 'r.date_fin',
                 'r.statut',
                 'r.created_at',
-                'r.total_a_payer',
+                DB::raw('ROUND(COALESCE(r.prix_total, 0) + COALESCE(r.frais_livraison, 0) + COALESCE(r.caution_montant, 0), 2) as total_a_payer'),
                 'o.nom as objet_nom',
                 'o.photo as photo_objet',
                 'c.surnom as client_surnom'
@@ -187,6 +187,9 @@ class DemandeController extends Controller
         $cloture->pourPartenaire($user->id);
 
         $reservation = $this->reservationDuPartenaire($id, $user->id);
+        $reservation->total_a_payer = round((float) $reservation->prix_total
+            + (float) $reservation->frais_livraison
+            + (float) $reservation->caution_montant, 2);
 
         if ($this->verifierEtExpirerDemande($id)) {
             abort(404, 'Demande introuvable.');

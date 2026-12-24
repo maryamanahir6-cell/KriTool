@@ -66,10 +66,16 @@ class PaiementReservationController extends Controller
         return (int) round((float) $montant * 100);
     }
 
+    private function totalCentimes(object $reservation): int
+    {
+        return $this->centimes($reservation->prix_total)
+            + $this->centimes($reservation->frais_livraison)
+            + $this->centimes($reservation->caution_montant);
+    }
+
     private function restant(object $reservation, int $paye): int
     {
-        return max(0, $this->centimes($reservation->prix_total)
-            + $this->centimes($reservation->frais_livraison) - $paye);
+        return max(0, $this->totalCentimes($reservation) - $paye);
     }
 
     private function reponse(object $reservation, object $objet): array
@@ -77,6 +83,7 @@ class PaiementReservationController extends Controller
         $paiements = $this->paiements($reservation->id)->orderByDesc('id')->get();
         $paye = $paiements->sum(fn ($paiement) => $this->centimes($paiement->montant));
         $restant = $this->restant($reservation, $paye);
+        $total = $this->totalCentimes($reservation);
         $paiement = $paiements->first();
 
         return [
@@ -91,10 +98,11 @@ class PaiementReservationController extends Controller
             'date_fin' => $reservation->date_fin,
             'prix_location' => (float) $reservation->prix_total,
             'frais_livraison' => (float) $reservation->frais_livraison,
-            'total_a_payer' => ($this->centimes($reservation->prix_total) + $this->centimes($reservation->frais_livraison)) / 100,
+            'total_a_payer' => $total / 100,
             'caution' => (float) $reservation->caution_montant,
             'reste_a_payer' => $restant / 100,
-            'peut_payer' => $reservation->statut === 'confirmee' && $restant > 0
+            'paiement_partiel' => $paye > 0 && $paye < $total,
+            'peut_payer' => $reservation->statut === 'confirmee' && $paye === 0 && $restant > 0
                 && (int) $objet->partenaire_id !== (int) $reservation->client_id,
             'paiement' => $paiement ? [
                 'montant' => (float) $paiement->montant,
@@ -127,6 +135,11 @@ class PaiementReservationController extends Controller
                 return response()->json($etat);
             }
 
+            abort_if(
+                $etat['paiement_partiel'],
+                409,
+                'Le paiement par carte doit couvrir le montant total en une seule fois.',
+            );
             abort_unless($etat['peut_payer'], 409, 'Cette réservation ne peut pas être payée.');
             $reference = 'LOC-' . substr(hash('sha256', $id . ':' . strtolower($donnees['cle_idempotence'])), 0, 24);
             $date = now();
@@ -134,7 +147,7 @@ class PaiementReservationController extends Controller
             DB::table('paiements')->insert([
                 'reservation_id' => $id,
                 'type_paiement' => 'location',
-                'montant' => $etat['reste_a_payer'],
+                'montant' => $etat['total_a_payer'],
                 'statut' => 'confirme',
                 'reference_transaction' => $reference,
                 'date_paiement' => $date,
