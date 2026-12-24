@@ -56,6 +56,10 @@
   text-decoration: none;
 }
 
+.jir-nav__control-group {
+  display: contents;
+}
+
 .jir-nav__desktop {
   position: relative;
   display: flex;
@@ -97,6 +101,27 @@
 
 .jir-nav__actions {
   margin-left: auto;
+}
+
+.jir-nav__identity {
+  display: grid;
+  min-width: 0;
+  max-width: 180px;
+  gap: 2px;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.jir-nav__identity span {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 10px;
+}
+
+.jir-nav__identity strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .jir-nav__icon {
@@ -151,8 +176,6 @@
   font-weight: 700;
   line-height: 1;
 }
-
-
 
 .jir-nav__login,
 .jir-nav__signup {
@@ -435,6 +458,27 @@
 }
 
 .jir-nav--workspace { z-index: 60; }
+.jir-nav--workspace .jir-nav__profile {
+  padding: 0;
+  border-color: #f47721;
+  background: #f47721;
+}
+.jir-nav--workspace .jir-nav__profile-initial {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+.jir-nav--workspace .jir-nav__profile:not(:disabled):hover {
+  border-color: #e96c32;
+  background: #e96c32;
+}
 .jir-nav__sidebar-toggle { display: none; }
 .jir-nav__notification-dot {
   position: absolute;
@@ -459,4 +503,5 @@
   .jir-nav--workspace .jir-nav__bar { display: flex; gap: 8px; padding: 6px 12px; }
   .jir-nav--workspace .jir-nav__actions { display: flex; margin-inline-start: auto; gap: 5px; }
   .jir-nav--workspace .jir-nav__icon { width: 36px; height: 36px; }
+  .jir-nav--workspace .jir-nav__identity { max-width: 116px; }
 }

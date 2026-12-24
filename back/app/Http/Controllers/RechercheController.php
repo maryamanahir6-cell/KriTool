@@ -5,6 +5,71 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class RechercheController extends Controller{
 private const PREMIUM_ACTIF = '(a.premium_fin >= CURDATE() AND (a.premium_debut IS NULL OR a.premium_debut <= CURDATE()))';
+private const VILLES_MAROC = [
+    'Agadir',
+    'Al Hoceïma',
+    'Asilah',
+    'Azemmour',
+    'Azrou',
+    'Beni Mellal',
+    'Berkane',
+    'Berrechid',
+    'Boujdour',
+    'Bouskoura',
+    'Casablanca',
+    'Chefchaouen',
+    'Dakhla',
+    'El Hajeb',
+    'El Jadida',
+    'Errachidia',
+    'Essaouira',
+    'Fès',
+    'Figuig',
+    'Fnideq',
+    'Fquih Ben Salah',
+    'Guelmim',
+    'Guercif',
+    'Ifrane',
+    'Imouzzer Kandar',
+    'Inzegane',
+    'Jerada',
+    'Kénitra',
+    'Khémisset',
+    'Khénifra',
+    'Khouribga',
+    'Laâyoune',
+    'Larache',
+    'Marrakech',
+    'Martil',
+    'Meknès',
+    'Midelt',
+    'Mohammédia',
+    'Nador',
+    'Ouarzazate',
+    'Oujda',
+    'Rabat',
+    'Safi',
+    'Salé',
+    'Sefrou',
+    'Settat',
+    'Sidi Bennour',
+    'Sidi Kacem',
+    'Sidi Slimane',
+    'Tan-Tan',
+    'Tanger',
+    'Taourirt',
+    'Taroudant',
+    'Taza',
+    'Témara',
+    'Tétouan',
+    'Tinghir',
+    'Tiznit',
+    'Youssoufia',
+    'Zagora',
+];
+private const VILLES_EQUIVALENTES = [
+    'Tétouan' => ['Tétouan', 'Tetouan', 'Tétuan', 'Tetuan'],
+];
 
 private function urlPhoto(?string $chemin): ?string
 {
@@ -104,7 +169,8 @@ if (!empty($f['q'])) {
 }
 
 if (!empty($f['ville'])){
-    $query->where('a.ville', $f['ville']);
+    $villesEquivalentes = self::VILLES_EQUIVALENTES[$f['ville']] ?? [$f['ville']];
+    $query->whereIn('a.ville', $villesEquivalentes);
 }
 
 if (!empty($f['categorie_id'])){
@@ -182,6 +248,34 @@ public function afficher(int $id)
     $annonce->note_moyenne = $annonce->note_moyenne !== null
         ? (float) $annonce->note_moyenne
         : null;
+    $annonce->avis_objet = DB::table('evaluations as e')
+        ->join('reservations as r', 'r.id', '=', 'e.reservation_id')
+        ->join('annonces as a2', 'a2.id', '=', 'r.annonce_id')
+        ->join('utilisateurs as u', 'u.id', '=', 'e.auteur_id')
+        ->where('a2.objet_id', $annonce->objet_id)
+        ->where('e.type_evaluation', 'client_vers_partenaire')
+        ->where('e.visible', 1)
+        ->whereNotNull('e.date_reponse')
+        ->whereNotNull('e.note_objet')
+        ->whereNotNull('e.commentaire_objet')
+        ->where('e.commentaire_objet', '<>', '')
+        ->select([
+            'e.id',
+            'u.surnom as auteur',
+            'e.note_objet as note',
+            'e.commentaire_objet as commentaire',
+            'e.date_reponse as date_publication',
+        ])
+        ->orderByDesc('e.date_reponse')
+        ->get()
+        ->map(fn ($avis) => [
+            'id' => (int) $avis->id,
+            'auteur' => trim((string) $avis->auteur) ?: 'Client',
+            'note' => (int) $avis->note,
+            'commentaire' => $avis->commentaire,
+            'date_publication' => $avis->date_publication,
+        ])
+        ->values();
     $evaluationPartenaire = DB::table('evaluations')
         ->where('cible_id', $annonce->partenaire_id)
         ->where('type_evaluation', 'client_vers_partenaire')
@@ -207,13 +301,7 @@ public function afficher(int $id)
 
 public function villes()
 {
-    return response()->json(
-        $this->requeteAnnoncesDisponibles()
-            ->reorder()
-            ->distinct()
-            ->orderBy('a.ville')
-            ->pluck('a.ville')
-    );
+    return response()->json(self::VILLES_MAROC);
 }
 
 

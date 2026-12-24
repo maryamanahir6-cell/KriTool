@@ -1,5 +1,13 @@
 export type TriAnnonce = 'recent' | 'prix_asc' | 'prix_desc';
 
+export type AvisObjet = {
+  id: number;
+  auteur: string;
+  note: number;
+  commentaire: string;
+  date_publication: string | null;
+};
+
 export type AnnonceRecherche = {
   annonce_id: number;
   objet_id: number;
@@ -26,6 +34,7 @@ export type AnnonceRecherche = {
   premium: boolean | number | string;
   note_moyenne: number | string | null;
   note_partenaire_moyenne?: number | string | null;
+  avis_objet?: AvisObjet[];
 };
 
 export interface RechercheFiltres {
