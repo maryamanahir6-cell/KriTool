@@ -109,6 +109,10 @@ class PartenaireDemandesTest extends TestCase
             'partenaire_id' => $autrePartenaire->id,
             'email' => $tiers->email,
         ])->assertOk();
+        $this->getJson('/api/partenaire/demandes')->assertOk()
+            ->assertJsonPath('0.total_a_payer', 240);
+        $this->getJson($demande)->assertOk()
+            ->assertJsonPath('reservation.total_a_payer', 240);
         $this->postJson($demande . '/accepter')->assertUnprocessable();
         $this->assertSame(1, DB::table('notifications')->where('reservation_id', $id)
             ->where('action', 'payer_reservation')->count());
@@ -150,12 +154,12 @@ class PartenaireDemandesTest extends TestCase
         Sanctum::actingAs($client);
         $this->getJson('/api/client/dashboard')->assertOk()
             ->assertJsonPath('notifications.items.0.href', '/dashboard/payments?reservation=' . $id);
-        $this->getJson($paiement)->assertOk()->assertJsonPath('total_a_payer', 140)
+        $this->getJson($paiement)->assertOk()->assertJsonPath('total_a_payer', 240)
             ->assertJsonPath('caution', 100)->assertJsonPath('peut_payer', true);
 
         $requete = ['cle_idempotence' => (string) Str::uuid(), 'montant' => 1, 'partenaire_id' => $tiers->id];
         $reference = $this->postJson($paiement, $requete)->assertCreated()
-            ->assertJsonPath('paiement.montant', 140)->assertJsonPath('paiement.statut', 'confirme')
+            ->assertJsonPath('paiement.montant', 240)->assertJsonPath('paiement.statut', 'confirme')
             ->assertJsonPath('peut_payer', false)->json('paiement.reference_transaction');
         $this->postJson($paiement, $requete)->assertOk()->assertJsonPath('paiement.reference_transaction', $reference);
         $this->postJson($paiement, ['cle_idempotence' => (string) Str::uuid()])
@@ -166,6 +170,34 @@ class PartenaireDemandesTest extends TestCase
         $this->getJson('/api/partenaire/paiements-locations')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.reference_transaction', $reference)
             ->assertJsonPath('total_recu', 134)->assertJsonCount(0, 'impayes');
+    }
+
+    public function test_un_paiement_par_carte_couvre_le_total_en_une_seule_fois(): void
+    {
+        $partenaire = $this->creerUtilisateur('partenaire');
+        $client = $this->creerUtilisateur('client');
+        $id = $this->creerReservationPour($partenaire, $client);
+        DB::table('reservations')->where('id', $id)->update(['statut' => 'confirmee']);
+        DB::table('paiements')->insert([
+            'reservation_id' => $id,
+            'type_paiement' => 'location',
+            'montant' => 100,
+            'statut' => 'confirme',
+            'reference_transaction' => 'PARTIEL-' . $id,
+            'date_paiement' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        Sanctum::actingAs($client);
+        $paiement = '/api/client/reservations/' . $id . '/paiement';
+        $this->getJson($paiement)->assertOk()
+            ->assertJsonPath('total_a_payer', 200)
+            ->assertJsonPath('reste_a_payer', 100)
+            ->assertJsonPath('paiement_partiel', true)
+            ->assertJsonPath('peut_payer', false);
+        $this->postJson($paiement, ['cle_idempotence' => (string) Str::uuid()])
+            ->assertConflict();
     }
 
     public function test_confirmation_en_main_propre_et_relance_du_seul_destinataire_manquant(): void

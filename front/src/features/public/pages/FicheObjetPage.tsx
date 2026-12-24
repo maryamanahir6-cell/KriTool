@@ -579,7 +579,7 @@ export default function FicheObjetPage() {
     ? (modeRecuperation === "livraison" ? fraisLivraison : 0) +
       (modeRetour === "livraison" ? fraisLivraison : 0)
     : 0;
-  const totalEstime = totalLocation + totalLivraison;
+  const totalEstime = totalLocation + totalLivraison + caution;
   const imageSrc = resolveAnnoncePhoto(
     photos[photoActive] ?? null,
     annonce.categorie,
