@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import diy from '../../../assets/diy.webp';
-import garden from '../../../assets/garden.webp';
-import repair from '../../../assets/repair.webp';
-import drill from '../../../assets/drill.webp';
-import saw from '../../../assets/circular-saw.webp';
-import sander from '../../../assets/orbital-sander.webp';
-import level from '../../../assets/spirit-level.webp';
-import hammer from '../../../assets/hammer.webp';
+import diy from '../../../assets/categorie-bricolage.jpg';
+import garden from '../../../assets/categorie-jardinage.png';
+import repair from '../../../assets/categorie-construction.png';
+import drill from '../../../assets/categorie-perceuses.jpg';
+import saw from '../../../assets/categorie-scies.png';
+import sander from '../../../assets/categorie-poncage.png';
+import level from '../../../assets/categorie-mesure.png';
+import painting from '../../../assets/categorie-peinture.jpg';
+import hammer from '../../../assets/categorie-construction.png';
+import ladder from '../../../assets/categorie-echelles.jpg';
+import handTools from '../../../assets/categorie-outillage-main.png';
 import wrench from '../../../assets/wrench.webp';
 import './EquipmentCategories.css';
 
@@ -17,12 +20,15 @@ const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, ''
 const visuals = [
     { matches: /jardin|tondeuse|taille.haie/, tone: 'garden', image: garden },
     { matches: /reparation|mecani|automobile/, tone: 'repair', image: repair },
-    { matches: /perceus|percage|visseus/, tone: 'diy', image: drill, cutout: true },
-    { matches: /scies?|decoupe/, tone: 'repair', image: saw, cutout: true },
-    { matches: /poncage|ponceus/, tone: 'diy', image: sander, cutout: true },
-    { matches: /mesure|metre|niveau/, tone: 'measure', image: level, cutout: true },
-    { matches: /construction|chantier|maconnerie/, tone: 'diy', image: hammer, cutout: true },
-    { matches: /bricolage|outillage/, tone: 'diy', image: diy },
+    { matches: /perceus|percage|visseus/, tone: 'diy', image: drill },
+    { matches: /scies?|decoupe/, tone: 'repair', image: saw },
+    { matches: /poncage|ponceus/, tone: 'diy', image: sander },
+    { matches: /mesure|metre|niveau/, tone: 'measure', image: level },
+    { matches: /peinture|peindre/, tone: 'repair', image: painting },
+    { matches: /construction|batiment|chantier|maconnerie/, tone: 'diy', image: hammer },
+    { matches: /echelles?|echafaudages?/, tone: 'measure', image: ladder },
+    { matches: /outillage a main|outillage/, tone: 'diy', image: handTools },
+    { matches: /bricolage/, tone: 'diy', image: diy },
 ];
 
 function categoryVisual(name) {
