@@ -12,6 +12,7 @@ type Props = {
   autoPlayMs?: number;
   activeIndex?: number;
   onIndexChange?: (index: number) => void;
+  onImageClick?: (index: number) => void;
   fallback?: ReactNode;
   onImageError?: (src: string) => string | undefined;
 };
@@ -47,6 +48,7 @@ export default function GaleriePhotos({
   autoPlayMs = 4000,
   activeIndex,
   onIndexChange,
+  onImageClick,
   fallback = null,
   onImageError,
 }: Props) {
@@ -113,8 +115,8 @@ export default function GaleriePhotos({
         className="galerie-photos__track"
         style={{ transform: `translateX(-${currentIndex * 100}%)` }}
       >
-        {items.map((item, idx) => (
-          <div className="galerie-photos__slide" key={`${item.url}-${idx}`}>
+        {items.map((item, idx) => {
+          const image = (
             <img
               src={item.url}
               alt={count > 1 ? `${item.alt} (${idx + 1}/${count})` : item.alt}
@@ -130,8 +132,23 @@ export default function GaleriePhotos({
                 }
               }}
             />
-          </div>
-        ))}
+          );
+
+          return (
+            <div className="galerie-photos__slide" key={`${item.url}-${idx}`}>
+              {onImageClick ? (
+                <button
+                  type="button"
+                  className="galerie-photos__zoom"
+                  aria-label={`Agrandir ${item.alt}`}
+                  onClick={() => onImageClick(idx)}
+                >
+                  {image}
+                </button>
+              ) : image}
+            </div>
+          );
+        })}
       </div>
 
       {count > 1 && (
