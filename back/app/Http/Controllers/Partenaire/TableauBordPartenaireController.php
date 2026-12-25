@@ -165,7 +165,7 @@ class TableauBordPartenaireController extends Controller
             return $date->format('Y-m-d');
         })->values();
 
--       //pour trois annonces
+     //pour trois annonces
         $topAnnonces = $classement->take(3)->values();
 
         $series = [];
