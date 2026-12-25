@@ -5,6 +5,7 @@ import {
   Bell,
   BellRing,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   Heart,
   MapPin,
@@ -282,6 +283,86 @@ function FenetreProfilPartenaire({
   );
 }
 
+function FenetrePhotoObjet({
+  photos,
+  index,
+  alt,
+  onIndexChange,
+  onClose,
+}: {
+  photos: string[];
+  index: number;
+  alt: string;
+  onIndexChange: (index: number) => void;
+  onClose: () => void;
+}) {
+  const fenetre = useRef<HTMLDialogElement>(null);
+
+  const naviguer = (delta: number) => {
+    onIndexChange((index + delta + photos.length) % photos.length);
+  };
+
+  useEffect(() => {
+    const element = fenetre.current;
+    if (element && !element.open) element.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={fenetre}
+      className="kt-photo-dialog"
+      aria-label={`Photo agrandie : ${alt}`}
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) fenetre.current?.close();
+      }}
+      onKeyDown={(event) => {
+        if (photos.length < 2) return;
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          naviguer(-1);
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          naviguer(1);
+        }
+      }}
+    >
+      <button
+        type="button"
+        className="kt-photo-dialog__close"
+        aria-label="Fermer la photo"
+        onClick={() => fenetre.current?.close()}
+      >
+        <X size={22} aria-hidden="true" />
+      </button>
+      {photos.length > 1 && (
+        <>
+          <button
+            type="button"
+            className="kt-photo-dialog__nav kt-photo-dialog__nav--prev"
+            aria-label="Photo précédente"
+            onClick={() => naviguer(-1)}
+          >
+            <ChevronLeft size={28} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="kt-photo-dialog__nav kt-photo-dialog__nav--next"
+            aria-label="Photo suivante"
+            onClick={() => naviguer(1)}
+          >
+            <ChevronRight size={28} aria-hidden="true" />
+          </button>
+          <span className="kt-photo-dialog__counter" aria-live="polite">
+            {index + 1} / {photos.length}
+          </span>
+        </>
+      )}
+      <img src={photos[index]} alt={`${alt}, photo ${index + 1} sur ${photos.length}`} />
+    </dialog>
+  );
+}
+
 function todayIso() {
   const now = new Date();
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
@@ -327,6 +408,7 @@ export default function FicheObjetPage() {
   const [alerteActivee, setAlerteActivee] = useState(false);
   const [enCoursAlerte, setEnCoursAlerte] = useState(false);
   const [profilOuvert, setProfilOuvert] = useState(false);
+  const [photoAgrandie, setPhotoAgrandie] = useState<number | null>(null);
   const [preuveAcceptee, setPreuveAcceptee] = useState(false);
   const [propositions, setPropositions] = useState<AnnonceRecherche[]>([]);
   const [tousAvisVisibles, setTousAvisVisibles] = useState(false);
@@ -700,6 +782,10 @@ export default function FicheObjetPage() {
               alt={annonce.nom}
               activeIndex={photoActive}
               onIndexChange={setPhotoActive}
+              onImageClick={(index) => {
+                setPhotoActive(index);
+                setPhotoAgrandie(index);
+              }}
               onImageError={() => resolveFallbackAsset(annonce.categorie)}
             />
             {isPremium && (
@@ -1058,6 +1144,20 @@ export default function FicheObjetPage() {
           partenaireId={annonce.partenaire_id}
           onRequireLogin={ouvrirConnexion}
           onClose={() => setProfilOuvert(false)}
+        />
+      )}
+      {photoAgrandie !== null && (
+        <FenetrePhotoObjet
+          photos={photos.length > 0
+            ? photos.map((photo) => resolveAnnoncePhoto(photo, annonce.categorie))
+            : [imageSrc]}
+          index={photoAgrandie}
+          alt={annonce.nom}
+          onIndexChange={(index) => {
+            setPhotoActive(index);
+            setPhotoAgrandie(index);
+          }}
+          onClose={() => setPhotoAgrandie(null)}
         />
       )}
     </div>

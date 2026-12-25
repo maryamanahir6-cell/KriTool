@@ -85,6 +85,104 @@
   object-position: center;
 }
 
+.kt-photo-dialog {
+  position: relative;
+  display: grid;
+  width: min(1200px, calc(100% - 32px));
+  max-width: none;
+  height: min(850px, calc(100% - 32px));
+  max-height: none;
+  place-items: center;
+  padding: 24px;
+  overflow: visible;
+  border: 0;
+  border-radius: 14px;
+  background: #101820;
+}
+
+.kt-photo-dialog::backdrop {
+  background: rgb(0 0 0 / 82%);
+  backdrop-filter: blur(4px);
+}
+
+.kt-photo-dialog img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.kt-photo-dialog__nav {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.kt-photo-dialog__nav--prev {
+  left: 12px;
+}
+
+.kt-photo-dialog__nav--next {
+  right: 12px;
+}
+
+.kt-photo-dialog__counter {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  z-index: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+
+.kt-photo-dialog__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  cursor: pointer;
+}
+
+@media (max-width: 540px) {
+  .kt-photo-dialog {
+    width: calc(100% - 16px);
+    height: calc(100% - 16px);
+    padding: 12px;
+  }
+
+  .kt-photo-dialog__nav--prev {
+    left: 6px;
+  }
+
+  .kt-photo-dialog__nav--next {
+    right: 6px;
+  }
+}
+
 .kt-gallery-thumbs {
   display: flex;
   gap: 8px;
